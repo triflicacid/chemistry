@@ -28,9 +28,8 @@ final class SessionFactory
     /**
      * Opens a workspace on a stored molecule, at version 1.
      *
-     * @param conformers how many conformers to embed if the molecule has no shape yet
      * @throws IllegalArgumentException if {@code conformers} is outside 1 to {@link StudioSession#MAX_CONFORMERS}
-     * @throws IllegalStateException if no shape could be embedded, or the shape found does not describe the molecule's atoms one for one
+     * @throws IllegalStateException if the shape found does not describe the molecule's atoms one for one
      */
     static StudioSession open(String sessionId, StoredMolecule source, int conformers)
     {
@@ -48,11 +47,10 @@ final class SessionFactory
     }
 
     /**
-     * Makes a session of the same name on a different molecule, one version on from {@code from}.
+     * Makes a session of the same name on a different molecule, one version on.
      *
-     * @param molecule the molecule to rebuild on, whose hydrogens may still be counts
      * @throws IllegalArgumentException if {@code conformers} is outside 1 to {@link StudioSession#MAX_CONFORMERS}
-     * @throws IllegalStateException if no shape could be embedded, or the shape found does not describe the molecule's atoms one for one
+     * @throws IllegalStateException if the shape found does not describe the molecule's atoms one for one
      */
     static StudioSession rebuilt(StudioSession from, Molecule molecule, int conformers)
     {
@@ -71,8 +69,7 @@ final class SessionFactory
     }
 
     /**
-     * @param source the molecule to work on, whose hydrogens may still be counts
-     * @param lockedSites sites of {@code structure} to start locked, by position; any past its end are ignored
+     * @param lockedSites by position; any past the end are ignored
      * @param camera {@code null} if the client has never said
      * @throws IllegalStateException if the structure holds no conformer, or does not describe the molecule's atoms one for one
      */
@@ -122,7 +119,7 @@ final class SessionFactory
             bondIds.put(Graph.endpoints(atomIds, bonds.get(bond)), "b" + (bond + 1));
         }
 
-        // a site's atom is named by its position, like every atom above
+        // a site's atom is named by its position
         Set<String> locked = new LinkedHashSet<>();
         lockedSites.stream().filter(site -> site >= 0 && site < atoms.size()).sorted().forEach(site -> locked.add("a" + (site + 1)));
 

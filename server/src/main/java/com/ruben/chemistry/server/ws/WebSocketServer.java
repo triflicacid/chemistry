@@ -16,13 +16,13 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
-/** The WebSocket server, bound to the loopback address on its own port rather than the HTTP server's. */
+/** The WebSocket server, bound to the loopback address on its own port. */
 public final class WebSocketServer
 {
-    /** The largest accepted message, in bytes. */
+    /** In bytes. */
     public static final int DEFAULT_MAX_MESSAGE = 1 << 20;
 
-    /** How long a connection may be silent before it is pinged, in milliseconds. */
+    /** In milliseconds. */
     public static final int DEFAULT_IDLE_TIMEOUT = 30_000;
 
     private final int requestedPort;
@@ -35,16 +35,16 @@ public final class WebSocketServer
     private ServerSocket serverSocket;
     private Thread acceptor;
 
-    /** @param port the port to listen on, or 0 for any free port */
+    /** @param port 0 for any free port */
     public WebSocketServer(int port)
     {
         this(port, DEFAULT_MAX_MESSAGE, DEFAULT_IDLE_TIMEOUT);
     }
 
     /**
-     * @param port the port to listen on, or 0 for any free port
-     * @param maxMessage the largest message accepted, in bytes
-     * @param idleTimeout how long a connection may be silent before it is pinged, in milliseconds; a second such period closes it
+     * @param port 0 for any free port
+     * @param maxMessage in bytes
+     * @param idleTimeout silence before a ping, in milliseconds; a second such period closes the connection
      * @throws IllegalArgumentException if the limit or timeout is not positive
      */
     public WebSocketServer(int port, long maxMessage, int idleTimeout)
@@ -63,12 +63,6 @@ public final class WebSocketServer
         this.idleTimeout = idleTimeout;
     }
 
-    /**
-     * Adds an endpoint factory, whose endpoint is created when the server starts.
-     *
-     * @throws IllegalStateException if already started
-     * @throws IllegalArgumentException if this factory was already added
-     */
     public synchronized WebSocketServer add(SocketEndpointFactory endpointFactory)
     {
         if (serverSocket != null)
@@ -85,12 +79,6 @@ public final class WebSocketServer
         return this;
     }
 
-    /**
-     * Creates the endpoints, registers their routes and starts listening.
-     *
-     * @throws IllegalArgumentException if two endpoints register the same path
-     * @throws IllegalStateException if already started
-     */
     public synchronized void start() throws IOException
     {
         if (serverSocket != null)
@@ -114,7 +102,7 @@ public final class WebSocketServer
                 .start(() -> accept(created, manager));
     }
 
-    /** Stops listening and closes every open connection with {@link CloseCode#GOING_AWAY}. */
+    /** Closes every open connection with {@link CloseCode#GOING_AWAY}. */
     public synchronized void stop()
     {
         if (serverSocket == null)
@@ -142,11 +130,6 @@ public final class WebSocketServer
         sessions.clear();
     }
 
-    /**
-     * Returns the port actually listened on.
-     *
-     * @throws IllegalStateException if not started
-     */
     public synchronized int port()
     {
         if (serverSocket == null)
@@ -156,7 +139,6 @@ public final class WebSocketServer
         return serverSocket.getLocalPort();
     }
 
-    /** Returns a snapshot of the open sessions. */
     public Collection<WebSocketSession> sessions()
     {
         return Collections.unmodifiableCollection(List.copyOf(sessions.values()));
@@ -236,7 +218,7 @@ public final class WebSocketServer
         }
     }
 
-    /** Answers a connection that never became a WebSocket as plain HTTP, so the peer sees why it was refused. */
+    /** Answers a connection that never became a WebSocket as plain HTTP. */
     private static void refuse(Socket client, int status, String message)
     {
         byte[] body = message.getBytes(StandardCharsets.UTF_8);

@@ -38,11 +38,7 @@ export interface StageOptions {
   onMove?: () => void;
 }
 
-/**
- * A renderer, scene, camera and orbit controls with the lighting and sizing that a molecule view needs.
- *
- * Drawing is deferred to the next animation frame and coalesced.
- */
+/** A renderer, scene, camera and orbit controls; drawing is deferred to the next animation frame. */
 export class Stage {
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 1000);
@@ -86,7 +82,7 @@ export class Stage {
     this.controls.addEventListener("end", () => (this.eye = null));
     this.controls.addEventListener("change", () => {
       if (this.eye) {
-        // the controls orbited the camera about the target; the same turn about the camera is the camera looking round
+        // the same turn about the camera is looking round
         const forward = this.controls.target.clone().sub(this.camera.position);
         this.camera.position.copy(this.eye);
         this.controls.target.copy(this.eye).add(forward);
@@ -113,11 +109,7 @@ export class Stage {
     this.requestRender();
   }
 
-  /**
-   * Makes the scene brighter or dimmer.
-   *
-   * @param factor a multiple of the usual strength: 1 leaves the lighting as it is
-   */
+  /** Scales the lighting; 1 is the usual strength. */
   setBrightness(factor: number): void {
     this.ambient.intensity = AMBIENT_LIGHT * factor;
     this.key.intensity = KEY_LIGHT * factor;
@@ -153,12 +145,7 @@ export class Stage {
     return rollOf(new Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion), forward);
   }
 
-  /**
-   * Puts the camera somewhere, looking at a point it then orbits, rolled as asked.
-   *
-   * @param fov the camera's vertical field of view, in degrees
-   * @param roll from level, in radians
-   */
+  /** Places the camera looking at a point it then orbits; `fov` is vertical in degrees, `roll` is from level in radians. */
   place(position: Vector3, target: Vector3, fov: number, roll: number): void {
     this.camera.position.copy(position);
     this.controls.target.copy(target);
@@ -184,11 +171,7 @@ export class Stage {
     this.requestRender();
   }
 
-  /**
-   * Turns the camera to look at its orbit point from along a direction, from as far away as it is now.
-   *
-   * @param from the direction from the orbit point to the camera, such as +x to look at it from the right
-   */
+  /** Looks at the orbit point from along `from` (orbit point to camera), at the current distance. */
   lookFrom(from: Vector3): void {
     // looking along an axis is asking for that view, not for it as it was tilted
     this.orient(UP);
@@ -199,11 +182,7 @@ export class Stage {
     this.requestRender();
   }
 
-  /**
-   * Rolls the camera about the direction it looks in, turning the picture about the middle of the view; a positive
-   * angle in radians turns it counterclockwise.
-   * The camera's own up is turned, so it still rolls when looking along the scene's up, and orbiting keeps the roll.
-   */
+  /** Rolls the camera about its view direction; a positive angle in radians turns the picture counterclockwise. */
   roll(angle: number): void {
     const forward = this.controls.target.clone().sub(this.camera.position);
     const screenUp = new Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion);
@@ -221,10 +200,7 @@ export class Stage {
     this.requestRender();
   }
 
-  /**
-   * Sets the camera's up (a unit vector in the scene) and tells the orbit controls, which work it out only once at
-   * construction; otherwise orbiting after a roll would swing about the old up.
-   */
+  /** Sets the camera's up (unit vector) and tells the controls, which read it only at construction. */
   private orient(up: Vector3): void {
     this.camera.up.copy(up);
     const held = this.controls as unknown as { _quat: Quaternion; _quatInverse: Quaternion };
@@ -248,11 +224,7 @@ export class Stage {
     }
   }
 
-  /**
-   * Adds something to draw over the scene each time it is drawn, such as a corner widget; returns a function that removes it.
-   *
-   * @param draw receives the renderer, the camera, and whether this is for a picture being saved, when controls that are only there to be used are left out
-   */
+  /** Adds an overlay drawn after each scene draw (told whether a picture is being saved); returns a function that removes it. */
   addOverlay(draw: (renderer: WebGLRenderer, camera: PerspectiveCamera, capturing: boolean) => void): () => void {
     this.overlays.add(draw);
     return () => this.overlays.delete(draw);

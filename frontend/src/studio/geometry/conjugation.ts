@@ -32,12 +32,7 @@ export interface SystemShape {
   aromaticity: Conjugation3D["aromaticity"];
 }
 
-/**
- * Stands a pi system's orbitals and cloud up on atoms where they are now.
- *
- * @param at where an atom is, by position in the atom list
- * @param neighbours the atoms bonded to an atom, by position in the atom list; hydrogens count, since they are sigma bonds
- */
+/** Stands a pi system's orbitals and cloud up on atoms; `at` and `neighbours` are indexed by atom-list position (hydrogens count as neighbours). */
 export function conjugationOf(
   system: SystemShape,
   at: (index: number) => Vector3,

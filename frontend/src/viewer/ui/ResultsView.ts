@@ -40,12 +40,7 @@ export class ResultsView {
     this.show(text, "message error", "pre");
   }
 
-  /**
-   * Shows a SMILES being entered, because there is no molecule to show.
-   *
-   * @param smiles what was entered, or blank for a new panel
-   * @param problem why it cannot be shown, if it was tried
-   */
+  /** Shows a SMILES being entered; `problem` is why it cannot be shown, if tried. */
   showEntry(smiles: string, problem: string | null): void {
     this.reset();
     const field = new SmilesField(new SmilesText(smiles), this.edit, true);

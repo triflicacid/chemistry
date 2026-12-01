@@ -14,7 +14,7 @@ export interface PopupProps {
   children: ReactNode;
 }
 
-/** A temporary message over the corner of the viewport that the user can dismiss. */
+/** A dismissible message over the viewport's corner. */
 export function Popup({ severity, fades, lingerMs = LINGER_MS, children }: PopupProps) {
   const [shown, setShown] = useState(true);
 

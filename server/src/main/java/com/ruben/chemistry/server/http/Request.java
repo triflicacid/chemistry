@@ -69,7 +69,6 @@ public final class Request
         return pathParameters;
     }
 
-    /** @throws IllegalArgumentException if the route has no such segment */
     public String pathParameter(String name)
     {
         String value = pathParameters.get(name);
@@ -80,7 +79,6 @@ public final class Request
         return value;
     }
 
-    /** Returns the first value of each query parameter ({@code ?x=y&z=1}). */
     public Map<String, String> query()
     {
         return query;
@@ -91,19 +89,17 @@ public final class Request
         return Optional.ofNullable(query.get(name));
     }
 
-    /** Returns every value of a repeated query parameter ({@code ?x=a&x=b}), in order. */
     public List<String> queryParameters(String name)
     {
         return queryValues.getOrDefault(name, List.of());
     }
 
-    /** Returns the headers, looked up case-insensitively. */
+    /** Header names are looked up case-insensitively. */
     public Map<String, List<String>> headers()
     {
         return headers;
     }
 
-    /** Returns the first value of a header, looked up case-insensitively. */
     public Optional<String> header(String name)
     {
         List<String> values = headers.get(name);
@@ -115,18 +111,12 @@ public final class Request
         return hasBody;
     }
 
-    /** Returns the body parsed as a JSON object, or empty if there was none. */
     public Optional<Map<String, Object>> body()
     {
         return Optional.ofNullable(body);
     }
 
-    /**
-     * Binds the body to a record.
-     *
-     * @throws HttpException 400 if there is no body or it does not fit {@code type}
-     * @see RecordConverter#bind
-     */
+    /** Binds the body to a record, answering 400 if it is missing or does not fit. */
     public <T extends Record> T body(Class<T> type)
     {
         try
@@ -139,7 +129,6 @@ public final class Request
         }
     }
 
-    /** @throws HttpException 400 if there is no body */
     public Map<String, Object> requireBody()
     {
         if (body == null)

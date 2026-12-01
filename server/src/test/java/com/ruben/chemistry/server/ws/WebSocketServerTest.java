@@ -37,7 +37,7 @@ class WebSocketServerTest
     @RegisterExtension
     private final SocketHarness sockets = new SocketHarness();
 
-    /** Answers whatever it is sent, and records the connection's lifecycle. */
+    /** Echoes messages and records the connection lifecycle. */
     private static final class EchoSocket implements WebSocketListener
     {
         static final BlockingQueue<String> opened = new ArrayBlockingQueue<>(16);
@@ -90,7 +90,6 @@ class WebSocketServerTest
         EchoSocket.reset();
     }
 
-    /** A server serving an {@link EchoSocket} at {@code /ws/echo} and {@code /ws/echo/:name}. */
     private WebSocketServer startEcho() throws IOException
     {
         return sockets.start(endpoint(registry ->
@@ -181,7 +180,7 @@ class WebSocketServerTest
         Collector collector = new Collector();
         WebSocket socket = connect(server, "/ws/echo", collector);
 
-        // the JDK client answers the server's pong itself, so this only has to not fail
+        // the JDK client answers pings itself
         socket.sendPing(ByteBuffer.wrap("beat".getBytes(StandardCharsets.UTF_8))).join();
         socket.sendText("still here", true).join();
 
@@ -296,7 +295,7 @@ class WebSocketServerTest
             InputStream in = client.getInputStream();
             assertThat(readHead(in)).contains("101 Switching Protocols");
 
-            // a text frame a client must mask, sent unmasked
+            // clients must mask text frames; this one is unmasked
             out.write(new byte[] {(byte) 0x81, 0x02, 'h', 'i'});
             out.flush();
 
@@ -309,7 +308,7 @@ class WebSocketServerTest
     @Test
     void should_complete_the_handshake_with_the_accept_key_rfc_6455_gives() throws Exception
     {
-        // the example from RFC 6455 section 1.3
+        // RFC 6455 section 1.3 example
         Handshake handshake = new Handshake("/ws/echo", "", "dGhlIHNhbXBsZSBub25jZQ==", Map.of());
         assertThat(handshake.acceptKey()).isEqualTo("s3pPLMBiTxaQ9kYGzzhZRbK+xOo=");
     }
@@ -366,7 +365,7 @@ class WebSocketServerTest
         assertThatThrownBy(() -> new WebSocketServer(0).port()).isInstanceOf(IllegalStateException.class);
     }
 
-    /** Reads the HTTP response head, up to the blank line that ends it. */
+    /** Reads the HTTP response head. */
     private static String readHead(InputStream in) throws IOException
     {
         StringBuilder head = new StringBuilder();
@@ -382,7 +381,7 @@ class WebSocketServerTest
         return head.toString();
     }
 
-    /** Reads one frame the server sent, which unlike a client's is not masked. */
+    /** Reads one unmasked server frame. */
     private static Frame readServerFrame(InputStream in) throws IOException
     {
         int first = in.read();

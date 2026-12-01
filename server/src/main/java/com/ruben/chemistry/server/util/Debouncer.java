@@ -10,14 +10,13 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** Runs a task per key only once the key has been quiet for the delay, however often it was submitted. */
+/** Runs a task per key once the key has been quiet for the delay. */
 public final class Debouncer<K> implements AutoCloseable
 {
     private final Duration delay;
     private final ScheduledExecutorService executor;
     private final Map<K, ScheduledFuture<?>> waiting = new HashMap<>();
 
-    /** @throws IllegalArgumentException if {@code delay} is negative */
     public Debouncer(Duration delay)
     {
         this(delay, true);
@@ -42,16 +41,12 @@ public final class Debouncer<K> implements AutoCloseable
                 : null;
     }
 
-    /** A debouncer that never runs anything. */
     public static <K> Debouncer<K> disabled()
     {
         return new Debouncer<>(Duration.ZERO, false);
     }
 
-    /**
-     * Schedules a task after the delay, replacing any task still waiting under the key.
-     * Exceptions the task throws are swallowed, so it must handle its own failures.
-     */
+    /** Replaces any task waiting under the key; exceptions the task throws are swallowed. */
     public void submit(K key, Runnable task)
     {
         Objects.requireNonNull(key, "key");
@@ -68,7 +63,7 @@ public final class Debouncer<K> implements AutoCloseable
             {
                 synchronized (waiting)
                 {
-                    // a started task is no longer waiting, unless a newer one has replaced it
+                    // unless a newer task has replaced it
                     if (waiting.get(key) == own.get())
                     {
                         waiting.remove(key);
@@ -86,7 +81,6 @@ public final class Debouncer<K> implements AutoCloseable
         }
     }
 
-    /** The number of keys with a task waiting. */
     public int waiting()
     {
         synchronized (waiting)
@@ -95,7 +89,6 @@ public final class Debouncer<K> implements AutoCloseable
         }
     }
 
-    /** Abandons waiting tasks and stops the executor. */
     @Override
     public void close()
     {

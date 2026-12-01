@@ -6,15 +6,10 @@ import {FlyDial} from "./flyDial";
 import {OrbitDial} from "./orbitDial";
 import {ACTIVE, type HudHandle, type HudPoint, HOVERED, type Look, RESTING} from "./dial";
 
-/** Three camera dials in the lower right corner, drawn like the triad: a fly stick, a field-of-view cone and an orbit sphere (rightmost), in a row. */
+/** Fly, field-of-view and orbit dials in the lower right corner. */
 export class CameraHud {
-  /** Whether to draw the dials and take presses. */
   visible = false;
-
-  /** The part under the pointer, which is brightened. */
   hovered: HudHandle | null = null;
-
-  /** The part being dragged, which is brightened further. */
   active: HudHandle | null = null;
 
   private readonly camera = new OrthographicCamera(-HUD_SIZE / 2, HUD_SIZE / 2, HUD_SIZE / 2, -HUD_SIZE / 2, -200, 200);

@@ -161,13 +161,7 @@ public final class WavefunctionScheduler implements AutoCloseable
         return requested != null && MODELS.contains(requested) ? requested : AUTOMATIC;
     }
 
-    /**
-     * Requests the orbital energies, replacing any waiting request.
-     *
-     * @param requested the kind of calculation, as {@link #resolve} reads it
-     * @param fragments the molecules to calculate each on its own, as an atom of each; empty or {@code null} for the whole session as one
-     * @param deliver told the result from another thread, only if it is not out of date
-     */
+    /** Requests the orbital energies; {@code deliver} is called from another thread, only if not out of date. */
     public void levels(StudioSession session, String requested, List<String> fragments, Map<String, Integer> spins, Consumer<OrbitalReport> deliver)
     {
         String model = resolve(requested);
@@ -195,12 +189,7 @@ public final class WavefunctionScheduler implements AutoCloseable
                 deliver);
     }
 
-    /**
-     * Requests orbital values on grids round their molecules, replacing any waiting request.
-     *
-     * @param requested the kind of calculation, as {@link #resolve} reads it
-     * @param deliver told one result per target, in order, from another thread, only if not out of date
-     */
+    /** Requests orbital values on grids; {@code deliver} gets one result per target, in order. */
     public void orbitals(StudioSession session, String requested, List<Target> targets, Map<String, Integer> spins, Consumer<List<FieldReport>> deliver)
     {
         String model = resolve(requested);
@@ -221,12 +210,7 @@ public final class WavefunctionScheduler implements AutoCloseable
                 deliver);
     }
 
-    /**
-     * Requests how the whole's orbitals are made of its molecules' orbitals, replacing any waiting request.
-     *
-     * @param requested the kind of calculation, as {@link #resolve} reads it
-     * @param deliver told the result from another thread, only if it is not out of date
-     */
+    /** Requests how the whole's orbitals are made of its molecules' orbitals. */
     public void interaction(StudioSession session, String requested, Map<String, Integer> spins, Consumer<InteractionReport> deliver)
     {
         String model = resolve(requested);
@@ -268,7 +252,7 @@ public final class WavefunctionScheduler implements AutoCloseable
     }
 
     /**
-     * How much of each orbital of the whole is each orbital of the molecule, for the sets of the same spin.
+     * How much of each orbital of the whole is each orbital of the molecule, per spin.
      *
      * @param sites the molecule's sites among the whole's, in site order
      */
@@ -309,14 +293,7 @@ public final class WavefunctionScheduler implements AutoCloseable
         return links;
     }
 
-    /**
-     * Requests the electron density with its electrostatic potential on a grid round the atoms, replacing any waiting request.
-     * The potential is found only where the density is near enough to a drawable surface to be of use.
-     *
-     * @param requested the kind of calculation, as {@link #resolve} reads it
-     * @param fragment an atom of the molecule, or {@code null} for the whole session
-     * @param deliver told the result from another thread, only if it is not out of date
-     */
+    /** Requests the electron density with its electrostatic potential, found only where the density is near a drawable surface. */
     public void potential(StudioSession session, String requested, String fragment, Integer multiplicity, Consumer<EspReport> deliver)
     {
         String model = resolve(requested);
@@ -340,7 +317,7 @@ public final class WavefunctionScheduler implements AutoCloseable
                 deliver);
     }
 
-    /** Requests the non-covalent interaction fields (reduced density gradient and signed density), replacing any waiting request. */
+    /** Requests the non-covalent interaction fields (reduced density gradient and signed density). */
     public void contacts(StudioSession session, String requested, String fragment, Integer multiplicity, Consumer<NciReport> deliver)
     {
         String model = resolve(requested);
@@ -362,7 +339,7 @@ public final class WavefunctionScheduler implements AutoCloseable
                 deliver);
     }
 
-    /** Requests the ELF and its basins, replacing any waiting request. */
+    /** Requests the ELF and its basins. */
     public void basins(StudioSession session, String requested, String fragment, Integer multiplicity, Consumer<BasinReport> deliver)
     {
         String model = resolve(requested);
@@ -393,7 +370,7 @@ public final class WavefunctionScheduler implements AutoCloseable
     public static final List<String> SCALAR_FIELDS = List.of("density", "spin", "intermolecular", "deformation", "laplacian", "elf");
 
     /**
-     * Requests a scalar field, replacing any waiting request for the same field.
+     * Requests a scalar field.
      *
      * @param field one of {@link #SCALAR_FIELDS}
      * @param fragment ignored for {@code intermolecular}, which is always of the whole session
@@ -415,11 +392,7 @@ public final class WavefunctionScheduler implements AutoCloseable
     /** Free-atom densities by element, cached as they do not depend on the molecule. */
     private static final Map<String, AtomicDensity> FREE_ATOMS = new ConcurrentHashMap<>();
 
-    /**
-     * The free atom's density in the molecules' basis.
-     *
-     * @throws IllegalArgumentException if there is no reference atom for the element
-     */
+    /** The free atom's density in the molecules' basis; throws if the element has no reference atom. */
     private static AtomicDensity freeAtom(String element)
     {
         AtomicDensity held = FREE_ATOMS.get(element);
@@ -505,15 +478,11 @@ public final class WavefunctionScheduler implements AutoCloseable
     }
 
     /**
-     * Requests the electrostatic potential on a flat grid across the molecule, replacing any waiting request and abandoning one
-     * under way. The plane spans the box the other fields' grids are worked out in.
+     * Requests the electrostatic potential on a flat grid across the molecule.
      *
-     * @param requested the kind of calculation, as {@link #resolve} reads it
-     * @param fragment an atom of the molecule, or {@code null} for the whole session
      * @param multiplicity {@code null} for the lowest the electron count allows
-     * @param axis the axis the plane is perpendicular to: {@code x}, {@code y} or {@code z}
-     * @param position 0 to 1 along the box in that axis; clamped to that range
-     * @param deliver told the result from another thread, only if it is not out of date
+     * @param axis {@code x}, {@code y} or {@code z}, which the plane is perpendicular to
+     * @param position 0 to 1 along the box in that axis; clamped
      */
     public void plane(StudioSession session, String requested, String fragment, Integer multiplicity, String axis, double position, Consumer<PlaneReport> deliver)
     {
@@ -593,9 +562,7 @@ public final class WavefunctionScheduler implements AutoCloseable
         Evaluated evaluate(StudioSession.Described described, String model, JobScheduler.Run run);
     }
 
-    /**
-     * Schedules a scalar field, reporting a failure with its reason; {@code model} is already resolved.
-     */
+    /** Schedules a scalar field, reporting a failure with its reason; {@code model} is already resolved. */
     private void schedule(JobScheduler<ScalarFieldReport> scheduler, String field, StudioSession session, String model, String fragment, Consumer<ScalarFieldReport> deliver, Evaluation evaluation)
     {
         scheduler.schedule(session,
@@ -629,7 +596,7 @@ public final class WavefunctionScheduler implements AutoCloseable
         planes.close();
     }
 
-    /** The orbital's values on a grid, or a failure that says why it cannot be had; {@code model} is already resolved. */
+    /** The orbital's values on a grid, or a failure with its reason; {@code model} is already resolved. */
     private FieldReport field(StudioSession session, StudioSession.Described described, String model, Target target, Integer multiplicity, JobScheduler.Run run)
     {
         Cached made = calculation(session, described, model, target.fragment(), multiplicity, run);
@@ -652,7 +619,7 @@ public final class WavefunctionScheduler implements AutoCloseable
     }
 
     /**
-     * The calculation of that geometry, the cached one if it is of the same version.
+     * The cached calculation of that geometry if it is of the same version, else a new one.
      *
      * @param fragment an atom of the molecule to calculate, or {@code null} for the whole session
      * @throws IllegalArgumentException if no molecule has the atom
@@ -663,9 +630,8 @@ public final class WavefunctionScheduler implements AutoCloseable
     }
 
     /**
-     * The calculation of that geometry, the cached one if it is of the same version.
+     * As above, with a multiplicity.
      *
-     * @param fragment an atom of the molecule to calculate, or {@code null} for the whole session
      * @param multiplicity {@code null} for the lowest the electron count allows
      * @throws IllegalArgumentException if no molecule has the atom, or the electrons cannot have the multiplicity
      */
@@ -732,7 +698,7 @@ public final class WavefunctionScheduler implements AutoCloseable
         }
     }
 
-    /** The multiplicity requested for the molecule ({@code spins} keys the whole session by the empty string), or {@code null} for the lowest possible. */
+    /** The multiplicity requested for the molecule ({@code spins} keys the whole session by ""), or {@code null} for the lowest. */
     private static Integer spinOf(Map<String, Integer> spins, String fragment)
     {
         return spins == null ? null : spins.get(fragment == null ? "" : fragment);
@@ -776,11 +742,7 @@ public final class WavefunctionScheduler implements AutoCloseable
         return new Electrons(ChargeModels.electrons(described.structure(), library), List.copyOf(parts));
     }
 
-    /**
-     * The sites, in site order, of the molecule that has the atom.
-     *
-     * @throws IllegalArgumentException if no molecule has the atom
-     */
+    /** The sites, in site order, of the molecule that has the atom; throws if none does. */
     private static List<Integer> partOf(StudioSession.Described described, String atom)
     {
         for (List<Integer> part : ForceReport.connectedParts(described.structure()))
@@ -793,7 +755,7 @@ public final class WavefunctionScheduler implements AutoCloseable
         throw new IllegalArgumentException("No molecule has the atom " + atom);
     }
 
-    /** The name of the kind of calculation it was; the automatic choice shows itself by whether it made two sets of orbitals. */
+    /** The name of the kind of calculation made; the automatic choice shows itself by whether it made two sets of orbitals. */
     private static String kind(String model, MolecularOrbitals orbitals)
     {
         if (!AUTOMATIC.equals(model))
@@ -804,11 +766,11 @@ public final class WavefunctionScheduler implements AutoCloseable
     }
 
     /**
-     * Makes the calculation the studio assigns its charges with, with the lowest spin the electron count allows by default.
+     * Makes the calculation the studio assigns its charges with.
      *
      * @param model {@link #AUTOMATIC} means closed-shell where the electrons pair up
-     * @param requested the spin multiplicity, or {@code null} for the lowest the electron count allows
-     * @throws IllegalArgumentException if the electrons cannot have the multiplicity, or the kind of calculation cannot have it
+     * @param requested {@code null} for the lowest multiplicity the electron count allows
+     * @throws IllegalArgumentException if the electrons or the kind of calculation cannot have the multiplicity
      */
     private static MolecularOrbitals hartreeFock(String model, Structure3D structure, Integer requested, ScfListener listener)
     {

@@ -18,22 +18,22 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * What checking a molecule found, with each finding placed in the SMILES it was read from.
+ * What checking a molecule found, placed in the SMILES it was read from.
  *
  * @param errors how many findings are {@code error}, which cannot be ignored
- * @param findings what was found, worst first
+ * @param findings worst first
  */
 public record ValidationReport(int errors, int warnings, int infos, List<FindingInfo> findings)
 {
     /**
-     * One thing the checks found.
+     * One finding.
      *
-     * @param rule the rule's stable identifier, e.g. {@code aromatic.system.not-kekulizable}
+     * @param rule stable identifier, e.g. {@code aromatic.system.not-kekulizable}
      * @param severity {@code error}, {@code warning} or {@code info}
-     * @param hint what to change about the molecule, or null where the rule asks for no change
-     * @param atoms indices of the atoms it is about, in {@link MoleculeMetadata#atoms()}
-     * @param bonds indices of the bonds it is about, in {@link MoleculeMetadata#bonds()}
-     * @param spans where those atoms and bonds are written in {@link MoleculeMetadata#smiles()}
+     * @param hint what to change, or null where no change is asked for
+     * @param atoms indices into {@link MoleculeMetadata#atoms()}
+     * @param bonds indices into {@link MoleculeMetadata#bonds()}
+     * @param spans positions in {@link MoleculeMetadata#smiles()}
      */
     public record FindingInfo(
         String rule,
@@ -47,11 +47,6 @@ public record ValidationReport(int errors, int warnings, int infos, List<Finding
     {
     }
 
-    /**
-     * Checks a molecule and places what was found in its notation.
-     *
-     * @param source where the molecule's atoms and bonds are written in the SMILES it came from
-     */
     public static ValidationReport of(Molecule molecule, MoleculeValidator validator, Notation source)
     {
         Map<Atom, Integer> indexOfAtom = new IdentityHashMap<>();
@@ -102,7 +97,6 @@ public record ValidationReport(int errors, int warnings, int infos, List<Finding
             List.copyOf(spans));
     }
 
-    /** Returns an enum's name in lower case, as the client spells it. */
     private static String name(Enum<?> value)
     {
         return value.name().toLowerCase(Locale.ROOT);

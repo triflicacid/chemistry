@@ -66,7 +66,6 @@ class OptimisationRunnerTest
         OptimisationRunner.Operation operation = runner.start(session, listener);
         OptimisationRunner.Result result = take();
 
-        // the numbers are the ones the client's toolbar shows for the geometry before and after
         assertThat(result.strainBefore()).isEqualTo(shown);
         assertThat(result.strainAfter()).isEqualTo(GeometryReport.of(session, session.snapshot()).strain());
         assertThat(operation.version()).isEqualTo(2);
@@ -262,7 +261,6 @@ class OptimisationRunnerTest
         release.countDown();
         take();
 
-        // once it has ended the session can be optimised again
         runner.start(session, listener);
         assertThat(take().status()).isEqualTo(OptimisationRunner.UNCHANGED);
     }
@@ -393,13 +391,13 @@ class OptimisationRunnerTest
         return new StructureFixer.Report(outcome, 4, 1, List.of(), List.of(), List.of(), false);
     }
 
-    /** The structure as it came, reported as having been improved. */
+    /** Returns the structure unchanged, reported as improved. */
     private static StructureFixer.Fixed unchanged(Structure3D structure)
     {
         return new StructureFixer.Fixed(structure, List.of(report(StructureFixer.Outcome.UNCHANGED)));
     }
 
-    /** The structure with every site moved, reported as having been improved. */
+    /** Returns the structure with every site moved, reported as improved. */
     private static StructureFixer.Fixed shifted(Structure3D structure)
     {
         List<Vec3> moved = new ArrayList<>();
@@ -413,7 +411,6 @@ class OptimisationRunnerTest
         return session.molecule().atoms().stream().map(session::atomId).toList();
     }
 
-    /** A session opened on the molecule. */
     private StudioSession open(String smiles)
     {
         return StudioSession.open("session-" + smiles.hashCode(), molecules.add(parser.parse(smiles)), 1);

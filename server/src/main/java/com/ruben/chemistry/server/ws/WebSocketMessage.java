@@ -50,7 +50,6 @@ public final class WebSocketMessage
         return type == Opcode.BINARY;
     }
 
-    /** @throws WebSocketException if this is a binary message */
     public String text()
     {
         if (text == null)
@@ -60,31 +59,27 @@ public final class WebSocketMessage
         return text;
     }
 
-    /** Returns the payload; for a text message, its UTF-8 encoding. */
+    /** A text message's payload is its UTF-8 encoding. */
     public byte[] bytes()
     {
         return payload;
     }
 
-    /** Returns the payload size in bytes. */
     public int size()
     {
         return payload.length;
     }
 
-    /** Whether this is a text message holding a JSON object. */
     public boolean isJson()
     {
         return text != null && parse() != null;
     }
 
-    /** Returns the message as a JSON object, or empty if it is binary or not a JSON object. */
     public Optional<Map<String, Object>> asJson()
     {
         return text == null ? Optional.empty() : Optional.ofNullable(parse());
     }
 
-    /** @throws WebSocketException if the message is binary or not a JSON object */
     public Map<String, Object> json()
     {
         Map<String, Object> body = text == null ? null : parse();
@@ -99,12 +94,7 @@ public final class WebSocketMessage
         return body;
     }
 
-    /**
-     * Binds the JSON object to a record, reading {@code snake_case} keys into {@code camelCase} components.
-     *
-     * @throws WebSocketException if the message is not a JSON object or does not fit {@code type}
-     * @see RecordConverter#bind
-     */
+    /** Reads {@code snake_case} keys into {@code camelCase} record components. */
     public <T extends Record> T as(Class<T> type)
     {
         try
@@ -117,7 +107,7 @@ public final class WebSocketMessage
         }
     }
 
-    /** Returns the value at the key path, as {@link Json#extractProperty} reads it; empty if absent or null. */
+    /** Empty if the path is absent or null. */
     public Optional<Object> value(String... path)
     {
         if (text == null || parse() == null)
@@ -135,75 +125,66 @@ public final class WebSocketMessage
         }
     }
 
-    /** Returns the string at the key path, or empty if absent, null or of another type. */
+    /** The typed getters return empty if the path is absent, null or of another type. */
     public Optional<String> string(String... path)
     {
         return value(path).filter(String.class::isInstance).map(String.class::cast);
     }
 
-    /** Returns the number at the key path truncated to a whole number, or empty if absent, null or of another type. */
+    /** Truncates a fractional number. */
     public Optional<Long> integer(String... path)
     {
         return value(path).filter(Number.class::isInstance).map(found -> ((Number) found).longValue());
     }
 
-    /** Returns the number at the key path, or empty if absent, null or of another type. */
     public Optional<Double> number(String... path)
     {
         return value(path).filter(Number.class::isInstance).map(found -> ((Number) found).doubleValue());
     }
 
-    /** Returns the boolean at the key path, or empty if absent, null or of another type. */
     public Optional<Boolean> bool(String... path)
     {
         return value(path).filter(Boolean.class::isInstance).map(Boolean.class::cast);
     }
 
-    /** Returns the object at the key path, or empty if absent, null or of another type. */
     @SuppressWarnings("unchecked")
     public Optional<Map<String, Object>> object(String... path)
     {
         return value(path).filter(Map.class::isInstance).map(found -> (Map<String, Object>) found);
     }
 
-    /** Returns the array at the key path, or empty if absent, null or of another type. */
     @SuppressWarnings("unchecked")
     public Optional<List<Object>> array(String... path)
     {
         return value(path).filter(List.class::isInstance).map(found -> (List<Object>) found);
     }
 
-    /** @throws WebSocketException if absent, null or not a string */
+    /** The require* getters throw {@link WebSocketException} if the path is absent, null or of another type. */
     public String requireString(String... path)
     {
         return string(path).orElseThrow(() -> missing("a string", path));
     }
 
-    /** @throws WebSocketException if absent, null or not a number */
     public long requireInteger(String... path)
     {
         return integer(path).orElseThrow(() -> missing("a whole number", path));
     }
 
-    /** @throws WebSocketException if absent, null or not a number */
     public double requireNumber(String... path)
     {
         return number(path).orElseThrow(() -> missing("a number", path));
     }
 
-    /** @throws WebSocketException if absent, null or not a boolean */
     public boolean requireBool(String... path)
     {
         return bool(path).orElseThrow(() -> missing("a boolean", path));
     }
 
-    /** @throws WebSocketException if absent, null or not an object */
     public Map<String, Object> requireObject(String... path)
     {
         return object(path).orElseThrow(() -> missing("an object", path));
     }
 
-    /** @throws WebSocketException if absent, null or not an array */
     public List<Object> requireArray(String... path)
     {
         return array(path).orElseThrow(() -> missing("an array", path));

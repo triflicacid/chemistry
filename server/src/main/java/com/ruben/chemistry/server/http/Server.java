@@ -24,12 +24,6 @@ public final class Server
         this.executor = executor;
     }
 
-    /**
-     * Adds an endpoint factory, whose endpoint is created when the server starts.
-     *
-     * @throws IllegalStateException if already started
-     * @throws IllegalArgumentException if this factory was already added
-     */
     public synchronized Server add(EndpointFactory endpointFactory)
     {
         if (server != null)
@@ -46,12 +40,6 @@ public final class Server
         return this;
     }
 
-    /**
-     * Creates the endpoints, registers their routes and starts listening.
-     *
-     * @throws IllegalArgumentException if two endpoints register the same method and path
-     * @throws IllegalStateException if already started
-     */
     public synchronized void start() throws IOException
     {
         if (server != null)
@@ -86,11 +74,6 @@ public final class Server
         server = null;
     }
 
-    /**
-     * Returns the port actually listened on.
-     *
-     * @throws IllegalStateException if not started
-     */
     public synchronized int port()
     {
         if (server == null)

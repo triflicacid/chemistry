@@ -61,9 +61,7 @@ export class StateIndex {
     return this.bondsIn.get(key) ?? [];
   }
 
-  /**
-   * Finds the fragment key of the molecule an atom or bond is in (a molecule is in itself), or null if the item is not in this state.
-   */
+  /** The fragment key of the molecule an atom or bond is in (a molecule is in itself), or null if absent. */
   fragmentOf(item: Item): string | null {
     switch (item.kind) {
       case "atom":

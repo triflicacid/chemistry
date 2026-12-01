@@ -42,11 +42,7 @@ export interface SurfaceAtom {
   radius: number;
 }
 
-/**
- * Colours each vertex by the atom whose van der Waals sphere it is deepest in.
- *
- * @returns RGB per vertex, 0 to 1, three numbers each; grey if there are no atoms
- */
+/** RGB per vertex (0 to 1) of the atom whose van der Waals sphere it is deepest in; grey with no atoms. */
 export function nearestAtomColours(surface: Surface, atoms: readonly SurfaceAtom[]): Float32Array {
   const colours = new Float32Array(surface.positions.length);
   const tints = atoms.map((atom) => new Color(atom.colour));
@@ -93,11 +89,7 @@ export function signedFieldSurfaces(field: DecodedField, isovalue: number): Sign
   return made;
 }
 
-/**
- * Reads a field at a point; NaN if none of the surrounding grid points has a value.
- *
- * @param values x fastest, then y, then z
- */
+/** Interpolates `values` (x fastest, then y, then z) at a point; NaN if no surrounding point has a value. */
 export function sampleGrid(values: Float32Array, shape: GridShape, x: number, y: number, z: number): number {
   const at = [(x - shape.origin.x) / shape.spacing, (y - shape.origin.y) / shape.spacing, (z - shape.origin.z) / shape.spacing];
   const limits = [shape.nx - 1, shape.ny - 1, shape.nz - 1];

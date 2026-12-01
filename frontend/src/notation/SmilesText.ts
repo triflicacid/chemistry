@@ -7,14 +7,14 @@ export interface Highlight {
   colour: number;
 }
 
-/** What reacts to the pointer on the text, each told the index of the character it is on. */
+/** Pointer handlers, told the index of the character under the pointer. */
 export interface TextHandlers {
   /** The pointer is over a character, or null when it is over none. */
   hover: (offset: number | null) => void;
   pick: (offset: number) => void;
 }
 
-/** SMILES text that the pointer can mark and click, which may be one part of a longer text. */
+/** SMILES text the pointer can mark and click, possibly part of a longer text. */
 export class SmilesText {
   /** How many highlight colours the stylesheet defines (.smiles-highlight-0 ...). */
   private static readonly COLOURS = 3;
@@ -36,7 +36,7 @@ export class SmilesText {
     return this.text;
   }
 
-  /** Makes the text respond to the pointer and marks it clickable; returns a function that stops listening. */
+  /** Makes the text respond to the pointer; returns a function that stops listening. */
   listen(handlers: TextHandlers): () => void {
     const move = (event: PointerEvent) => {
       const offset = this.offsetAt(event.clientX, event.clientY);
@@ -71,7 +71,7 @@ export class SmilesText {
       return null;
     }
 
-    // the caret sits between characters, so the one under the pointer is whichever side of it the point is on
+    // the caret sits between characters, so try the one on either side
     const walker = document.createTreeWalker(this.element, NodeFilter.SHOW_TEXT);
     let before = 0;
     for (let text = walker.nextNode(); text !== null && text !== node; text = walker.nextNode()) {
@@ -86,7 +86,7 @@ export class SmilesText {
     return null;
   }
 
-  /** Converts a range in the longer text's offsets to this text's, or null if none of it is in this text. */
+  /** Converts a range in the longer text's offsets to this text's; null if outside it. */
   private within(span: Span | null): Span | null {
     if (span === null) {
       return null;
@@ -113,7 +113,7 @@ export class SmilesText {
     return false;
   }
 
-  /** Highlights exactly the given non-overlapping ranges, each in a colour cycling through the palette; null ranges are skipped. */
+  /** Highlights non-overlapping ranges in cycling colours; null spans are skipped. */
   highlight(highlights: readonly Highlight[]): void {
     const ordered = highlights
       .map((entry) => ({ span: this.within(entry.span), colour: entry.colour }))

@@ -27,11 +27,7 @@ export function symmetricLimit(values: Iterable<number>): number {
   return limit;
 }
 
-/**
- * Colours a value on a scale that is red below zero, near white at zero and blue above it, as a CSS hex string.
- *
- * @param limit the magnitude at which the colour is as strong as it gets; larger magnitudes look the same
- */
+/** Colours a value red below zero to blue above, as a CSS hex string; magnitudes beyond `limit` look the same. */
 export function diverging(value: number, limit: number): string {
   const amount = limit > 0 && Number.isFinite(value) ? Math.max(-1, Math.min(1, value / limit)) : 0;
   const colour = NEUTRAL.clone().lerp(amount < 0 ? NEGATIVE : POSITIVE, Math.abs(amount));

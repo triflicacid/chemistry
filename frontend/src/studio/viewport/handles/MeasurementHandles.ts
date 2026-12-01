@@ -3,30 +3,29 @@ import {TransformControls} from "three/examples/jsm/controls/TransformControls.j
 import type {Stage} from "../../../render/stage";
 import type {CameraLock} from "../camera/CameraLock";
 
-/** What the handle changes: a bond's length by sliding, its torsion by turning about it, or the angle between two bonds by turning about their shared atom. */
+/** What the handle changes: a bond's length, its torsion, or the angle between two bonds. */
 export type MeasurementMode = "length" | "turn" | "angle";
 
-/** Limits on a dragged bond length's size, in angstroms, matching what the session accepts. */
+/** Bounds on a dragged bond length in angstroms, matching what the session accepts. */
 export const MIN_DRAGGED_LENGTH = 0.1;
 export const MAX_DRAGGED_LENGTH = 10;
 
-/** What a measurement handle reports back. */
+/** Callbacks for what a handle reports. */
 export interface MeasurementHooks {
-  /** The handle has put the bond at `value`; `done` is true for the last report. */
+  /** The handle put the bond at `value`; `done` marks the last report. */
   change(value: number, done: boolean): void;
   /** The drag was abandoned. */
   cancel(): void;
 }
 
 /**
- * The bond length after a handle has slid along it, signed along the bond as it was at grab time.
+ * The signed bond length after sliding the handle, in angstroms, with its size clamped to the accepted limits.
  *
- * Sliding past zero goes negative, putting the atoms on opposite sides; the value jumps across the gap between the shortest lengths.
+ * Sliding past zero goes negative (atoms on opposite sides), jumping the gap between the shortest lengths.
  *
- * @param start the length at grab time, in angstroms
- * @param slid the handle's movement from the first atom towards the second, in angstroms
+ * @param start length at grab time
+ * @param slid handle movement from the first atom towards the second
  * @param sign 1 if the handle is on the second atom, -1 if on the first
- * @returns the signed length, its size clamped to the accepted limits
  */
 export function draggedLength(start: number, slid: number, sign: 1 | -1): number {
   const length = start + sign * slid;
@@ -34,49 +33,38 @@ export function draggedLength(start: number, slid: number, sign: 1 | -1): number
   return length < 0 ? -size : size;
 }
 
-/**
- * The torsion after a handle has turned about the bond.
- *
- * @param start the torsion at grab time, in degrees
- * @param turn the rotation since, about the bond's axis from the first atom towards the second
- * @returns the start plus the turn, in degrees, not wrapped
- */
+/** The torsion in degrees after turning about the bond from the first atom towards the second; not wrapped. */
 export function draggedTorsion(start: number, turn: Quaternion): number {
   // a turn about one axis is (sin(a/2) along it, cos(a/2)), so atan2 recovers the signed angle
   return start + MathUtils.radToDeg(2 * Math.atan2(turn.x, turn.w));
 }
 
 /**
- * The bond angle after a handle has turned about its axis.
+ * The bond angle in degrees after turning about the axis that opens it.
  *
- * Not wrapped into half a circle: past a straight line the arm goes round to the other side of the plane, and the session treats angles a whole turn apart as the same.
- *
- * @param start the angle at grab time, in degrees
- * @param turn the rotation since, about the axis that opens the angle
- * @returns the angle in degrees
+ * Not wrapped: past a straight line the arm crosses the plane, and the session treats angles a whole turn apart as equal.
  */
 export function draggedAngle(start: number, turn: Quaternion): number {
   return draggedTorsion(start, turn);
 }
 
-/** A handle on a bond or atom: an arrow that slides to change a length, or a ring that turns to change a torsion or angle. */
+/** A bond or atom handle that slides to change a length or turns to change a torsion or angle. */
 export class MeasurementHandles {
   private readonly controls: TransformControls;
-  /** Stands where the handle is, x axis along the bond; the controls move it and this reads it. */
+  /** Stands where the handle is, x axis along the bond. */
   private readonly proxy = new Object3D();
   private mode: MeasurementMode | null = null;
 
-  /** Unit vector along the bond in the scene, from its first atom to its second. */
+  /** Unit vector along the bond in the scene, first atom to second. */
   private axis = new Vector3(1, 0, 0);
 
   /** 1 if the handle sits on the atom that moves with it, -1 if on the other. */
   private sign: 1 | -1 = 1;
 
-  /** The length (angstroms) or torsion/angle (degrees) now, which a drag is measured from. */
-
+  /** Length (angstroms) or torsion/angle (degrees) a drag is measured from. */
   private value = 0;
 
-  /** The handle's pose and the measured value at grab time; null while not held. */
+  /** Pose and value at grab time; null while not held. */
   private start: { position: Vector3; rotation: Quaternion; value: number } | null = null;
 
   constructor(
@@ -124,11 +112,11 @@ export class MeasurementHandles {
   }
 
   /**
-   * Shows the handle, or moves it to where the bond now is; does nothing while held.
+   * Shows or moves the handle; ignored while held.
    *
-   * @param at where it sits, in the scene
-   * @param axis the unit vector along the bond, first atom to second, in the scene
-   * @param value the length in angstroms or the torsion/angle in degrees a drag is measured from
+   * @param at scene position
+   * @param axis unit vector along the bond in the scene, first atom to second
+   * @param value length in angstroms or torsion/angle in degrees a drag is measured from
    * @param sign for a length handle, 1 if on the atom that moves with it, -1 if on the other
    */
   show(mode: MeasurementMode, at: Vector3, axis: Vector3, value: number, sign: 1 | -1): void {
@@ -147,7 +135,7 @@ export class MeasurementHandles {
     this.stage.requestRender();
   }
 
-  /** Takes the handle away, abandoning a drag in progress. */
+  /** Hides the handle, abandoning any drag. */
   hide(): void {
     if (this.start) {
       this.cancel();
@@ -157,7 +145,7 @@ export class MeasurementHandles {
     this.stage.requestRender();
   }
 
-  /** Abandons the drag in progress; the owner puts the bond back. */
+  /** Abandons the drag; the owner restores the bond. */
   cancel(): void {
     const start = this.start;
     if (!start) {
@@ -168,7 +156,7 @@ export class MeasurementHandles {
     this.proxy.position.copy(start.position);
     this.proxy.quaternion.copy(start.rotation);
 
-    // the controls think the handle is held until the button comes up, so detach and reattach
+    // the controls consider the handle held until release, so detach and reattach
     this.controls.detach();
     if (this.mode) {
       this.controls.attach(this.proxy);
@@ -183,7 +171,7 @@ export class MeasurementHandles {
     this.controls.dispose();
   }
 
-  /** Tells the hooks where the handle has got to; `done` is true when it was just let go. */
+  /** Reports the value to the hooks; `done` marks release. */
   private report(done: boolean): void {
     const start = this.start;
     if (!start) {

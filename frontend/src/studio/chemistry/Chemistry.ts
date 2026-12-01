@@ -82,11 +82,7 @@ export class Chemistry {
     return this.byId.get(id);
   }
 
-  /**
-   * Finds the rings an atom or bond is part of, in the order the metadata lists them.
-   *
-   * @param kind whether `id` names an atom or a bond
-   */
+  /** Finds the rings an atom or bond (per `kind`) is part of, in metadata order. */
   ringsOf(kind: "atom" | "bond", id: string): StudioRing[] {
     return this.rings.filter((ring) => (kind === "atom" ? ring.atoms : ring.bonds).includes(id));
   }

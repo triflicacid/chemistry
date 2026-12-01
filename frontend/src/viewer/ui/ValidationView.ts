@@ -35,11 +35,7 @@ export class ValidationView {
     this.summary.textContent = message;
   }
 
-  /**
-   * Shows a report.
-   *
-   * @param smiles the SMILES the findings' spans are positions in
-   */
+  /** Shows a report; `smiles` is what the findings' spans are positions in. */
   show(report: ValidationReport, smiles: string): void {
     this.clear();
     this.element.hidden = false;
@@ -50,11 +46,7 @@ export class ValidationView {
     }
   }
 
-  /**
-   * Builds a finding as a row of the list.
-   *
-   * @param smiles the SMILES its spans are positions in
-   */
+  /** Builds a finding as a list row; `smiles` is what its spans are positions in. */
   private row(finding: FindingInfo, smiles: string): HTMLElement {
     const row = document.createElement("li");
     row.className = `finding ${finding.severity}`;

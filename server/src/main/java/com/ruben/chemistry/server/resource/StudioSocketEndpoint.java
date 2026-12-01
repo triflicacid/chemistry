@@ -41,10 +41,10 @@ import java.util.function.Function;
 
 import static com.ruben.chemistry.server.ws.WebSocketServer.DEFAULT_MAX_MESSAGE;
 
-/** The Studio editing channel: one WebSocket connection per open editing workspace. */
+/** One WebSocket connection per open Studio editing workspace. */
 public final class StudioSocketEndpoint extends SocketEndpoint
 {
-    /** Bumped when a message type changes shape, so a stale client can be told to reload. */
+    /** Bumped when a message type changes shape, so a stale client reloads. */
     private static final int PROTOCOL_VERSION = 35;
 
     /** Which session a connection is holding, if any. */
@@ -60,7 +60,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
     private final WavefunctionScheduler wavefunctions;
     private final MoleculeParser parser = new MoleculeParser();
 
-    /** The connection each session's results are sent to, which is the one holding it. */
+    /** The connection holding each session, which receives its results. */
     private final Map<String, WebSocketContext> holders = new ConcurrentHashMap<>();
 
     public StudioSocketEndpoint(MoleculeStore molecules)
@@ -117,7 +117,6 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         registry.register("/ws/studio", () -> new StudioSocket(this));
     }
 
-    /** Opens a session on a stored molecule and answers with its full state. */
     private void open(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.OpenRequest request;
@@ -168,7 +167,6 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         recalculate(session);
     }
 
-    /** Answers with the full state of a session the client has lost track of. */
     private void resync(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.ResyncRequest request;
@@ -192,13 +190,12 @@ public final class StudioSocketEndpoint extends SocketEndpoint
             return;
         }
 
-        // a reconnecting client resyncs on a new connection, which takes over the session and so ends the dropped one's grace window
+        // a resync takes over the session, ending the dropped connection's grace window
         hold(context, session);
         context.sendJson(StudioState.of(session, sequence));
         recalculate(session);
     }
 
-    /** Rebuilds a session on a SMILES the user wrote. */
     private void submitSmiles(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.SubmitRequest request;
@@ -439,7 +436,6 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         }
     }
 
-    /** Locks or unlocks atoms. */
     private void lock(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.LockRequest request;
@@ -480,7 +476,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
                 return;
             }
 
-            // what is locked is kept with the molecule, so a change to it is worth saving as an edit is
+            // locks are kept with the molecule, so changing them is worth saving
             if (version != before)
             {
                 save(session);
@@ -497,7 +493,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         }
     }
 
-    /** Starts relaxing the geometry; progress and the result follow asynchronously as {@code optimise.progress} and {@code optimise.result}. */
+    /** Progress and the result follow as {@code optimise.progress} and {@code optimise.result}. */
     private void optimise(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.OptimiseRequest request;
@@ -519,7 +515,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
 
         synchronized (session)
         {
-            // an edit may have landed since the check above, and the optimisation must be of the version the client saw
+            // an edit may have landed since the check above
             if (session.version() != request.baseVersion())
             {
                 conflict(context, sequence, session, request.baseVersion());
@@ -565,10 +561,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         }
     }
 
-    /**
-     * Asks for the partial charges of the current geometry; {@code charges.progress} and {@code charges.result} follow
-     * asynchronously, and are dropped if the session has moved on.
-     */
+    /** Replies with {@code charges.progress} then {@code charges.result}, dropped if the session has moved on. */
     private void requestCharges(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.ChargesRequest request;
@@ -608,7 +601,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /** Asks for the forces on the atoms; {@code forces.result} follows asynchronously, and is dropped if the session has moved on. */
+    /** Replies with {@code forces.result}, dropped if the session has moved on. */
     private void requestForces(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.ForcesRequest request;
@@ -640,7 +633,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /** Asks for a scan of two molecules along a hydrogen bond; {@code scan.result} follows asynchronously, and is dropped if the session has moved on. */
+    /** Replies with {@code scan.result}, dropped if the session has moved on. */
     private void requestScan(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.ScanRequest request;
@@ -672,7 +665,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /** Asks for the molecular orbital energy levels; {@code orbitals.result} follows asynchronously, and is dropped if the session has moved on. */
+    /** Replies with {@code orbitals.result}, dropped if the session has moved on. */
     private void requestOrbitals(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.OrbitalsRequest request;
@@ -704,7 +697,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /** Asks for a field over the session's space, such as one orbital's values; {@code field.result} follows asynchronously, and is dropped if the session has moved on. */
+    /** Replies with {@code field.result}, dropped if the session has moved on. */
     private void requestField(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.FieldRequest request;
@@ -745,7 +738,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /** Asks for how the whole session's orbitals are built from its molecules' own; {@code interaction.result} follows asynchronously, and is dropped if the session has moved on. */
+    /** Replies with {@code interaction.result}, dropped if the session has moved on. */
     private void requestInteraction(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.InteractionRequest request;
@@ -777,7 +770,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /** Asks for the electron density with its electrostatic potential on a grid round the atoms; {@code esp.result} follows asynchronously, and is dropped if the session has moved on. */
+    /** Replies with {@code esp.result}, dropped if the session has moved on. */
     private void requestEsp(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.GridRequest request;
@@ -809,7 +802,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /** Asks for the reduced density gradient, with density signed by curvature, on a grid round the atoms; {@code nci.result} follows. */
+    /** Replies with {@code nci.result}. */
     private void requestNci(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.GridRequest request;
@@ -841,7 +834,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /** Makes the server forget a session's kept calculations, acknowledging with how many. */
+    /** Acknowledges with how many kept calculations were forgotten. */
     private void resetCalculations(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.GridRequest request;
@@ -872,7 +865,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /** Acknowledges with the electron counts of a session and each of its molecules, which determine the allowed spins. */
+    /** Acknowledges with the electron counts of the session and each molecule, which determine the allowed spins. */
     private void requestElectrons(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.GridRequest request;
@@ -905,7 +898,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /** Asks for the electron localisation function basins (lone pairs and bonds) of a session; they follow as {@code basins.result}. */
+    /** Replies with {@code basins.result}. */
     private void requestBasins(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.GridRequest request;
@@ -937,7 +930,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /** Asks for a scalar field of a session on a grid round its atoms; it follows as {@code scalar.result}. */
+    /** Replies with {@code scalar.result}. */
     private void requestScalarField(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.ScalarFieldRequest request;
@@ -975,7 +968,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /** Asks for the electrostatic potential on a plane across the molecules; {@code plane.result} follows, and is dropped if a newer plane request supersedes it. */
+    /** Replies with {@code plane.result}, dropped if a newer plane request supersedes it. */
     private void requestPlane(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.PlaneRequest request;
@@ -1008,7 +1001,6 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /** Stops the session's optimisation, which then ends with a {@code cancelled} result. */
     private void cancelOptimise(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.CancelOptimiseRequest request;
@@ -1037,12 +1029,11 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /** Keeps and reports what an optimisation did. */
     private void optimised(StudioSession session, OptimisationRunner.Operation operation, OptimisationRunner.Result result)
     {
         synchronized (session)
         {
-            // only a result that moved atoms is an edit, and so worth keeping and examining
+            // only a result that moved atoms is an edit
             if (result.status().equals(OptimisationRunner.COMPLETE))
             {
                 save(session);
@@ -1074,25 +1065,21 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         }
     }
 
-    /** Takes back the latest edit. */
     private void undo(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         walk(context, body, sequence, "edit.undo", StudioSession::undo);
     }
 
-    /** Makes the latest undone edit again. */
     private void redo(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         walk(context, body, sequence, "edit.redo", StudioSession::redo);
     }
 
-    /** Forgets every edit in a session's history. */
     private void clearHistory(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         walk(context, body, sequence, "history.clear", StudioSession::clearHistory);
     }
 
-    /** Gives a bond a length. */
     private void bondLength(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.BondLengthRequest request;
@@ -1117,7 +1104,6 @@ public final class StudioSocketEndpoint extends SocketEndpoint
                 (session, commit) -> session.setBondLength(request.bond(), request.length(), request.hold(), commit));
     }
 
-    /** Gives a bond a torsion. */
     private void bondTorsion(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.BondTorsionRequest request;
@@ -1142,7 +1128,6 @@ public final class StudioSocketEndpoint extends SocketEndpoint
                 (session, commit) -> session.setBondTorsion(request.bond(), request.from(), request.to(), request.angle(), request.hold(), commit));
     }
 
-    /** Gives an atom's two bonds an angle. */
     private void angle(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.AngleRequest request;
@@ -1167,7 +1152,6 @@ public final class StudioSocketEndpoint extends SocketEndpoint
                 (session, commit) -> session.setAngle(request.centre(), request.from(), request.to(), request.angle(), request.hold(), commit));
     }
 
-    /** Changes an atom's non-geometric properties. */
     private void setAtom(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.AtomSetRequest request;
@@ -1191,7 +1175,6 @@ public final class StudioSocketEndpoint extends SocketEndpoint
                 session -> noneCreated(session.setAtom(request.atom(), request.element(), request.charge(), request.isotope())));
     }
 
-    /** Adds an atom, bonded to an existing one or free. */
     private void addAtom(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.AtomAddRequest request;
@@ -1215,7 +1198,6 @@ public final class StudioSocketEndpoint extends SocketEndpoint
                 session -> session.addAtom(request.element(), request.attach(), request.order(), request.position()));
     }
 
-    /** Deletes atoms, and the bonds they are in. */
     private void deleteAtoms(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.AtomDeleteRequest request;
@@ -1239,7 +1221,6 @@ public final class StudioSocketEndpoint extends SocketEndpoint
                 session -> noneCreated(session.deleteAtoms(request.atoms(), request.hydrogens() != null && request.hydrogens())));
     }
 
-    /** Gives atoms the hydrogens that fill their valence. */
     private void fillValences(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.AtomFillRequest request;
@@ -1262,7 +1243,6 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         graphEdit(context, "atom.fill", sequence, request.sessionId(), request.baseVersion(), session -> session.fillValences(request.atoms()));
     }
 
-    /** Bonds two atoms. */
     private void addBond(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.BondAddRequest request;
@@ -1286,7 +1266,6 @@ public final class StudioSocketEndpoint extends SocketEndpoint
                 session -> session.addBond(request.first(), request.second(), request.order()));
     }
 
-    /** Deletes bonds. */
     private void deleteBonds(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.BondDeleteRequest request;
@@ -1310,7 +1289,6 @@ public final class StudioSocketEndpoint extends SocketEndpoint
                 session -> noneCreated(session.deleteBonds(request.bonds())));
     }
 
-    /** Gives a bond an order. */
     private void bondOrder(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.BondOrderRequest request;
@@ -1334,18 +1312,12 @@ public final class StudioSocketEndpoint extends SocketEndpoint
                 session -> noneCreated(session.setBondOrders(request.named(), request.order())));
     }
 
-    /** Wraps an edit that made no atom or bond as one of the graph that created nothing. */
     private static StudioSession.Created noneCreated(StudioSession.Applied applied)
     {
         return new StudioSession.Created(applied, List.of(), List.of());
     }
 
-    /**
-     * Makes an edit of the graph.
-     *
-     * @param type the message type; the reply is this followed by {@code .ack}
-     * @param baseVersion the version the client was looking at
-     */
+    /** The reply is {@code type} followed by {@code .ack}. */
     private void graphEdit(WebSocketContext context, String type, Long sequence, String sessionId, Long baseVersion, Function<StudioSession, StudioSession.Created> edit) throws IOException
     {
         StudioSession session = current(context, type, sequence, sessionId, baseVersion);
@@ -1386,13 +1358,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         }
     }
 
-    /**
-     * Makes an edit the session works out the atoms' new positions for.
-     *
-     * @param type the message type; the reply is this followed by {@code .ack}
-     * @param baseVersion the version the client was looking at
-     * @param commit whether this ends the edit it belongs to
-     */
+    /** The reply is {@code type} followed by {@code .ack}; {@code commit} ends the edit it belongs to. */
     private void reshape(WebSocketContext context, String type, Long sequence, String sessionId, Long baseVersion, boolean commit, BiFunction<StudioSession, Boolean, StudioSession.Applied> edit) throws IOException
     {
         StudioSession session = current(context, type, sequence, sessionId, baseVersion);
@@ -1440,7 +1406,6 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         }
     }
 
-    /** Steps a session back or forward through its history and answers with the atoms that moved. */
     private void walk(WebSocketContext context, Map<String, Object> body, Long sequence, String type, Function<StudioSession, StudioSession.Applied> step) throws IOException
     {
         StudioRequests.HistoryRequest request;
@@ -1488,7 +1453,6 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(reply);
     }
 
-    /** Moves a session to a point in its history. */
     private void rewind(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.RewindRequest request;
@@ -1547,21 +1511,21 @@ public final class StudioSocketEndpoint extends SocketEndpoint
             reply.put("atoms", applied.moved().entrySet().stream()
                     .map(moved -> Map.of("id", moved.getKey(), "position", moved.getValue()))
                     .toList());
-            // a step that changed the graph leaves the client's attributes and SMILES out of date, so it gets it all
+            // a graph change leaves the client's attributes and SMILES stale, so send everything
             reply.put("state", applied.graph() ? StudioState.of(session, null) : null);
             context.sendJson(reply);
         }
     }
 
-    /** Schedules examining a changed session's geometry, sending the result to its holder unless the session has been replaced or has none. */
+    /** Does nothing if the session was replaced or has no holder. */
     private void recalculate(StudioSession session)
     {
-        // a change to the structure leaves an optimisation made from the one before it with nothing to apply to
+        // a structure change invalidates an optimisation made from the previous one
         optimiser.supersede(session);
         geometry.schedule(session, report -> sendToHolder(session, report));
     }
 
-    /** Sends a message to the connection holding a session, unless the session has been replaced or has no holder. */
+    /** Does nothing if the session was replaced or has no holder. */
     private void sendToHolder(StudioSession session, Object message)
     {
         WebSocketContext holder = holders.get(session.sessionId());
@@ -1576,11 +1540,11 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         }
         catch (IOException closed)
         {
-            // the connection is gone, and the client will resync and be sent the state again
+            // the client will resync
         }
     }
 
-    /** Saves a session; the caller holds its lock. */
+    /** The caller holds the session's lock. */
     private void save(StudioSession session)
     {
         StoredMolecule stored = session.savedMoleculeId() == null
@@ -1593,7 +1557,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         }
         else if (stored.molecule() != session.collapsed())
         {
-            // the session's graph has changed since this was stored, so what is stored must change with it
+            // the graph changed since it was stored
             stored = molecules.replace(stored.id(), ParsedMolecule.written(session.collapsed())).orElse(stored);
         }
 
@@ -1604,11 +1568,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
                 session.camera().orElse(stored.studio().camera())));
     }
 
-    /**
-     * Finds the session a mutation is for and checks it was made on the current version, replying with the error or conflict if not.
-     *
-     * @return the session, or {@code null} if a reply has already been sent
-     */
+    /** @return the session, or {@code null} if a reply (error or conflict) has already been sent */
     private StudioSession current(WebSocketContext context, String type, Long sequence, String sessionId, Long baseVersion) throws IOException
     {
         if (sessionId == null || baseVersion == null)
@@ -1637,11 +1597,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         return session;
     }
 
-    /**
-     * Tells a client its message was made on a stale version, with the state to adopt instead.
-     *
-     * @param session the session; the caller holds its lock
-     */
+    /** The caller holds the session's lock. */
     private static void conflict(WebSocketContext context, Long sequence, StudioSession session, long baseVersion) throws IOException
     {
         Map<String, Object> conflict = new LinkedHashMap<>();
@@ -1663,7 +1619,6 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         return RecordConverter.bind(fields, type, JsonNames::of);
     }
 
-    /** Records that a connection holds a session, releasing whichever it held before. */
     private void hold(WebSocketContext context, StudioSession session)
     {
         Object previous = context.attributes().put(HELD, session.sessionId());
@@ -1676,7 +1631,6 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         holders.put(session.sessionId(), context);
     }
 
-    /** Starts the grace window of the session the connection was holding. */
     private void release(WebSocketContext context)
     {
         Object held = context.attributes().remove(HELD);
@@ -1687,7 +1641,6 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         }
     }
 
-    /** One Studio connection. */
     private static final class StudioSocket extends TypedJsonSocketListener
     {
         private final StudioSocketEndpoint endpoint;
@@ -1735,7 +1688,6 @@ public final class StudioSocketEndpoint extends SocketEndpoint
             this.endpoint = endpoint;
         }
 
-        /** Refuses a message that was not written for this server's protocol. */
         @Override
         protected boolean accepts(WebSocketContext context, Map<String, Object> body, String type, Long sequence) throws IOException
         {

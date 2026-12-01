@@ -59,12 +59,7 @@ export function positionAt(target: Vec3, yaw: number, pitch: number, distance: n
   };
 }
 
-/**
- * Applies an edit to a camera.
- *
- * @returns the new position, target, fov and roll (roll normalised to -180..180), or null if the edit would put the camera
- *     on its target or contains non-finite numbers
- */
+/** Applies an edit; roll is normalised to -180..180, and null if the camera would land on its target or a number is non-finite. */
 export function edited(camera: CameraState, edit: CameraEdit): Pick<CameraState, "position" | "target" | "fov" | "roll"> | null {
   const target = edit.target ?? camera.target;
   const fov = Math.max(MIN_FOV, Math.min(MAX_FOV, edit.fov ?? camera.fov));

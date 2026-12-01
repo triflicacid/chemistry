@@ -211,8 +211,7 @@ export function useEdits({ socketRef, held, adopt, note }: SessionLink): Edits {
   /**
    * Asks the server to reshape a bond.
    *
-   * @param ask makes the request, given the socket and the state it is made on
-   * @param message what to log when done, or null for nothing, as for part of a drag
+   * @param message what to log when done, or null for nothing
    */
   const reshape = useCallback(
     (ask: (socket: StudioSocket, base: SessionState) => Promise<BondEditAck | SessionConflict>, message: string | null): Promise<EditResult> =>

@@ -17,11 +17,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * Routes requests to {@link Handler}s by method and path.
- * <p>
- * A request body is parsed as JSON before the handler runs; invalid JSON answers 400 and a body over the limit 413.
- */
+/** Routes requests to {@link Handler}s by method and path. */
 final class EndpointManager implements EndpointRegistry
 {
     /** The largest request body accepted, in bytes. */
@@ -35,7 +31,6 @@ final class EndpointManager implements EndpointRegistry
         this(DEFAULT_MAX_BODY);
     }
 
-    /** @param maxBody the largest request body accepted, in bytes */
     public EndpointManager(int maxBody)
     {
         if (maxBody < 0)
@@ -45,7 +40,6 @@ final class EndpointManager implements EndpointRegistry
         this.maxBody = maxBody;
     }
 
-    /** Registers the routes of every given endpoint. */
     public EndpointManager registerAll(Iterable<? extends Endpoint> endpoints)
     {
         for (Endpoint endpoint : endpoints)
@@ -71,7 +65,6 @@ final class EndpointManager implements EndpointRegistry
         routes.add(new Route(method, pattern, handler));
     }
 
-    /** Routes every request the server receives through this manager. */
     public void attach(HttpServer server)
     {
         server.createContext("/", this::dispatch);
@@ -96,8 +89,7 @@ final class EndpointManager implements EndpointRegistry
                     context.error(failure.status(), failure.code(), failure.getMessage());
                 }
             }
-            // Throwable, not Exception: a handler can fail with an Error as well, and one that gets
-            // past here leaves the request with no response at all rather than a 500
+            // Throwable, not Exception: an Error would otherwise leave the request unanswered
             catch (Throwable failure)
             {
                 System.err.println("Unhandled error for " + exchange.getRequestMethod() + " " + exchange.getRequestURI());

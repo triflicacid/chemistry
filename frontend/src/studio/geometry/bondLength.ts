@@ -4,10 +4,10 @@ import type {StateIndex} from "./StateIndex";
 export type Hold = "first" | "second" | "both";
 
 /**
- * Finds the atoms an edit of a bond would move; this previews an edit, and the session is the authority on what moves.
+ * Previews the atoms a bond edit would move.
  *
- * @param turning whether the bond is to be turned, which a ring bond cannot be, rather than lengthened
- * @returns the atoms that would move, or null if the bond cannot be turned because it is in a ring
+ * @param turning whether the bond is turned rather than lengthened
+ * @returns the atoms that would move, or null if turning a ring bond
  */
 export function movers(index: StateIndex, bond: { id: string; first: string; second: string }, hold: Hold, turning: boolean): Set<string> | null {
   const moved = new Set<string>();
@@ -25,11 +25,7 @@ export function movers(index: StateIndex, bond: { id: string; first: string; sec
   return moved;
 }
 
-/**
- * Finds the side of a bond that turning it leaves where it is.
- *
- * @returns the atoms and bonds of the held side and the atom it is held at, or null if neither is held or the bond is in a ring
- */
+/** Finds the side of a bond that stays put when it turns: its atoms, bonds and held atom, or null if neither is held or it is in a ring. */
 export function heldSide(
   index: StateIndex,
   bond: { id: string; first: string; second: string },
@@ -50,11 +46,7 @@ export function heldSide(
   return { atoms, bonds, anchor };
 }
 
-/**
- * Finds the atoms on one side of a bond: those reachable from `start` without crossing it.
- *
- * @returns the atoms on that side, including `start`, or null for a bond in a ring, where the other end is reachable too
- */
+/** The atoms reachable from `start` without crossing a bond, including `start`; null for a ring bond. */
 export function sideOf(index: StateIndex, bond: { id: string; first: string; second: string }, start: string): Set<string> | null {
   const other = start === bond.first ? bond.second : bond.first;
   const side = new Set([start]);

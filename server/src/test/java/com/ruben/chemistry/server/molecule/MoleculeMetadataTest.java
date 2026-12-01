@@ -58,7 +58,6 @@ class MoleculeMetadataTest
         assertThat(ring.atoms()).hasSize(6);
         assertThat(ring.bonds()).hasSize(6);
 
-        // the methyl carbon is not in the ring; the ring's atoms and bonds each point back to it
         long inRing = metadata.atoms().stream().filter(atom -> atom.rings().contains(0)).count();
         assertThat(inRing).isEqualTo(6);
         assertThat(metadata.bonds().stream().filter(bond -> bond.rings().contains(0))).hasSize(6);

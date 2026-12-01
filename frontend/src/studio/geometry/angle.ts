@@ -16,12 +16,7 @@ export function defaultPair(index: StateIndex, centre: string): AnglePair | null
   return from !== undefined && to !== undefined ? { from, to } : null;
 }
 
-/**
- * Settles which two atoms an angle at `centre` is measured between: the user's choices where they still stand and differ,
- * otherwise the heaviest neighbours; null if the atom has fewer than two neighbours.
- *
- * @param chosen either may be absent or no longer bonded to the atom
- */
+/** The two neighbours an angle at `centre` is settled between. */
 export function choosePair(index: StateIndex, centre: string, chosen: { from?: string; to?: string }): AnglePair | null {
   const neighbours = heaviestFirst(index, index.neighboursOf(centre));
   const from = chosen.from !== undefined && neighbours.includes(chosen.from) ? chosen.from : neighbours[0];
@@ -37,13 +32,7 @@ export function angleAt(from: Vec3, centre: Vec3, to: Vec3): number {
   return (Math.acos(Math.max(-1, Math.min(1, cosine))) * 180) / Math.PI;
 }
 
-/**
- * The unit axis an angle opens and closes about: `from` crossed with `to`, so turning `to` away from `from` is a right-handed turn.
- * Where the arms are collinear any vector at right angles to them will do.
- *
- * @param from the direction of one arm, from the atom the angle is at
- * @param to the direction of the other
- */
+/** The unit axis an angle opens about: `from` × `to` (arm directions), any perpendicular if collinear. */
 export function planeNormal(from: Vec3, to: Vec3): Vec3 {
   const cross = { x: from.y * to.z - from.z * to.y, y: from.z * to.x - from.x * to.z, z: from.x * to.y - from.y * to.x };
   const length = Math.hypot(cross.x, cross.y, cross.z);
@@ -60,10 +49,10 @@ export function planeNormal(from: Vec3, to: Vec3): Vec3 {
 }
 
 /**
- * Finds the side of an angle that changing it leaves where it is.
+ * Finds the side of an angle that stays put when it changes.
  *
- * @param hold which atom stays where it is: `first` is the pair's `from`, `second` its `to`
- * @returns the atoms and bonds of the held arm's side and the arm's atom, or null if neither is held or the arm is in a ring
+ * @param hold which atom stays: `first` is the pair's `from`, `second` its `to`
+ * @returns the held arm's side atoms, bonds and arm atom; null if neither is held or the arm is in a ring
  */
 export function heldArm(index: StateIndex, centre: string, pair: AnglePair, hold: Hold): { atoms: Set<string>; bonds: Set<string>; anchor: string } | null {
   if (hold === "both") {
@@ -82,11 +71,7 @@ export function heldArm(index: StateIndex, centre: string, pair: AnglePair, hold
   return { atoms, bonds, anchor };
 }
 
-/**
- * Finds the atoms that changing an angle would move, or null if a bond that would have to swing is in a ring.
- *
- * @param hold which atom stays where it is: `first` is the pair's `from`, `second` its `to`
- */
+/** Finds the atoms an angle change would move, or null if a bond that would swing is in a ring; `hold` is `first` (`from`) or `second` (`to`). */
 export function angleMovers(index: StateIndex, centre: string, pair: AnglePair, hold: Hold): Set<string> | null {
   const moved = new Set<string>();
   for (const [arm, stays] of [[pair.from, "first"], [pair.to, "second"]] as const) {

@@ -48,10 +48,7 @@ function gridKey(shape: GridShape): string {
   return `${shape.nx},${shape.ny},${shape.nz},${shape.spacing},${shape.origin.x},${shape.origin.y},${shape.origin.z}`;
 }
 
-/**
- * Groups orbital positions by shared grid, since only orbitals on the same points can merge; filled and empty are kept apart because one is
- * where electrons are and the other where they would go.
- */
+/** Groups orbital positions by shared grid, keeping filled and empty apart. */
 function byGrid(orbitals: readonly DrawnOrbital[]): number[][] {
   const groups = new Map<string, number[]>();
   orbitals.forEach((orbital, at) => {
@@ -61,14 +58,7 @@ function byGrid(orbitals: readonly DrawnOrbital[]): number[][] {
   return [...groups.values()];
 }
 
-/**
- * Merges orbitals into one probability, the sum of squared amplitudes weighted by occupation, drawn as a core shell holding half and an outer
- * shell holding the share.
- *
- * @param share percentage of the whole the outer shell holds
- * @param opacity of the core; the outer shell is a fraction of it
- * @param colouring energy colours by the group's mean; type or class by the orbital nearest the gap; otherwise by filled or empty
- */
+/** Merges orbitals into occupation-weighted summed probability shells; `share` is a percentage and the outer shell is fainter than the core. */
 export function mergeSummed(orbitals: readonly DrawnOrbital[], share: number, opacity: number, colouring: OrbitalColouring = "phase"): MergedPart[] {
   const parts: MergedPart[] = [];
   for (const group of byGrid(orbitals)) {
@@ -105,12 +95,7 @@ export function mergeSummed(orbitals: readonly DrawnOrbital[], share: number, op
   return parts;
 }
 
-/**
- * Merges orbitals into one surface wherever any reaches its own level; each is divided by its level first so diffuse orbitals count as much as
- * compact ones. Each part takes the colour of the orbital largest there, by sign for phase so opposite lobes keep their blue and red.
- *
- * @param orbitals the hue of each is by its place in this list
- */
+/** Merges orbitals into one surface where any reaches its own level, coloured by the largest there. */
 export function mergeUnion(orbitals: readonly DrawnOrbital[], options: UnionOptions): MergedPart[] {
   const parts: MergedPart[] = [];
   for (const group of byGrid(orbitals)) {

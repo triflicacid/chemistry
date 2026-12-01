@@ -64,7 +64,6 @@ public final class StoredMolecule
         return metadata.get();
     }
 
-    /** Returns what checking this molecule found, placed in the SMILES it was read from. */
     public ValidationReport validation()
     {
         return validation.get();
@@ -80,13 +79,12 @@ public final class StoredMolecule
         this.latest2d = render;
     }
 
-    /** Returns what an editing session saved, or {@link StudioSnapshot#EMPTY} if none did. */
+    /** Returns the saved session scene, or {@link StudioSnapshot#EMPTY} if none. */
     public StudioSnapshot studio()
     {
         return studio;
     }
 
-    /** Replaces the saved editing-session scene. */
     public void setStudio(StudioSnapshot snapshot)
     {
         this.studio = snapshot;

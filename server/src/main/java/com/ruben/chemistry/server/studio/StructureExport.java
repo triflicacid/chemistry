@@ -38,7 +38,7 @@ final class StructureExport
         absorbed.values().forEach(gone::addAll);
         List<Atom> kept = molecule.atoms().stream().filter(atom -> !gone.contains(atom)).toList();
 
-        // the collapsed molecule lists implied hydrogens atom by atom after every atom it holds
+        // the collapsed molecule lists each atom's implied hydrogens right after all the atoms
         List<String> order = new ArrayList<>();
         kept.forEach(atom -> order.add(graph.atomIds().get(atom)));
         for (Atom atom : kept)
@@ -51,13 +51,13 @@ final class StructureExport
         return new StructureExport(counted, shape, List.copyOf(order), strain);
     }
 
-    /** The graph's molecule with hydrogens taken back into counts, as stored. */
+    /** The graph's molecule with hydrogens taken back into counts. */
     Molecule collapsed()
     {
         return collapsed;
     }
 
-    /** The atom of each site of {@link #structure}, in site order. */
+    /** The atom of each site, in site order. */
     List<String> sites()
     {
         return nodeAtoms;

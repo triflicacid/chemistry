@@ -20,15 +20,12 @@ final class EditHistory
     /**
      * One committed edit.
      *
-     * @param before where each atom the edit touched was
-     * @param after where each of them is after it
      * @param poseBefore {@code null} if the edit did not move the molecule as a whole
      * @param poseAfter {@code null} under the same condition
      * @param graphBefore {@code null} if the edit did not change the graph
      * @param graphAfter {@code null} under the same condition
-     * @param graphAtoms atoms whose attributes the edit changed, which refuse undo or redo if locked
-     * @param label what the edit did, in a few words
-     * @param at when it was made, in epoch milliseconds
+     * @param graphAtoms atoms whose attributes changed, which refuse undo or redo if locked
+     * @param at epoch milliseconds
      */
     record Edit(
             Map<String, Vec3> before,
@@ -41,7 +38,7 @@ final class EditHistory
             String label,
             long at)
     {
-        /** Every atom the step would change, by position or attributes. */
+        /** Atoms the step would change, by position or attributes. */
         Set<String> touched(boolean undoing)
         {
             Set<String> atoms = new LinkedHashSet<>(undoing ? before.keySet() : after.keySet());
@@ -59,39 +56,30 @@ final class EditHistory
 
         void restoreGraph(Graph graph);
 
-        /**
-         * Checks that a step may change the atoms.
-         *
-         * @throws StudioEditException with {@code LOCKED} if any of them is locked
-         */
+        /** @throws StudioEditException with {@code LOCKED} if any of them is locked */
         void requireUnlocked(Collection<String> atomIds);
     }
 
-    /**
-     * What going to a point in the history changed.
-     *
-     * @param pose the pose after the last step that moved the molecule as a whole, or {@code null} if none did
-     * @param graph whether any step changed the graph
-     */
+    /** @param pose {@code null} if no step moved the molecule as a whole */
     record Rewound(Map<String, Vec3> moved, Pose pose, boolean graph, int steps)
     {
     }
 
-    /** Committed edits, the latest last. */
+    /** Edits in effect, the latest last. */
     private final Deque<Edit> done = new ArrayDeque<>();
 
-    /** Edits undone and not yet overtaken by a new one, the next to redo last. */
+    /** Undone edits, the next to redo last. */
     private final Deque<Edit> undone = new ArrayDeque<>();
 
     private final int limit;
 
-    /** Keeps at most {@code limit} edits in effect, the oldest going first. */
+    /** Drops the oldest edits beyond {@code limit}. */
     EditHistory(int limit)
     {
         this.limit = limit;
     }
 
-    /** Adds a committed edit, discarding what could have been redone and the edits too old to keep. */
+    /** Adds an edit, discarding the redo stack. */
     void file(Edit edit)
     {
         done.addLast(edit);
@@ -103,10 +91,8 @@ final class EditHistory
     }
 
     /**
-     * Takes back the latest edit in effect.
-     *
      * @throws StudioEditException with {@code NOTHING_TO_UNDO} if there is none, and {@code LOCKED} if an atom it would
-     *     change has been locked since, in which case the edit stays in effect
+     *     change has been locked since, leaving the edit in effect
      */
     Edit undo(Target target)
     {
@@ -133,10 +119,8 @@ final class EditHistory
     }
 
     /**
-     * Makes again the edit most recently undone.
-     *
      * @throws StudioEditException with {@code NOTHING_TO_REDO} if there is none, and {@code LOCKED} if an atom it would
-     *     change has been locked since, in which case the edit stays undone
+     *     change has been locked since, leaving the edit undone
      */
     Edit redo(Target target)
     {
@@ -163,8 +147,6 @@ final class EditHistory
     }
 
     /**
-     * Checks that going to a point in the history is possible.
-     *
      * @param position how many edits would be in effect
      * @throws StudioEditException with {@code INVALID_EDIT} if there is no such position, and {@code LOCKED} if an atom
      *     a step would change is locked
@@ -183,11 +165,7 @@ final class EditHistory
         }
     }
 
-    /**
-     * Undoes or redoes edits until exactly {@code position} are in effect.
-     *
-     * @param discard whether to forget the edits after {@code position}, which can then not be made again
-     */
+    /** @param discard whether to forget the edits after {@code position}, which can then not be redone */
     Rewound rewind(int position, boolean discard, Target target)
     {
         Map<String, Vec3> moved = new LinkedHashMap<>();
@@ -220,19 +198,18 @@ final class EditHistory
         return new Rewound(moved, posed, regraphed, steps);
     }
 
-    /** How many edits are in effect. */
     int position()
     {
         return done.size();
     }
 
-    /** How many edits there are, counting those undone. */
+    /** Counts undone edits too. */
     int size()
     {
         return done.size() + undone.size();
     }
 
-    /** Every edit, the earliest first, counting those undone. */
+    /** Earliest first, including undone edits. */
     List<Edit> all()
     {
         List<Edit> all = new ArrayList<>(done);
@@ -252,14 +229,13 @@ final class EditHistory
         return !undone.isEmpty();
     }
 
-    /** Forgets every edit. */
     void clear()
     {
         done.clear();
         undone.clear();
     }
 
-    /** The edits that undoing or redoing to {@code position} would cross, in history order. */
+    /** The edits crossed in going to {@code position}, in history order. */
     private List<Edit> crossedTo(int position)
     {
         List<Edit> all = all();

@@ -13,18 +13,18 @@ import {SessionPane} from "./SessionPane";
 
 export interface InspectorProps {
   state: SessionState | null;
-  /** What the server last said about the geometry, which is detailed for the selected atom or bond while strain is shown. */
+  /** The server's geometry report, detailed for the selection while strain is shown. */
   geometry: GeometryResult | null;
   models: Models;
 }
 
-/** The properties of the active item; a mixed selection is described rather than guessed at. */
+/** The properties of the active item. */
 export function Inspector({ state, geometry, models }: InspectorProps) {
   const { selection, index } = models;
   const { items, active } = useObservable(selection);
   const { tool } = useObservable(models.tools);
 
-  // panning moves the camera and picks nothing, so it is the camera that is shown
+  // panning picks nothing, so the camera is shown
   if (tool === "pan") {
     return <CameraPane models={models} />;
   }
@@ -91,7 +91,7 @@ interface MixedPaneProps {
   index: StateIndex;
 }
 
-/** Says what a selection of more than one kind of item is made of, since no one pane describes it. */
+/** Describes a mixed selection. */
 function MixedPane({ items, active, index }: MixedPaneProps) {
   const count = (kind: Item["kind"]) => items.filter((item) => item.kind === kind).length;
   return (
@@ -108,7 +108,7 @@ function MixedPane({ items, active, index }: MixedPaneProps) {
   );
 }
 
-/** What to call an item: an atom or bond by its label, a molecule by its name. */
+/** Names an item: an atom or bond by its label, a molecule by its name. */
 function describe(item: Item, index: StateIndex): string {
   switch (item.kind) {
     case "atom":

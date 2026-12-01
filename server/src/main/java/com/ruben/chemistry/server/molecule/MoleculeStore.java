@@ -36,7 +36,6 @@ public final class MoleculeStore
         };
     }
 
-    /** Stores a parsed molecule. */
     public StoredMolecule add(ParsedMolecule parsed)
     {
         StoredMolecule stored = new StoredMolecule(UUID.randomUUID().toString(), parsed);
@@ -47,11 +46,7 @@ public final class MoleculeStore
         return stored;
     }
 
-    /**
-     * Gives a stored molecule a different structure, keeping its ID and saved editing-session scene.
-     *
-     * @return the molecule now stored as {@code id}, or empty if none was, in which case nothing is stored
-     */
+    /** @return the stored molecule, or empty if {@code id} is unknown (nothing is stored then) */
     public Optional<StoredMolecule> replace(String id, ParsedMolecule parsed)
     {
         synchronized (molecules)
@@ -77,7 +72,6 @@ public final class MoleculeStore
         }
     }
 
-    /** Returns the molecule, if it is (still) stored. */
     public Optional<StoredMolecule> find(String id)
     {
         synchronized (molecules)

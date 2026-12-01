@@ -14,7 +14,7 @@ interface RingMembershipsProps {
 export function RingMemberships({ kind, id, atoms, models }: RingMembershipsProps) {
   const { chemistry, failed } = models.chemistry;
   const rings = chemistry?.ringsOf(kind, id) ?? [];
-  // an atom is marked in the first colour; the ends of a bond in the two after the one that marks the bond itself
+  // an atom takes the first colour; a bond's ends the next two
   const marked = useMemo(
     () => atoms.map((atom, position) => ({ id: atom, colour: atoms.length === 1 ? 0 : position + 1 })),
     [atoms],

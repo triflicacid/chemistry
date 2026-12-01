@@ -10,7 +10,7 @@ import {Mount} from "./MoleculeDetails";
 interface RingSmilesProps {
   ring: StudioRing;
   models: Models;
-  /** Atoms to keep marked in the ring's SMILES, by session id, each with the colour to mark it in. */
+  /** Atoms to mark in the ring's SMILES, by session id, each with its colour. */
   marked?: readonly { id: string; colour: number }[];
   /** What a click does. */
   onPick?: () => void;

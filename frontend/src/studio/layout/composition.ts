@@ -40,12 +40,7 @@ export interface Dominant {
   share: number;
 }
 
-/**
- * The molecule most of the orbital is on, or null if there are no molecules or the orbital is on none of them.
- *
- * @param atoms the atoms the orbital's weights are of, in order
- * @param molecules the atoms of each molecule
- */
+/** The molecule holding most of the orbital, or null if none does. */
 export function dominantMolecule(level: Pick<OrbitalLevel, "weights">, atoms: readonly string[], molecules: readonly (readonly string[])[]): Dominant | null {
   const shares = atomShares(level);
   const total = shares.reduce((sum, share) => sum + share, 0);
@@ -81,15 +76,7 @@ export interface LocalisationBars {
   picked: Set<string>;
 }
 
-/**
- * Makes a bar per orbital of each set showing how many atoms it is spread over.
- *
- * @param channels the sets to make bars of, possibly only those near the gap
- * @param selected null if no orbital is drawn
- * @param count how many orbitals are drawn outward from the chosen one; null for every one
- * @param molecules the atoms of each molecule, to find which holds most of an orbital of everything together
- * @param nameOfMolecule names a molecule from an atom of it
- */
+/** Bars per orbital showing how many atoms it spreads over; `selected` is null if no orbital is drawn, `count` null for every one. */
 export function localisationBars(
   channels: readonly (Omit<OrbitalChannel, "levels"> & { levels: readonly OrbitalLevel[] })[],
   selected: OrbitalChoice | null,
@@ -131,14 +118,7 @@ export interface PiBars extends LocalisationBars {
   flatness: number[];
 }
 
-/**
- * Makes a bar per orbital of each flat set showing its sigma and pi share; a set whose atoms are not flat has no bars.
- *
- * @param channels the sets to make bars of, possibly only those near the gap
- * @param selected null if no orbital is drawn
- * @param count how many orbitals are drawn outward from the chosen one; null for every one
- * @param nameOfMolecule names a molecule from an atom of it
- */
+/** Bars per orbital showing its sigma and pi share; a set whose atoms are not flat has none. */
 export function piBars(
   channels: readonly (Omit<OrbitalChannel, "levels"> & { levels: readonly OrbitalLevel[] })[],
   selected: OrbitalChoice | null,

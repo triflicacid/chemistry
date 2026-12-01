@@ -54,7 +54,7 @@ function additive(event: MouseEvent): boolean {
   return event.shiftKey || event.ctrlKey || event.metaKey;
 }
 
-/** Writes a charge with its sign, so zero is `0`, one is `+1` and minus one is `-1`. */
+/** Writes a charge with its sign: `0`, `+1`, `-1`. */
 export function signed(charge: number): string {
   return charge > 0 ? `+${charge}` : String(charge);
 }

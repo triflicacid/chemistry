@@ -162,8 +162,7 @@ export function Viewport({ phase, state, geometry, models }: ViewportProps) {
     view?.setGrid(grid === "off" ? null : grid, gridPlane);
   }, [view, grid, gridPlane]);
 
-  // atoms are coloured by what the server last calculated for them. A result a little behind the session is kept, so that
-  // the colours do not flicker while an atom is dragged, and the Properties section says that it is updating
+  // a result slightly behind the session is kept so colours do not flicker while dragging
   const { colourBy, polarLabels, polarThreshold, forceArrows, forceScale, netForces, surface: surfaceKind, densityColour, deformationDisplay, elfDisplay, surfaceIsovalue, nciLevel, elfLevel, surfaceOpacity, sliceField, sliceAxis, slicePosition, sliceContours } = useObservable(models.properties);
   const charged = useMemo(() => (colourBy === "charge" && charges?.session_id === state?.session_id ? chargeScale(charges) : null), [colourBy, charges, state?.session_id]);
   useEffect(() => {
@@ -282,8 +281,7 @@ export function Viewport({ phase, state, geometry, models }: ViewportProps) {
   const frontierSlice = useMemo(() => reactivityField(sliceFrontier), [sliceFrontier]);
   const decodedSlice = frontierSlice ?? slicedDensity;
   const signedSlice = sliceField === "spin" || sliceField === "intermolecular" || sliceField === "deformation" || sliceField === "laplacian";
-  // or orbitals, which are shown as the Orbitals tab shows them, with the same number from the gap, level, colours and way of showing several,
-  // whether or not their surfaces are drawn
+  // slice orbitals are shown as the Orbitals tab shows them, whether or not their surfaces are drawn
   const sliceOrbitals = useMemo(() => {
     if (!isOrbitalSlice(sliceField) || !answers(orbitals, calcKind, fragmentsFor(calcScope, state))) {
       return [];
@@ -506,12 +504,10 @@ export function Viewport({ phase, state, geometry, models }: ViewportProps) {
   const anyMolecule = selected.items.some((item) => item.kind === "molecule");
   const moleculeSelected = tool === "move" ? anyMolecule && selectsEveryMolecule(selected.items, state?.fragments.length ?? 1) : anyMolecule;
 
-  // a selected bond has a handle: an arrow along it with the move tool, which slides to change its length, and a ring about
-  // it with the rotate tool, which turns to change its torsion. There is none where an atom it would move is locked
+  // a selected bond's handle is absent where an atom it would move is locked
   const locked = state?.locked;
 
-  // what the viewport does with the pointer and the keyboard, and the handles it offers, follows the tool and the selection.
-  // It comes after the state is shown, so that it finds the atoms it is to put handles on
+  // runs after the state is shown so the atoms to put handles on exist
   useEffect(() => {
     view?.setMode(tool, { constraint, carryHydrogens, snap, rotateTarget, editClick, ringSize, bondOrder, selection: selected.items, index, hold, torsion, angle });
   }, [view, state, locked, tool, constraint, carryHydrogens, snap, rotateTarget, editClick, ringSize, bondOrder, selected, index, hold, torsion, angle]);
@@ -548,8 +544,7 @@ export function Viewport({ phase, state, geometry, models }: ViewportProps) {
     return view.listen({
       hover: (pick) => hover.hover(pick ? resolve(pick, picking, index) : null),
       click: (pick, additive) => {
-        // turning the whole molecule, an atom stands for its molecule, turned about that atom, and a bond for its molecule,
-        // turned about the bond as an axle
+        // turning the molecule: an atom is the pivot, a bond the axle
         const { tool: current, rotateTarget: turning } = tools.get();
         if ((pick?.kind === "atom" || pick?.kind === "bond") && current === "rotate" && turning === "molecule") {
           const fragment = index.fragmentOf(pick);

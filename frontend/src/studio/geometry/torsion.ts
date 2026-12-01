@@ -33,8 +33,7 @@ export function defaultReference(index: StateIndex, bond: { first: string; secon
 }
 
 /**
- * Measures a torsion: the angle between two planes that meet at a bond, as seen along it.
- * It is positive when, looking along the bond from `b` to `c`, the far atom `d` is clockwise of the near atom `a`.
+ * Measures a torsion in degrees, positive when `d` is clockwise of `a` looking along `b` to `c`.
  *
  * @param a the atom bonded to `b`
  * @param d the atom bonded to `c`

@@ -26,7 +26,6 @@ const TABS: Segment<Tab>[] = [
   { value: "activity", label: "Activity" },
 ];
 
-/** How strained the geometry is and what is wrong with it, and what the session has done. */
 export function AnalysisPanel({ activity, state, geometry, models }: AnalysisPanelProps) {
   const { outcome } = useSessionContext();
   const [tab, setTab] = useState<Tab>("geometry");
@@ -52,7 +51,7 @@ export function AnalysisPanel({ activity, state, geometry, models }: AnalysisPan
   );
 }
 
-/** How the latest optimisation went, kept here after the notice over the viewport has faded. */
+/** The latest optimisation's outcome. */
 function LastOptimisation({ outcome }: { outcome: OptimisationOutcome }) {
   const described = describeOutcome(outcome);
 
@@ -70,7 +69,7 @@ interface GeometryViewProps {
   models: Models;
 }
 
-/** The total strain and the worst things wrong, each of which selects its atoms when clicked. */
+/** The total strain and the worst problems, each selecting its atoms on click. */
 function GeometryView({ state, geometry, models }: GeometryViewProps) {
   const { selection, index } = models;
 
@@ -81,7 +80,7 @@ function GeometryView({ state, geometry, models }: GeometryViewProps) {
     return <p className="panel-empty">The geometry could not be examined: {geometry.message ?? "no reason was given"}.</p>;
   }
 
-  // a result describes the version it was made at, and the session moves on faster than the server can say how
+  // a result describes the version it was made at
   const current = isCurrent(geometry, state);
   const label = (id: string) => index?.label(id) ?? id;
 

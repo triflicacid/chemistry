@@ -116,7 +116,7 @@ interface MoleculeDetailsProps {
   children?: ReactNode;
 }
 
-/** The SMILES, canonical SMILES and formulae of the molecule, or of one of its parts. */
+/** The SMILES, canonical SMILES and formulae of a molecule or part of one. */
 export function MoleculeDetails({state, models, fragment, children}: MoleculeDetailsProps) {
   const {chemistry, failed} = models.chemistry;
   const metadata = chemistry?.metadata ?? null;
@@ -144,7 +144,7 @@ interface LoadedProps {
 }
 
 function Loaded({state, metadata, item, models, fragment}: LoadedProps) {
-  // a molecule is the piece of the whole's text it is written as
+  // a molecule is a piece of the whole's text
   const earlier = useMemo(() => (fragment ? state.fragments.slice(0, state.fragments.indexOf(fragment)) : []), [state, fragment]);
   const smilesStart = useMemo(
     () => (fragment ? startOf(metadata.smiles, fragment.smiles, earlier.map((each) => each.smiles)) : 0),
@@ -175,7 +175,7 @@ function Loaded({state, metadata, item, models, fragment}: LoadedProps) {
       hover.hover(next);
     };
 
-    // an atom the SMILES does not write, such as a hydrogen the session counted, has no place in the text
+    // a counted hydrogen is not written in the SMILES
     const atomAt = (offset: number, key: "span" | "canonical_span"): string | null => {
       const atom = metadata.atoms.find((candidate) => {
         const span = candidate[key];
@@ -197,7 +197,7 @@ function Loaded({state, metadata, item, models, fragment}: LoadedProps) {
       },
     });
 
-    // the session's molecules are the metadata's fragments, found through the atoms they share
+    // fragments are found through the atoms they share
     const moleculesOf = (fragments: readonly number[]) =>
       state.fragments.filter((molecule) =>
         molecule.atoms.some((id) => {
@@ -237,7 +237,7 @@ function Loaded({state, metadata, item, models, fragment}: LoadedProps) {
       const index = indexOf(item.id, "a");
       const atom = index === null ? undefined : metadata.atoms[index];
       const session = state.atoms.find((candidate) => candidate.id === item.id);
-      // an atom the SMILES does not write, such as a hydrogen the session counted, has nothing to mark
+      // a counted hydrogen is not written in the SMILES
       if (atom && session && session.element === atom.element) {
         ends.push(atom);
       }
@@ -272,7 +272,7 @@ function Loaded({state, metadata, item, models, fragment}: LoadedProps) {
       });
       const bonds = metadata.bonds.filter((bond) => atoms.some((atom) => atom.index === bond.first));
       ringOrMolecule = atoms[0]?.fragment ?? null;
-      // a fragment is the text between dots, so it runs from its first atom or bond to its last
+      // a fragment runs from its first atom or bond to its last, between dots
       bondSpans = hull(atoms.map((atom) => atom.span), bonds.flatMap((bond) => bond.spans));
       canonicalSpans = hull(atoms.map((atom) => atom.canonical_span), bonds.flatMap((bond) => bond.canonical_spans));
     }

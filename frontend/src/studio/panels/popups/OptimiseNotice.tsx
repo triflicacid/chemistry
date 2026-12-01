@@ -8,7 +8,7 @@ export interface OptimiseNoticeProps {
   outcome: OptimisationOutcome | null;
 }
 
-/** Tells the user how an optimisation went. */
+/** Shows how an optimisation went. */
 export function OptimiseNotice({ outcome }: OptimiseNoticeProps) {
   if (!outcome) {
     return null;

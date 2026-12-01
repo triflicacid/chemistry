@@ -50,7 +50,7 @@ const COLOUR_OPTIONS: { value: ColourBy; label: string; title: string }[] = [
   { value: "charge", label: "Partial charge", title: "Red where an atom has gained electrons and blue where it has lost them" },
 ];
 
-/** What can be drawn as a surface of the electron density, with what each means. */
+/** The surfaces of the electron density that can be drawn. */
 const SURFACE_OPTIONS: { value: SurfaceKind; label: string; title: string }[] = [
   { value: "none", label: "None", title: "Draw no surface" },
   { value: "density", label: "Electron density (ρ)", title: "A surface of constant electron density" },
@@ -105,13 +105,13 @@ const PAIR_NAMES = { bond: "bonds", "lone pair": "lone pairs", "multicentre bond
 /** How often the running timer is redrawn. */
 const TICK_MS = 100;
 
-/** The properties shown on the molecule beyond its shape, each a switch row with a status line and collapsible settings. */
+/** The properties shown on the molecule: a switch row, a status line and collapsible settings each. */
 export function PropertiesOptions({ models }: { models: Models }) {
   const { properties } = models;
   const { colourBy, chargeModel, polarLabels, polarThreshold, forceArrows, forceScale, netForces, surface, densityColour, deformationDisplay, elfDisplay, sliceField, sliceAxis, slicePosition, sliceContours, surfaceIsovalue, nciLevel, elfLevel, surfaceOpacity, open, expanded } =
     useObservable(properties);
   const debug = useObservable(models.debug);
-  // drawn at the field's +/- levels, not at a single density
+  // drawn at the field's +/- levels
   const signedLevel = surface === "spin" || surface === "intermolecular" || (surface === "deformation" && deformationDisplay === "levels");
   const fold = (group: PropertyGroup) => ({ open: expanded[group], onToggle: () => properties.expandTo(group, !expanded[group]) });
 
@@ -419,7 +419,7 @@ export function PropertiesOptions({ models }: { models: Models }) {
   );
 }
 
-/** How the calculation behind a slice is getting on, and what its colours mean. */
+/** The progress and colour key of a slice. */
 function SliceSummary({ field, models }: { field: SliceField; models: Models }) {
   const { density, densitySince, spin, spinSince, intermolecular, intermolecularSince, deformation, deformationSince, laplacian, laplacianSince, elf, elfSince, plane, planeSince, state, orbitalsSince, fieldsAsked } = useSessionContext();
   const { colouring, display, combine } = useObservable(models.orbital);
@@ -435,7 +435,7 @@ function SliceSummary({ field, models }: { field: SliceField; models: Models }) 
   const limit = decoded ? sliceLimit(decoded, signed) : null;
   const shown = limit === null ? "" : limit.toFixed(3);
   const potentialLimit = flat ? toKcalPerCharge(autoLimit(flat.values)).toFixed(0) : null;
-  // orbitals are coloured as the Orbitals tab colours them, so its key says what the colours are; only the sign has a scale of its own here
+  // orbital colours follow the Orbitals tab; only the sign has its own scale here
   const bySign = orbitalSlice && colouring === "phase" && display === "amplitude" && combine !== "sum";
 
   return (
@@ -477,7 +477,7 @@ function SliceSummary({ field, models }: { field: SliceField; models: Models }) 
   );
 }
 
-/** Which orbital a slice plane takes when taking one at a time, or, for a sum, which side of the gap; filled and empty are not summed together. */
+/** Picks the slice's orbital, or for a sum its side of the gap. */
 function SliceOrbital({ models, field }: { models: Models; field: SliceField & ("homo" | "lumo" | "frontier") }) {
   const { orbitals, state } = useSessionContext();
   const { count, combine, sliceOrbital } = useObservable(models.orbital);
@@ -489,7 +489,7 @@ function SliceOrbital({ models, field }: { models: Models; field: SliceField & (
     const molecule = (state?.fragments.length ?? 0) > 1 ? `${(state?.fragments.findIndex((fragment) => target.fragment !== null && fragment.atoms.includes(target.fragment)) ?? 0) + 1}. ` : "";
     return `${molecule}${spins.size > 1 ? (target.spin === "alpha" ? "↑ " : "↓ ") : ""}${nameOf(target.orbital, homoOf(target))}`;
   };
-  // one at a time there is one to pick; merged there is nothing to pick unless both sides of the gap are in it, and a union takes everything
+  // a pick is needed one at a time, or merged when both sides of the gap are in; a union takes everything
   if (targets.length < 2 || combine === "union" || (combine !== "separate" && !bothSides)) {
     return null;
   }
@@ -515,7 +515,7 @@ function SliceOrbital({ models, field }: { models: Models; field: SliceField & (
   );
 }
 
-/** One property: a switch row, a status line and its settings behind a twisty. */
+/** One property: a switch row, status line and collapsible settings. */
 function Group({ title, open, onToggle, control, summary, details }: { title: string; open: boolean; onToggle: () => void; control: ReactNode; summary: ReactNode; details: ReactNode }) {
   return (
     <div className="prop-group">
@@ -536,7 +536,7 @@ function Group({ title, open, onToggle, control, summary, details }: { title: st
   );
 }
 
-/** The colour scale of a property, with its two ends and the middle written under it. */
+/** A colour scale with its ends and middle labelled. */
 function Scale({ limit, unit, label }: { limit: string; unit: string; label: string }) {
   return (
     <div className="legend">
@@ -550,7 +550,7 @@ function Scale({ limit, unit, label }: { limit: string; unit: string; label: str
   );
 }
 
-/** How the calculation of the charges is getting on, and what their colours mean. */
+/** The progress and colour key of the charges. */
 function ChargeSummary() {
   const { charges, calculatingCharges, chargesProgress } = useSessionContext();
   const scale = chargeScale(charges);
@@ -582,7 +582,7 @@ function ChargeDetails() {
   );
 }
 
-/** How the calculation behind a surface is getting on, and for the potential what the colours mean. */
+/** The progress of a surface's calculation, and the potential's colour key. */
 function SurfaceSummary({ kind, isovalue, deformationDisplay, elfDisplay }: { kind: SurfaceKind; isovalue: number; deformationDisplay: DeformationDisplay; elfDisplay: ElfDisplay }) {
   const { esp, espSince, nci, nciSince, density, densitySince, spin, spinSince, intermolecular, intermolecularSince, deformation, deformationSince, laplacian, laplacianSince, elf, elfSince, basins, basinsSince, state } = useSessionContext();
   const result = { esp, nci, density, homoMap: density, lumoMap: density, frontierMap: density, concentrationMap: density, elf: elfDisplay !== "level" ? basins : elf, spin, intermolecular, deformation, none: null }[kind];
@@ -706,7 +706,7 @@ function SurfaceSummary({ kind, isovalue, deformationDisplay, elfDisplay }: { ki
   );
 }
 
-/** How the calculation of the forces is getting on, and the strongest of them. */
+/** The progress of the forces and the strongest of them. */
 function ForceSummary() {
   const { forces, calculatingForcesSince, state } = useSessionContext();
   const current = forces !== null && state !== null && forces.session_id === state.session_id && forces.version === state.version;
@@ -724,7 +724,7 @@ function ForceSummary() {
   );
 }
 
-/** The energy between the molecules, what the arrows mean, and with Debug on every force. */
+/** The intermolecular energy, and with Debug on every force. */
 function ForceDetails({ net, debug, scale, models }: { net: boolean; debug: boolean; scale: number; models: Models }) {
   const { forces } = useSessionContext();
   const key = (colour: string, what: string) => (
@@ -749,11 +749,11 @@ function ForceDetails({ net, debug, scale, models }: { net: boolean; debug: bool
   );
 }
 
-/** How long a calculation has been running, counting up, with what the server last said it is doing. */
+/** A running calculation's elapsed time and the server's last status. */
 function Running({ startedAt, detail }: { startedAt: number; detail: string }) {
   const [now, setNow] = useState(() => Date.now());
 
-  // the timer counts on its own, so that it keeps moving through the stretches where the server has nothing to say
+  // ticks on its own so it keeps moving between server reports
   useEffect(() => {
     setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), TICK_MS);
@@ -777,7 +777,7 @@ export function seconds(milliseconds: number): string {
   return `${(milliseconds / 1000).toFixed(1)} s`;
 }
 
-/** Words for what the calculation is doing; `progress` is null before the server has reported. */
+/** Words for what the calculation is doing; `progress` is null before the first report. */
 export function describeProgress(progress: ChargesProgress | null): string {
   if (!progress || progress.stage === "starting") {
     return "starting…";

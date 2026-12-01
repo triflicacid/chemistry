@@ -173,10 +173,7 @@ export type PropertyGroup = "atoms" | "forces" | "surface" | "slice";
 
 export type Expanded = Record<PropertyGroup, boolean>;
 
-/**
- * Which calculated properties are shown on the molecule. Display settings persist, but not whether colouring by charge, force arrows
- * or surfaces are on, since each starts a calculation that must not begin by itself on a reload.
- */
+/** Which properties are shown; the calculation-starting switches are not persisted so a reload never starts one. */
 export class PropertiesModel extends Observable<PropertiesState> {
   constructor() {
     super(PropertiesModel.read());

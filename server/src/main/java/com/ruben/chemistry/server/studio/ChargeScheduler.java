@@ -24,16 +24,10 @@ public final class ChargeScheduler implements AutoCloseable
     @FunctionalInterface
     public interface Models
     {
-        /**
-         * Makes the model with the given name.
-         *
-         * @throws IllegalArgumentException if there is no model of that name
-         */
+        /** @throws IllegalArgumentException if there is no model of that name */
         PartialChargeModel create(String id, ScfListener listener);
 
         /**
-         * Makes the model with the given name and spin.
-         *
          * @param multiplicity spin multiplicity, or {@code null} for the lowest the electron count allows
          * @throws IllegalArgumentException if there is no model of that name
          */
@@ -97,31 +91,19 @@ public final class ChargeScheduler implements AutoCloseable
         return new ChargeScheduler(JobScheduler.disabled(), new Standard());
     }
 
-    /**
-     * Schedules a session's charges, replacing any waiting request and abandoning any calculation under way.
-     *
-     * @param progress called from another thread while the result is current
-     * @param deliver called from another thread only if the result is current
-     */
+    /** Replaces any waiting request and abandons any calculation under way; callbacks run on another thread only while the result is current. */
     public void schedule(StudioSession session, String requested, Consumer<ChargeProgress> progress, Consumer<ChargeReport> deliver)
     {
         schedule(session, requested, null, progress, deliver);
     }
 
-    /**
-     * Schedules a session's charges at the given spin.
-     *
-     * @param multiplicity spin multiplicity, or {@code null} for the lowest the electron count allows
-     * @param progress called from another thread while the result is current
-     * @param deliver called from another thread only if the result is current
-     */
+    /** @param multiplicity spin multiplicity, or {@code null} for the lowest the electron count allows */
     public void schedule(StudioSession session, String requested, Integer multiplicity, Consumer<ChargeProgress> progress, Consumer<ChargeReport> deliver)
     {
         jobs.schedule(session,
                 (described, run) ->
                 {
                     Pace pace = new Pace(session, described, requested, progress, run);
-                    // every Fock build is kept, but progress is throttled
                     List<ChargeReport.ScfStep> steps = new ArrayList<>();
                     pace.stage("starting");
                     PartialChargeModel model = models.create(requested, multiplicity, new ScfListener()
@@ -139,7 +121,7 @@ public final class ChargeScheduler implements AutoCloseable
                             run.check();
                             if (iteration == 1)
                             {
-                                // the count starts again from 1 when a second calculation begins, which replaces the first
+                                // iteration 1 means a second calculation replaced the first
                                 steps.clear();
                             }
                             steps.add(new ChargeReport.ScfStep(iteration, energy, error));

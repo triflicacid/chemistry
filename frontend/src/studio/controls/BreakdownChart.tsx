@@ -33,10 +33,7 @@ const SPACER = 2;
 /** How round the outer end of a bar is. */
 const ROUND = 4;
 
-/**
- * Stacked horizontal bars, one per interaction: parts that raise the energy run right of zero, those that lower it
- * left, with a tick at their sum. All bars share one scale.
- */
+/** Stacked horizontal bars, one per interaction, on one shared scale; raising parts run right of zero, with a tick at the sum. */
 export function BreakdownChart({ label, rows, unit }: BreakdownChartProps) {
   const [box, width] = useWidth<HTMLDivElement>(480);
   const low = Math.min(0, ...rows.map((row) => row.stack.low));
@@ -116,11 +113,7 @@ export function BreakdownChart({ label, rows, unit }: BreakdownChartProps) {
   );
 }
 
-/**
- * A path for a rectangle that is square at the baseline and rounded at the outer end of the stack.
- *
- * @param round which end is rounded: the right, the left, or neither
- */
+/** A path for a rectangle square at the baseline and rounded at the outer end; `round` is the right, left or neither. */
 function bar(x: number, y: number, width: number, height: number, round: "left" | "right" | "none"): string {
   const r = round === "none" ? 0 : Math.min(ROUND, width, height / 2);
   const right = x + width;

@@ -9,9 +9,7 @@ export class SmilesField {
   private readonly error = document.createElement("pre");
   private busy = false;
 
-  /**
-   * `commit` applies a new SMILES and resolves to why it was refused, or null if it was taken; `editing` starts with the input open.
-   */
+  /** `commit` applies a new SMILES and resolves to why it was refused, or null; `editing` starts open. */
   constructor(
     private readonly display: SmilesText,
     private readonly commit: (smiles: string) => Promise<string | null>,

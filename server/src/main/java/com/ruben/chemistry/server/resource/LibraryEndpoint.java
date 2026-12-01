@@ -50,7 +50,7 @@ public abstract class LibraryEndpoint<L extends Library<?>> extends Endpoint
         responseContext.respond(200, library.get().search(name, wanted(request)));
     }
 
-    /** The requested categories, given as repeated parameters or comma-separated. */
+    /** Categories may be repeated parameters or comma-separated. */
     private static List<String> wanted(Request request)
     {
         List<String> categories = new ArrayList<>();

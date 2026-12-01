@@ -14,11 +14,7 @@ import java.util.Set;
 /** Groups the moves of a drag into one committed edit. */
 final class Drag
 {
-    /**
-     * What cancelling a drag put back.
-     *
-     * @param pose {@code null} if the drag had not moved the molecule as a whole
-     */
+    /** @param pose {@code null} if the drag had not moved the molecule as a whole */
     record Cancelled(Map<String, Vec3> moved, Pose pose)
     {
     }
@@ -26,19 +22,17 @@ final class Drag
     private final Map<String, Vec3> geometry;
     private final Set<String> locked;
 
-    /** Where the molecule sits in the scene. */
     private Pose pose;
 
-    /** The label the edit in progress gets in the history, or null to describe it by what it moved. */
+    /** Null to describe the edit by what it moved. */
     private String pendingLabel;
 
-    /** Where each atom was before the uncommitted moves that have touched it. */
+    /** Original position of each atom touched by uncommitted moves. */
     private final Map<String, Vec3> uncommitted = new LinkedHashMap<>();
 
-    /** Where the molecule sat before the uncommitted moves of it as a whole, or null if there have been none. */
+    /** Pose before uncommitted whole-molecule moves, or null if none. */
     private Pose uncommittedPose;
 
-    /** Shares {@code geometry} with the session, which reads it, and {@code locked}, which the session changes and the drag reads. */
     Drag(Map<String, Vec3> geometry, Set<String> locked, Pose pose)
     {
         this.geometry = geometry;
@@ -46,7 +40,6 @@ final class Drag
         this.pose = pose;
     }
 
-    /** Whether there are uncommitted moves. */
     boolean active()
     {
         return !uncommitted.isEmpty() || uncommittedPose != null;
@@ -57,39 +50,33 @@ final class Drag
         return pose;
     }
 
-    /** Puts the molecule somewhere without making it part of a drag, as undoing or redoing an edit does. */
+    /** Sets the pose outside any drag, as undo and redo do. */
     void setPose(Pose to)
     {
         pose = to;
     }
 
-    /** Where the atom was before the edit in progress began, or where it is if the edit has not moved it. */
+    /** Position before the edit in progress began. */
     Vec3 baselineOf(String id)
     {
         Vec3 original = uncommitted.get(id);
         return original != null ? original : geometry.get(id);
     }
 
-    /** Whether the edit in progress has moved the atom. */
     boolean hasMoved(String id)
     {
         return uncommitted.containsKey(id);
     }
 
-    /**
-     * Names the edit in progress, as it will be called in the history once committed.
-     *
-     * @param label {@code null} to describe the edit by what it moved
-     */
+    /** @param label {@code null} to describe the edit by what it moved */
     void label(String label)
     {
         pendingLabel = label;
     }
 
     /**
-     * Moves atoms to the given positions.
+     * Moves atoms to the given positions; a later move of an atom overrides an earlier one.
      *
-     * @param moves a later move of an atom overrides an earlier one
      * @return whether any atom was not already where it was sent
      * @throws StudioEditException with {@code UNKNOWN_ID} for an atom that is not held, {@code LOCKED} for one that is
      *     locked, and {@code INVALID_MESSAGE} for a position that is not finite; no atom is moved
@@ -129,10 +116,7 @@ final class Drag
     }
 
     /**
-     * Moves and turns the molecule as one rigid body.
-     *
      * @param to the full pose, not a change to the current one
-     * @return whether the molecule was not already there
      * @throws StudioEditException with {@code INVALID_MESSAGE} if the pose is not finite or its rotation has no length
      */
     boolean transform(Pose to)
@@ -164,11 +148,7 @@ final class Drag
         return moved;
     }
 
-    /**
-     * Ends the drag and commits it.
-     *
-     * @return the edit, or empty if nothing ended up anywhere new
-     */
+    /** @return the edit, or empty if nothing ended up anywhere new */
     Optional<Edit> commit()
     {
         Map<String, Vec3> then = new LinkedHashMap<>();
@@ -203,11 +183,7 @@ final class Drag
         return Optional.of(new Edit(then, now, posed ? poseThen : null, posed ? pose : null, null, null, Set.of(), label, System.currentTimeMillis()));
     }
 
-    /**
-     * Puts back what the drag has moved and forgets it.
-     *
-     * @throws StudioEditException with {@code LOCKED} if an atom the drag moved has been locked since
-     */
+    /** @throws StudioEditException with {@code LOCKED} if an atom the drag moved has been locked since */
     Cancelled cancel()
     {
         for (String id : uncommitted.keySet())

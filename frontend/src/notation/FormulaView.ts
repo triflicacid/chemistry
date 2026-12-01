@@ -15,7 +15,7 @@ interface Shown {
   units: UnitInfo[];
 }
 
-/** What reacts to the pointer on a fragmented formula, each told the fragments the unit under it stands for. */
+/** Pointer handlers for a fragmented formula, told the fragments under the pointer. */
 export interface FormulaHandlers {
   /** The pointer is over a unit, or null when it is over none. */
   hover: (fragments: readonly number[] | null) => void;
@@ -46,7 +46,7 @@ export class FormulaView {
     }
   }
 
-  /** Makes the units of the fragmented formulae respond to the pointer; returns a function that stops listening. */
+  /** Makes the units respond to the pointer; returns a function that stops listening. */
   listen(handlers: FormulaHandlers): () => void {
     const stops = this.fragmented.map((shown) => {
       const unitAt = (offset: number) => shown.units.find((unit) => offset >= unit.span.start && offset < unit.span.end);
@@ -82,7 +82,7 @@ export class FormulaView {
     add("Molecular", formula.molecular);
     add("Empirical", formula.empirical);
 
-    // a ring's condensed formula falls back to a SMILES ring-closure marker ("%"), which is not a formula
+    // a ring's condensed formula is a SMILES ring-closure marker ("%"), not a formula
     if (fragmentCount === 1 && !formula.condensed.includes("%")) {
       add("Condensed", formula.condensed);
     }

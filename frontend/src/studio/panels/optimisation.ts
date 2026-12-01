@@ -1,6 +1,6 @@
 import type {OptimisationOutcome} from "../session/useSession";
 
-/** How an optimisation should read: it helped, it did nothing worth noting, or it did not go well. */
+/** Whether an optimisation helped, did nothing worth noting, or went badly. */
 export type Tone = "good" | "neutral" | "bad";
 
 export interface Described {
@@ -40,7 +40,7 @@ export function describeOutcome(outcome: OptimisationOutcome): Described {
     return { tone: "good", headline: `Optimised: strain ${range}${share}`, detail: moved };
   }
 
-  // the optimiser lowered what it minimises, which is not exactly what the toolbar measures
+  // the optimiser's objective is not exactly the toolbar's strain
   return {
     tone: "neutral",
     headline: `Optimised, but strain did not improve: ${range}`,

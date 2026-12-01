@@ -62,11 +62,7 @@ function gridKey(shape: DrawnOrbital["field"]["shape"]): string {
   return `${shape.nx},${shape.ny},${shape.nz},${shape.spacing},${shape.origin.x},${shape.origin.y},${shape.origin.z}`;
 }
 
-/**
- * Draws orbitals on a plane with the same level, colours and combining as their surfaces, so a contour at the level is where the surface cuts it.
- *
- * @returns the drawing with a reader of values, or null if there are no orbitals
- */
+/** Draws orbitals on a plane as their surfaces are drawn; null if there are none. */
 export function orbitalSliceDrawing(orbitals: readonly DrawnOrbital[], options: OrbitalSliceOptions): (SliceDrawing & { read: (x: number, y: number, z: number) => SliceReading | null }) | null {
   if (orbitals.length === 0) {
     return null;

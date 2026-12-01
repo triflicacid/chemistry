@@ -20,7 +20,7 @@ class EditHistoryTest
     private static final Vec3 HERE = new Vec3(0, 0, 0);
     private static final Vec3 THERE = new Vec3(1, 0, 0);
 
-    /** Remembers what the history put into it, and refuses the atoms it is told are locked. */
+    /** Records edits and refuses locked atoms. */
     private static final class Recorder implements EditHistory.Target
     {
         final Map<String, Vec3> positions = new LinkedHashMap<>();

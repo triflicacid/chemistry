@@ -12,11 +12,7 @@ function channels(hex: string): [number, number, number] {
   return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)) as [number, number, number];
 }
 
-/**
- * The `#rrggbb` colour of an orbital by character, blending sigma to pi.
- *
- * @param pi pi share from 0 to 1, or null if the atoms are not flat enough to tell
- */
+/** `#rrggbb` by character, blending sigma to pi; `pi` is 0 to 1, or null if the atoms are not flat enough. */
 export function characterColour(pi: number | null): string {
   if (pi === null) {
     return NEUTRAL_COLOUR;
@@ -56,11 +52,7 @@ const EMPTY_FAR = "#99e9f2";
 /** Distance from the gap, in electronvolts, at which an energy colour is faintest. */
 export const ENERGY_REACH_EV = 8;
 
-/**
- * The `#rrggbb` colour of an orbital by energy: warm if filled, cool if empty, fading with distance from the gap.
- *
- * @param fromGapEv distance in electronvolts, below the HOMO if filled and above the LUMO if empty
- */
+/** `#rrggbb` by energy, fading with `fromGapEv` (electronvolts below the HOMO or above the LUMO). */
 export function energyColour(occupied: boolean, fromGapEv: number): string {
   const [near, far] = occupied ? [channels(FILLED_NEAR), channels(FILLED_FAR)] : [channels(EMPTY_NEAR), channels(EMPTY_FAR)];
   const share = Math.min(1, Math.max(0, fromGapEv / ENERGY_REACH_EV));
@@ -99,12 +91,7 @@ export function isRole(colouring: string): colouring is RoleColouring {
   return colouring === "type" || colouring === "class";
 }
 
-/**
- * Converts a hue to a strongly saturated `#rrggbb`.
- *
- * @param hue degrees, possibly negative or beyond a turn
- * @param lightness 0 to 1
- */
+/** `#rrggbb` for a hue in degrees (any value) at strong saturation; `lightness` is 0 to 1. */
 function fromHue(hue: number, lightness: number): string {
   const saturation = 0.68;
   const h = (((hue % 360) + 360) % 360) / 60;
@@ -115,11 +102,7 @@ function fromHue(hue: number, lightness: number): string {
   return `#${[r, g, b].map((channel) => Math.round((channel + m) * 255).toString(16).padStart(2, "0")).join("")}`;
 }
 
-/**
- * The colour of a type: from the palette if it has one, otherwise a hue picked from the range so that no two are alike.
- *
- * @param place distance from the gap, zero for the HOMO or LUMO
- */
+/** The palette colour for a type, or a hue from the range so no two types alike. */
 function typeOf(place: number, palette: readonly string[], hues: readonly [number, number]): string {
   const given = palette[place];
   if (given !== undefined) {
@@ -138,11 +121,7 @@ function forSpin(colour: string, spin: string): string {
   return `#${channels(colour).map((channel) => Math.round(channel + (255 - channel) * SPIN_DOWN_TINT).toString(16).padStart(2, "0")).join("")}`;
 }
 
-/**
- * The `#rrggbb` colour of an orbital by type, its place relative to the gap: warm if filled and cool if empty, paler for spin-down.
- *
- * @param offset position relative to the HOMO: zero for the HOMO, one for the LUMO, minus one for the orbital below the HOMO
- */
+/** `#rrggbb` by place relative to the gap (`offset` 0 is the HOMO, 1 the LUMO), paler for spin-down. */
 export function typeColour(offset: number, spin: string): string {
   const colour = offset <= 0 ? typeOf(-offset, FILLED_TYPES, FILLED_HUES) : typeOf(offset - 1, EMPTY_TYPES, EMPTY_HUES);
   return forSpin(colour, spin);

@@ -3,7 +3,6 @@ package com.ruben.chemistry.server.http;
 import java.util.Locale;
 import java.util.Optional;
 
-/** An HTTP request method. */
 public enum HttpMethod
 {
     GET,
@@ -12,7 +11,7 @@ public enum HttpMethod
     PATCH,
     DELETE;
 
-    /** Returns the matching method, or empty if it is not one this server routes. */
+    /** Returns empty if this server does not route the method. */
     public static Optional<HttpMethod> of(String name)
     {
         try

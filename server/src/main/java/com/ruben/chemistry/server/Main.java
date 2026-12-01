@@ -17,10 +17,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * Starts the HTTP and WebSocket servers.
- * Ports come from the arguments, else {@code PORT} / {@code WS_PORT}, else 8080 and the HTTP port plus one.
- */
+/** Starts the HTTP and WebSocket servers on the given ports, else {@code PORT} / {@code WS_PORT}, else 8080 and 8081. */
 public final class Main
 {
     private static final int DEFAULT_PORT = 8080;
@@ -35,7 +32,7 @@ public final class Main
         ExecutorService executor = Executors.newFixedThreadPool(THREADS);
         int httpPort = port(args);
 
-        // both servers share one store, so HTTP-stored molecules can be opened in editing sessions
+        // shared so molecules stored over HTTP can be opened in editing sessions
         MoleculeStore molecules = new MoleculeStore();
 
         List<EndpointFactory> httpEndpoints = List.of(
@@ -81,7 +78,7 @@ public final class Main
     {
         String given = args.length > 1 ? args[1] : System.getenv("WS_PORT");
 
-        // the default is derived rather than 0 (any free port) so the front-end can guess it
+        // not 0, so the front-end can guess it
         return given == null || given.isBlank() ? httpPort + 1 : Integer.parseInt(given.trim());
     }
 }

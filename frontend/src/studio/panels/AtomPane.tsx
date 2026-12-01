@@ -106,7 +106,7 @@ interface AttributeRowsProps {
 
 function AttributeRows({ atom, label, locked }: AttributeRowsProps) {
   const { setAtom } = useSessionContext();
-  // an isotope has no sensible starting value, so adding one waits for a number to be typed
+  // an isotope has no sensible default, so adding one waits for a typed number
   const [addingIsotope, setAddingIsotope] = useState(false);
 
   const change = (what: AtomChange) =>
@@ -116,7 +116,7 @@ function AttributeRows({ atom, label, locked }: AttributeRowsProps) {
       }
     });
 
-  // zero is "no charge", which swaps this control for "Add charge", so stepping skips over it and Remove is the way to get there
+  // zero charge swaps this control for "Add charge", so stepping skips it
   const stepped = (delta: number) => (atom.charge + delta === 0 ? atom.charge + 2 * delta : atom.charge + delta);
 
   const stepper = (delta: number, name: string) => (
@@ -194,7 +194,7 @@ function AngleRows({ centre, index, models }: AngleRowsProps) {
   const neighbours = heaviestFirst(index, index.neighboursOf(centre));
   const pair = choosePair(index, centre, chosen);
 
-  // the viewport marks the angle shown here, and stops when the rows go
+  // the viewport marks the angle while the rows are shown
   const markedFrom = pair?.from;
   const markedTo = pair?.to;
   useEffect(() => {

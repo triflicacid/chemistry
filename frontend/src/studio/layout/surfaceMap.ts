@@ -30,11 +30,7 @@ export interface FieldOnSurface {
 /** The last result per density, reused while the same inputs are requested. */
 const held = new WeakMap<DecodedField, { isovalue: number; field: DecodedField; about: MapCentre; made: FieldOnSurface }>();
 
-/**
- * The density surface with another field, possibly on a different grid, sampled at its vertices.
- *
- * @param isovalue electrons/bohr³
- */
+/** The density surface (isovalue in electrons/bohr³) with another field sampled at its vertices. */
 export function fieldOnSurface(density: DecodedField, isovalue: number, field: DecodedField, about: MapCentre): FieldOnSurface {
   const kept = held.get(density);
   if (kept && kept.isovalue === isovalue && kept.field === field && kept.about === about) {

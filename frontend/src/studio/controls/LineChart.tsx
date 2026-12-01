@@ -42,9 +42,7 @@ const MARGIN = { left: 56, right: 14, top: 10, bottom: 34 };
 /** The most points a line has a dot on each of. */
 const DOTTED = 14;
 
-/**
- * A line chart with one vertical axis, a crosshair and tooltip that follow the pointer, and optionally a draggable marker on the first line.
- */
+/** A line chart with one vertical axis, a following crosshair and tooltip, and an optional draggable marker on the first line. */
 export function LineChart({ label, series, xTitle, yTitle, formatX = defaultFormat, formatY = defaultFormat, logY = false, marker = null, onMarker, onMarkerEnd, reference = null, height = 180 }: LineChartProps) {
   const [box, width] = useWidth<HTMLDivElement>(480);
   const [hover, setHover] = useState<number | null>(null);

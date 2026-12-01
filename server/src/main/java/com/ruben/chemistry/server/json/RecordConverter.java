@@ -19,8 +19,6 @@ public final class RecordConverter
     }
 
     /**
-     * Builds a record from a map, reading each component by its name.
-     *
      * @throws JsonException if the JSON does not fit the record
      * @throws IllegalArgumentException if {@code type} is not a record or uses an unsupported component type
      */
@@ -30,9 +28,7 @@ public final class RecordConverter
     }
 
     /**
-     * Builds a record from a map, reading each component by its mapped key.
-     *
-     * @param keys turns a component name into the key to read it from, e.g. {@code myValue} into {@code my_value}
+     * @param keys maps a component name to its key, e.g. {@code myValue} to {@code my_value}
      * @throws JsonException if the JSON does not fit the record
      * @throws IllegalArgumentException if {@code type} is not a record or uses an unsupported component type
      */

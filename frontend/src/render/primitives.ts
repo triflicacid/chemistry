@@ -50,11 +50,7 @@ export class Primitives {
     return mesh;
   }
 
-  /**
-   * Makes an arrow from `from` to `to`, with its head at `to`; a short arrow is all head.
-   *
-   * @param radius the radius of the shaft; the head is twice as wide
-   */
+  /** Makes an arrow with its head at `to`; `radius` is the shaft's, the head is twice as wide. */
   arrow(from: Vector3, to: Vector3, radius: number, material: MeshStandardMaterial | MeshBasicMaterial): Group {
     const group = new Group();
     const along = to.clone().sub(from);

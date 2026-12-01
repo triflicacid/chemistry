@@ -53,11 +53,7 @@ export interface NciSurface {
 /** The last surface per field, reused while the same level is requested. */
 const surfaces = new WeakMap<DecodedNci, { level: number; made: NciSurface }>();
 
-/**
- * Surfaces where the reduced density gradient is below the level, outside cores and bonds, with the signed density on them.
- *
- * @param level reduced density gradient (dimensionless)
- */
+/** Surface of low reduced density gradient (dimensionless `level`) carrying the signed density. */
 export function nciSurface(field: DecodedNci, level: number): NciSurface {
   const held = surfaces.get(field);
   if (held && held.level === level) {
@@ -92,12 +88,7 @@ export const REPULSIVE = "#e04b3f";
 
 const STOPS = [new Color(ATTRACTIVE), new Color(WEAK), new Color(REPULSIVE)];
 
-/**
- * Blue at -{@link NCI_LIMIT} or below, green at zero, red at {@link NCI_LIMIT} or above.
- *
- * @param value signed density in electrons/bohr³
- * @returns RGB, 0 to 1
- */
+/** RGB (0 to 1) for a signed density in electrons/bohr³, blue to red across ±{@link NCI_LIMIT}. */
 export function nciColour(value: number): [number, number, number] {
   const place = (Math.max(-1, Math.min(1, Number.isNaN(value) ? 0 : value / NCI_LIMIT)) + 1) / 2;
   const from = Math.min(Math.floor(place * 2), 1);

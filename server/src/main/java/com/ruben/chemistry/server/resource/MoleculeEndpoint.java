@@ -47,10 +47,7 @@ public final class MoleculeEndpoint extends Endpoint
     {
     }
 
-    /**
-     * @param options {@code null} for defaults
-     * @param match {@code null} for defaults
-     */
+    /** {@code options} and {@code match} are {@code null} for defaults. */
     public record MatchRequest(String smarts, Render2dOptions options, MatchOptions match)
     {
     }
@@ -68,10 +65,7 @@ public final class MoleculeEndpoint extends Endpoint
         }
     }
 
-    /**
-     * @param up which way is up on the picture
-     * @param fieldOfView degrees; 0 or {@code null} for an orthographic view
-     */
+    /** @param fieldOfView degrees; 0 or {@code null} for orthographic */
     public record CameraRequest(Vector eye, Vector target, Vector up, Double fieldOfView)
     {
         Camera toCamera()
@@ -85,10 +79,10 @@ public final class MoleculeEndpoint extends Endpoint
     }
 
     /**
-     * @param mode {@code best} (default) picks the clearest direction; {@code force} draws as {@code camera} sees it
+     * @param mode {@code best} (default) or {@code force}, which draws as {@code camera} sees it
      * @param conformer index, default 0
      * @param camera required for {@code force}
-     * @param atoms indices; draws only the disconnected parts containing them, every part if {@code null}
+     * @param atoms indices; only the disconnected parts containing them are drawn, all if {@code null}
      */
     public record ProjectRequest(String mode, Integer conformer, CameraRequest camera, Render2dOptions options, List<Integer> atoms)
     {
@@ -194,7 +188,7 @@ public final class MoleculeEndpoint extends Endpoint
         }
     }
 
-    /** Finds where a pattern matches, without needing a 3D structure. */
+    /** Needs no 3D structure. */
     private void match3d(Request request, ResponseContext responseContext) throws IOException
     {
         StoredMolecule stored = find(request);
@@ -248,7 +242,7 @@ public final class MoleculeEndpoint extends Endpoint
         responseContext.respond(200, Render2dJson.of(latest(stored).scene()));
     }
 
-    /** Draws the path's molecule with the request's options, and makes it the latest. */
+    /** Also makes the molecule the latest. */
     private Render2d draw(Request request, ResponseContext responseContext)
     {
         StoredMolecule stored = find(request);
@@ -302,7 +296,7 @@ public final class MoleculeEndpoint extends Endpoint
                 .orElseThrow(() -> new HttpException(404, "NOT_GENERATED", "The molecule has no 3D structure yet"));
     }
 
-    /** Draws the latest 3D structure flat, from the given camera or the best direction. */
+    /** Uses the best direction unless a camera is given. */
     private void projectStructure2d(Request request, ResponseContext responseContext) throws IOException
     {
         StoredMolecule stored = find(request);

@@ -64,7 +64,7 @@ import {CORE_SHELL, NEGATIVE_LOBE, OUTER_SHELL, POSITIVE_LOBE} from "../viewport
 import type {Spins} from "../layout/calculation";
 import {seconds} from "./PropertiesOptions";
 
-/** How many orbitals either side of the gap are drawn, unless all are asked for. */
+/** How many orbitals either side of the gap are drawn by default. */
 const NEAR_GAP = 6;
 
 export interface OrbitalsPanelProps {
@@ -72,7 +72,7 @@ export interface OrbitalsPanelProps {
   models: Models;
 }
 
-/** The molecular orbitals as an energy-level diagram, for everything together or per molecule, with a set for each spin when unrestricted. */
+/** The molecular orbitals as an energy-level diagram. */
 export function OrbitalsPanel({ state, models }: OrbitalsPanelProps) {
   const { orbitals, orbitalsSince, requestOrbitals, fields, fieldsAsked } = useSessionContext();
   const { selected, count, colouring, isovalue, opacity, display, levelBy, share, combine, style } = useObservable(models.orbital);
@@ -83,13 +83,13 @@ export function OrbitalsPanel({ state, models }: OrbitalsPanelProps) {
   const fragments = fragmentsFor(scope, state);
   const asked = orbitalsSince !== null;
 
-  // what the server last said counts only if it was asked the same thing
+  // the server's answer counts only if it was asked the same thing
   const matches = answers(orbitals, kind, fragments);
   const complete = matches && orbitals.status === "complete" && orbitals.channels.length > 0;
   const channels: OrbitalChannel[] = complete ? orbitals.channels : [];
   const stale = matches && state !== null && orbitals.version !== state.version;
 
-  // a set is named by its molecule where there are several, and by its spin where the spins have a set each
+  // named by molecule where there are several, by spin where each spin has a set
   const nameOfMolecule = (atom: string | null) => {
     const at = atom === null ? -1 : (state?.fragments.findIndex((each) => each.atoms.includes(atom)) ?? -1);
     return at < 0 ? null : `${at + 1}. ${state?.fragments[at]?.name ?? ""}`.trim();
@@ -106,7 +106,7 @@ export function OrbitalsPanel({ state, models }: OrbitalsPanelProps) {
 
   const spins = [...new Set(channels.map((channel) => channel.spin))];
   const arrow = (spin: string) => (spins.length > 1 ? (spin === "alpha" ? "↑ " : "↓ ") : "");
-  // the orbitals either side of the gap, as one choice, which is none of them when another level has been picked
+  // the frontier choice, which is none of them once another level is picked
   const frontierOptions: Segment<string>[] = [
     ...spins.flatMap((spin) =>
     [0, 1].map((offset) => ({
@@ -146,17 +146,17 @@ export function OrbitalsPanel({ state, models }: OrbitalsPanelProps) {
     }));
   });
 
-  // several orbitals can be merged into one surface, which changes what the controls below mean
+  // merging orbitals into one surface changes what the controls mean
   const several = inside.length > 1;
   const merged = several && combine !== "separate";
-  // the level is a share for the sum and the shells, and otherwise as chosen; the choice of one is for the amplitude, which a sum has no use for
+  // the level is a share for the sum and shells; choosing one orbital is for the amplitude only
   const byShare = combine === "sum" || (merged ? levelBy === "share" : display === "probability" || levelBy === "share");
   const levelChoice = merged ? combine === "union" : display === "amplitude";
-  // what the surfaces can be coloured by depends on what they show: the sign is of the amplitude; the type and the energy are of every view
+  // sign colouring applies only to the amplitude; type and energy apply to every view
   const signs = merged ? combine === "union" : display === "amplitude";
   const colourValue: OrbitalColouring = colouring === "energy" || isRole(colouring) || colouring === "phase" || (colouring === "character" && signs) ? colouring : "phase";
 
-  // the level the first orbital is drawn at, which is what the marker on the chart of the share inside shows
+  // the level the share chart's marker shows
   const first = inside[0];
   const shownIsovalue = first && (display === "probability" || levelBy === "share") ? amplitudeForShare(first.field.values, share / 100) || isovalue : isovalue;
 
@@ -354,7 +354,7 @@ export function OrbitalsPanel({ state, models }: OrbitalsPanelProps) {
                 </span>
                 <span className="energy-explained">Orange holds electrons and teal does not. The nearer the gap, the stronger the colour. Each orbital's energy is listed.</span>
               {merged && combine === "sum" ? (
-                // the shells of a group are one colour, which is its mean, so the key is of the group
+                // a group's shells share its mean colour
                 [true, false]
                   .filter((filled) => inside.some((item) => item.filled === filled))
                   .map((filled) => {
@@ -376,7 +376,7 @@ export function OrbitalsPanel({ state, models }: OrbitalsPanelProps) {
               </>
             ) : isRole(colourValue) ? (
               merged && combine === "sum" ? (
-                // the shells of a group are one colour, which is that of its orbital nearest the gap
+                // a group's shells share the colour of its orbital nearest the gap
                 [true, false]
                   .filter((filled) => inside.some((item) => item.filled === filled))
                   .map((filled) => {
@@ -389,7 +389,7 @@ export function OrbitalsPanel({ state, models }: OrbitalsPanelProps) {
                     );
                   })
               ) : (
-                // each type or class is listed once, however many orbitals of it there are, since they all have its colour
+                // each type or class is listed once
                 [...new Map(inside.map((item) => [colourValue === "class" ? item.kind : `${item.spin}:${item.offset}`, item])).values()]
                   .sort((a, b) => b.offset - a.offset)
                   .map((item) => (
@@ -481,13 +481,13 @@ export function OrbitalsPanel({ state, models }: OrbitalsPanelProps) {
   );
 }
 
-/** Names the frontier orbitals drawn; a null `count` means every one up to {@link MAX_SHOWN}. */
+/** Names the frontier orbitals; a null `count` means every one up to {@link MAX_SHOWN}. */
 function frontierName(count: number | null): string {
   const each = Math.min(count ?? MAX_SHOWN, MAX_SHOWN);
   return each === 1 ? "the HOMO and the LUMO" : `the HOMO to HOMO−${each - 1} and the LUMO to LUMO+${each - 1}`;
 }
 
-/** Says how many orbitals, of how many molecules, a choice draws, when that is not simply one; `count` is null for every orbital. */
+/** Says how many orbitals of how many molecules a choice draws, unless it is simply one; `count` is null for every orbital. */
 function describeTargets(channels: readonly OrbitalChannel[], drawn: number, spin: string, count: number | null): string {
   const molecules = new Set(channels.filter((channel) => channel.spin === spin).map((channel) => channel.fragment));
   if (drawn === 0) {
@@ -509,7 +509,7 @@ function gapNote(channels: readonly OrbitalChannel[]): string {
   return `${found.length > 0 ? `HOMO–LUMO gap ${found.join(" · ")}` : "No gap to measure"}. Click a level to draw its orbital${channels.length > 1 ? ", in every set that has one there" : ""}.`;
 }
 
-/** The numbers behind the calculation and the levels, and the grids the shown orbitals were worked out on. */
+/** The calculation's numbers, the levels and the grids. */
 function OrbitalsDebug({ channels, nameOfMolecule }: { channels: readonly DrawnChannel[]; nameOfMolecule: (atom: string | null) => string | null }) {
   const { orbitals, fields } = useSessionContext();
   return (
@@ -557,14 +557,14 @@ interface ShownOrbitalsProps {
   /** The orbitals that are drawn. */
   targets: readonly OrbitalTarget[];
   channels: readonly OrbitalChannel[];
-  /** The fields the server has sent, which say whether each orbital has arrived. */
+  /** Which orbitals' fields have arrived. */
   fields: readonly FieldResult[];
   state: SessionState | null;
   /** Names a molecule for the user. */
   nameOfMolecule: (atom: string | null) => string | null;
 }
 
-/** A table of the orbitals that are drawn: whose each is, where it sits and what it holds, and whether its shape has arrived. */
+/** A table of the drawn orbitals and whether their shapes have arrived. */
 function ShownOrbitals({ targets, channels, fields, state, nameOfMolecule }: ShownOrbitalsProps) {
   return (
     <table className="debug-table" aria-label="The orbitals drawn">
@@ -611,13 +611,13 @@ function ShownOrbitals({ targets, channels, fields, state, nameOfMolecule }: Sho
   );
 }
 
-/** How wide, in electronvolts, each orbital's bell is in the density of states to begin with. */
+/** The initial width, in electronvolts, of each orbital's bell in the density of states. */
 const DEFAULT_WIDTH = 0.25;
 
-/** The values of the isovalue the share of the orbital it encloses is found at, which are those the slider can be put at. */
+/** The isovalues the slider can take, at which the enclosed share is evaluated. */
 const ISOVALUES = Array.from({ length: Math.round(MAX_ISOVALUE / 0.005) }, (_, i) => Math.round((i + 1) * 5) / 1000);
 
-/** The most orbitals whose enclosed share is drawn as lines, which is as many as the chart has colours. */
+/** The most enclosed-share lines drawn, limited by the chart's colours. */
 const MOST_LINES = 8;
 
 interface FrontierGapsProps {
@@ -625,7 +625,7 @@ interface FrontierGapsProps {
   nameOfMolecule: (atom: string | null) => string | null;
 }
 
-/** The energy of moving an electron from each molecule's HOMO to each other's LUMO; the smallest gap is the likeliest donor (row) and acceptor (column). */
+/** The HOMO-to-LUMO gap from each molecule (row) to each other (column); the smallest is the likeliest donor-acceptor pair. */
 function FrontierGaps({ channels, nameOfMolecule }: FrontierGapsProps) {
   const all = frontiers(channels);
   if (all.length < 2) {
@@ -671,12 +671,12 @@ function FrontierGaps({ channels, nameOfMolecule }: FrontierGapsProps) {
 }
 
 interface DensityOfStatesProps {
-  /** The sets of orbitals whose energies are smoothed, which may be only those near the gap. */
+  /** The sets whose energies are smoothed. */
   channels: readonly DrawnChannel[];
   nameOfMolecule: (atom: string | null) => string | null;
 }
 
-/** The orbital energies smoothed into a curve per molecule, filled orbitals strong and empty ones faint. */
+/** The orbital energies smoothed into a curve per molecule. */
 function DensityOfStates({ channels, nameOfMolecule }: DensityOfStatesProps) {
   const [width, setWidth] = useState(DEFAULT_WIDTH);
   const molecules = [...new Set(channels.map((channel) => channel.fragment))];
@@ -740,7 +740,7 @@ interface EnclosedShareProps {
   onIsovalue: (isovalue: number) => void;
 }
 
-/** The share of each orbital's squared amplitude on the grid that is at least each isovalue; dragging the marker sets the isovalue. */
+/** The share of each orbital's squared amplitude at or above each isovalue; dragging the marker sets the isovalue. */
 function EnclosedShare({ shown, isovalue, onIsovalue }: EnclosedShareProps) {
   const lines = shown.slice(0, MOST_LINES);
   const series: ChartSeries[] = lines.map(({ label, field }, i) => ({
@@ -771,7 +771,7 @@ function EnclosedShare({ shown, isovalue, onIsovalue }: EnclosedShareProps) {
   );
 }
 
-/** The colour a molecule is drawn in, which belongs to its place in the list and so stays with it. */
+/** A molecule's colour, fixed by its place in the list. */
 function colourOf(index: number): 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 {
   return ((Math.max(0, index) % 8) + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 }
@@ -787,7 +787,7 @@ interface LocalisationProps {
   onSelect: (choice: OrbitalChoice) => void;
 }
 
-/** How many atoms each orbital near the gap is spread over, telling localised orbitals from delocalised ones such as a ring's pi system. */
+/** How many atoms each orbital near the gap spans, separating localised from delocalised orbitals. */
 function Localisation({ channels, selected, count, state, nameOfMolecule, onSelect }: LocalisationProps) {
   const { bars, choices, picked } = localisationBars(
     channels,
@@ -830,7 +830,7 @@ interface SpinSplittingProps {
   nameOfMolecule: (atom: string | null) => string | null;
 }
 
-/** How much higher each spin-up orbital is than its spin-down match near the gap; zero for a closed shell. */
+/** The spin-up minus spin-down orbital energy near the gap; zero for a closed shell. */
 function SpinSplitting({ channels, nameOfMolecule }: SpinSplittingProps) {
   const molecules = [...new Set(channels.map((channel) => channel.fragment))];
   const bars: Bar[] = molecules.flatMap((fragment, m) => {
@@ -872,7 +872,7 @@ interface InteractionSectionProps {
   nameOfMolecule: (atom: string | null) => string | null;
 }
 
-/** The orbital interaction diagram: the whole's orbitals in the middle, each molecule's at the sides, joined by the molecule orbitals each is made of. */
+/** The orbital interaction diagram of the whole against its molecules. */
 function InteractionSection({ state, kind, spins: chosen, everything, nameOfMolecule }: InteractionSectionProps) {
   const { interaction, interactionSince, requestInteraction } = useSessionContext();
   const [spin, setSpin] = useState<"restricted" | "alpha" | "beta">("restricted");
@@ -924,7 +924,7 @@ interface OrbitalSitesProps {
   nameOfMolecule: (atom: string | null) => string | null;
 }
 
-/** A bar per atom with the share of an orbital on it, independent of the isovalue. */
+/** A bar per atom with the orbital's share on it. */
 function OrbitalSites({ targets, channels, state, models, nameOfMolecule }: OrbitalSitesProps) {
   const [which, setWhich] = useState(0);
   const target = targets[Math.min(which, targets.length - 1)];
@@ -980,7 +980,7 @@ interface CharacterProps {
   nameOfMolecule: (atom: string | null) => string | null;
 }
 
-/** The s, p and d-or-higher share of each drawn orbital, summed over atoms; mostly p on a ring is a pi orbital, mostly s a core bonding orbital. */
+/** The s, p and d-or-higher share of each drawn orbital. */
 function Character({ targets, channels, nameOfMolecule }: CharacterProps) {
   const bars: Bar[] = targets.flatMap((target) => {
     const channel = channels.find((each) => each.fragment === target.fragment && each.spin === target.spin);

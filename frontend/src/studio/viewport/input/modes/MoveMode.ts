@@ -24,25 +24,20 @@ import type {ModeHost, ModeOptions} from "./ToolMode";
 /** An atom that moves with a drag. */
 interface Member {
   node: AtomNode;
-  /** Where the atom was at the press. */
   original: Vector3;
-  /** Where the atom was when the current constraint began. */
   start: Vector3;
 }
 
 /** An atom pressed on while the move tool is in use. */
 interface Grab {
-  /** The atom the pointer is on. */
   id: string;
-  /** The atoms that move, the one under the pointer first. */
+  /** The one under the pointer first. */
   members: Member[];
-  /** Where the pointer's ray met the constraint at the start. */
   point: Vector3;
-  /** The way the camera looks, in the molecule's own frame. */
+  /** In the molecule's own frame. */
   viewDirection: Vector3;
-  /** Where the pointer was pressed. */
   from: ScreenPoint;
-  /** The pointer's latest ray, in the molecule's own frame. */
+  /** In the molecule's own frame. */
   ray: Ray;
   dragging: boolean;
 }
@@ -51,22 +46,17 @@ interface Grab {
 export class MoveMode extends SelectMode {
   private readonly raycaster = new Raycaster();
   private active = false;
-  /** What a dragged atom is held to. */
   constraint: Constraint = "free";
-  /** Whether moving an atom carries the hydrogens bonded to it. */
   private carryHydrogens = false;
-  /** Whether a dragged atom snaps to the grid; Ctrl reverses it. */
+  /** Ctrl reverses it while dragging. */
   private snap = false;
 
-  /** Whether snapping is switched on, whether or not a grid is shown. */
   get snapOn(): boolean {
     return this.snap;
   }
   private grab: Grab | null = null;
-  /** What the molecule handles last did. */
   private handleMode: "translate" | "atoms" | null = null;
 
-  /** @param tool the tool this mode is for; a mode built on this one names its own */
   constructor(host: ModeHost, tool: Tool = "move") {
     super(host, tool);
   }

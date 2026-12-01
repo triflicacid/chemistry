@@ -6,7 +6,7 @@ public final class JsonNames
     {
     }
 
-    /** Converts a camelCase name to snake_case, e.g. {@code smilesURL} to {@code smiles_url}. */
+    /** Converts camelCase to snake_case, e.g. {@code smilesURL} to {@code smiles_url}. */
     public static String of(String name)
     {
         StringBuilder out = new StringBuilder(name.length() + 4);

@@ -175,11 +175,7 @@ export class StudioSocket {
     return sequence;
   }
 
-  /**
-   * Sends a message and resolves with its reply, or rejects with the server's error.
-   *
-   * @param replyTypes the reply types that settle the request, when more than one is a success, as a mutation that may be answered with a conflict
-   */
+  /** Sends a message and resolves with its reply, or rejects with the server's error. */
   request<T extends ServerEnvelope>(
     type: string,
     payload: Record<string, unknown>,
@@ -253,10 +249,9 @@ export class StudioSocket {
   }
 
   /**
-   * Gives a bond a length in ångströms; the server decides which atoms move.
+   * Gives a bond a length in ångströms.
    *
-   * @param hold the atom of the bond to leave where it is, or null to hold neither
-   * @param commit false while the change is part of a drag
+   * @param hold the atom to leave where it is, or null for neither
    */
   setBondLength(sessionId: string, baseVersion: number, bond: string, length: number, hold: string | null, commit = true): Promise<BondEditAck | SessionConflict> {
     return this.request<BondEditAck | SessionConflict>(
@@ -267,12 +262,9 @@ export class StudioSocket {
   }
 
   /**
-   * Gives a bond a torsion in degrees by turning one side of it.
+   * Gives a bond a torsion in degrees.
    *
-   * @param from the atom bonded to the bond's first atom that the torsion is measured from
-   * @param to the atom bonded to the bond's second atom that the torsion is measured to
-   * @param hold the atom of the bond whose side stays where it is, or null to hold neither
-   * @param commit false while the change is part of a drag
+   * @param hold the atom whose side stays put, or null for neither
    */
   setBondTorsion(sessionId: string, baseVersion: number, bond: string, from: string, to: string, angle: number, hold: string | null, commit = true): Promise<BondEditAck | SessionConflict> {
     return this.request<BondEditAck | SessionConflict>(
@@ -283,10 +275,9 @@ export class StudioSocket {
   }
 
   /**
-   * Gives an atom's two bonds an angle in degrees by swinging one of them and everything beyond it.
+   * Gives an atom's two bonds an angle in degrees.
    *
-   * @param hold `from` or `to`, whose side stays where it is, or null to hold neither
-   * @param commit false while the change is part of a drag
+   * @param hold `from` or `to`, whose side stays put, or null for neither
    */
   setAngle(sessionId: string, baseVersion: number, centre: string, from: string, to: string, angle: number, hold: string | null, commit = true): Promise<BondEditAck | SessionConflict> {
     return this.request<BondEditAck | SessionConflict>(
@@ -304,16 +295,16 @@ export class StudioSocket {
   /**
    * Adds an atom.
    *
-   * @param placement the atom to attach it to, or where to put it free, in the molecule's own frame
+   * @param placement the atom to attach it to, or a free position in the molecule's frame
    */
   addAtom(sessionId: string, baseVersion: number, element: string, placement: AtomPlacement, order: BondOrder): Promise<GraphEditAck | SessionConflict> {
     return this.graphEdit("atom.add", sessionId, baseVersion, { element, order, ...placement });
   }
 
   /**
-   * Deletes atoms and the bonds they are in.
+   * Deletes atoms and their bonds.
    *
-   * @param hydrogens whether to delete too each hydrogen bonded only to a deleted atom
+   * @param hydrogens whether to also delete hydrogens bonded only to a deleted atom
    */
   deleteAtoms(sessionId: string, baseVersion: number, atoms: string[], hydrogens: boolean): Promise<GraphEditAck | SessionConflict> {
     return this.graphEdit("atom.delete", sessionId, baseVersion, { atoms, hydrogens });
@@ -342,17 +333,16 @@ export class StudioSocket {
   /**
    * Makes an edit of the graph.
    *
-   * @param type the edit's message type; the answer is this followed by `.ack`
+   * @param type the message type; the answer is `type` followed by `.ack`
    */
   private graphEdit(type: "atom.set" | "atom.add" | "atom.delete" | "atom.fill" | "bond.add" | "bond.delete" | "bond.order", sessionId: string, baseVersion: number, fields: Record<string, unknown>): Promise<GraphEditAck | SessionConflict> {
     return this.request<GraphEditAck | SessionConflict>(type, { session_id: sessionId, base_version: baseVersion, ...fields }, [`${type}.ack`, "conflict"]);
   }
 
   /**
-   * Puts the molecule somewhere in the scene as a whole.
+   * Puts the molecule at a pose.
    *
    * @param pose the full pose, not a change to the current one
-   * @param commit false while the transform is part of a drag
    */
   transformMolecule(sessionId: string, baseVersion: number, pose: Pose, commit = true): Promise<TransformAck | SessionConflict> {
     return this.request<TransformAck | SessionConflict>(
@@ -362,7 +352,7 @@ export class StudioSocket {
     );
   }
 
-  /** Tells the server where the camera is; not an edit, so it names no version, cannot conflict and is not undoable. */
+  /** Tells the server where the camera is; not an edit, so it is unversioned and not undoable. */
   setCamera(sessionId: string, camera: SessionCamera): Promise<CameraAck> {
     return this.request<CameraAck>(
       "camera.set",
@@ -380,7 +370,7 @@ export class StudioSocket {
     );
   }
 
-  /** Starts relaxing the geometry; the reply only says it began, and `optimise.progress` and `optimise.result` follow. */
+  /** Starts relaxing the geometry; `optimise.progress` and `optimise.result` follow. */
   optimise(sessionId: string, baseVersion: number): Promise<OptimiseStarted | SessionConflict> {
     return this.request<OptimiseStarted | SessionConflict>(
       "optimise.start",
@@ -390,30 +380,29 @@ export class StudioSocket {
   }
 
   /**
-   * Asks for every atom's partial charge; the reply only acknowledges, then `charges.progress` and `charges.result` follow, the latter dropped if the session moves on.
+   * Asks for every atom's partial charge; `charges.result` follows the acknowledgement.
    *
-   * @param model the model name, such as `rhf`; the server's choice if omitted
    * @param multiplicity null or omitted for the lowest the electron count allows
    */
   requestCharges(sessionId: string, model?: string, multiplicity?: number | null): Promise<ChargesRequestAck> {
     return this.request<ChargesRequestAck>("charges.request", { session_id: sessionId, ...(model ? { model } : {}), ...(multiplicity ? { multiplicity } : {}) }, "charges.request.ack");
   }
 
-  /** Asks for the force on every atom from the other molecules; the reply only acknowledges, then `forces.result` follows. */
+  /** Asks for the force on every atom from the other molecules; `forces.result` follows. */
   requestForces(sessionId: string): Promise<ForcesRequestAck> {
     return this.request<ForcesRequestAck>("forces.request", { session_id: sessionId }, "forces.request.ack");
   }
 
-  /** Asks for the interaction energy of two molecules along a hydrogen bond; the reply only acknowledges, then `scan.result` follows. */
+  /** Asks for the interaction energy of two molecules along a hydrogen bond; `scan.result` follows. */
   requestScan(sessionId: string): Promise<ScanRequestAck> {
     return this.request<ScanRequestAck>("scan.request", { session_id: sessionId }, "scan.request.ack");
   }
 
   /**
-   * Asks for the orbital energy levels; the reply only acknowledges, then `orbitals.result` follows.
+   * Asks for the orbital energy levels; `orbitals.result` follows the acknowledgement.
    *
    * @param model `rhf`, `uhf` or `rohf`, or `mulliken` for the server's choice
-   * @param fragments an atom of each molecule to calculate on its own; empty for the whole session as one
+   * @param fragments an atom of each molecule to calculate alone; empty for the whole session
    * @param spins multiplicity by an atom of each molecule, with the whole session under the empty string
    */
   requestOrbitals(sessionId: string, model: string, fragments: readonly string[], spins: Readonly<Record<string, number>>): Promise<OrbitalsRequestAck> {
@@ -421,7 +410,7 @@ export class StudioSocket {
   }
 
   /**
-   * Asks for orbital values on grids round their molecules; the reply only acknowledges, then one `field.result` follows per orbital.
+   * Asks for orbital values on grids; one `field.result` follows per orbital.
    *
    * @param targets the molecule (an atom of it, or null for the whole session), set and orbital of each
    */
@@ -433,40 +422,36 @@ export class StudioSocket {
     );
   }
 
-  /** Asks how the whole's orbitals are made of its molecules' orbitals; the reply only acknowledges, then `interaction.result` follows. */
+  /** Asks how the whole's orbitals are made of its molecules' orbitals; `interaction.result` follows. */
   requestInteraction(sessionId: string, model: string, spins: Readonly<Record<string, number>>): Promise<InteractionRequestAck> {
     return this.request<InteractionRequestAck>("interaction.request", { session_id: sessionId, model, multiplicities: spins }, "interaction.request.ack");
   }
 
   /**
-   * Asks for the electron density of a session, or of one of its molecules, with its electrostatic potential, on a grid round its atoms.
-   * The answer says only that the request was understood: listen for `esp.result`, which the server sends once the session
-   * has been left alone and drops if it moves on first.
+   * Asks for the electron density and electrostatic potential on a grid; `esp.result` follows the acknowledgement.
    *
-   * @param sessionId the session to calculate for
-   * @param model the kind of Hartree-Fock calculation, as for {@link requestOrbitals}
-   * @param fragment an atom of the molecule to calculate, or null for the whole session
-   * @param multiplicity the spin multiplicity to calculate it at, or null for the lowest the electron count allows
+   * @param fragment an atom of the molecule, or null for the whole session
+   * @param multiplicity null for the lowest the electron count allows
    */
   requestEsp(sessionId: string, model: string, fragment: string | null, multiplicity: number | null): Promise<EspRequestAck> {
     return this.request<EspRequestAck>("esp.request", { session_id: sessionId, model, ...(fragment ? { fragment } : {}), ...(multiplicity !== null ? { multiplicity } : {}) }, "esp.request.ack");
   }
 
   /**
-   * Requests the electron localisation function basins; the data follows as `basins.result`.
+   * Requests the electron localisation function basins; `basins.result` follows.
    *
    * @param fragment an atom of the molecule, or null for the whole session
-   * @param multiplicity the spin multiplicity to calculate it at, or null for the lowest the electron count allows
+   * @param multiplicity null for the lowest the electron count allows
    */
   requestBasins(sessionId: string, model: string, fragment: string | null, multiplicity: number | null): Promise<BasinsRequestAck> {
     return this.request<BasinsRequestAck>("basins.request", { session_id: sessionId, model, ...(fragment ? { fragment } : {}), ...(multiplicity !== null ? { multiplicity } : {}) }, "basins.request.ack");
   }
 
   /**
-   * Requests a scalar field on a grid; the data follows as `scalar.result`.
+   * Requests a scalar field on a grid; `scalar.result` follows.
    *
    * @param fragment an atom of the molecule, or null for the whole session
-   * @param multiplicity the spin multiplicity to calculate it at, or null for the lowest the electron count allows
+   * @param multiplicity null for the lowest the electron count allows
    */
   requestScalarField(sessionId: string, field: ScalarFieldName, model: string, fragment: string | null, multiplicity: number | null): Promise<ScalarRequestAck> {
     return this.request<ScalarRequestAck>("scalar.request", { session_id: sessionId, field, model, ...(fragment ? { fragment } : {}), ...(multiplicity !== null ? { multiplicity } : {}) }, "scalar.request.ack");
@@ -483,20 +468,20 @@ export class StudioSocket {
   }
 
   /**
-   * Requests the NCI fields on a grid; the data follows as `nci.result`.
+   * Requests the NCI fields on a grid; `nci.result` follows.
    *
    * @param fragment an atom of the molecule, or null for the whole session
-   * @param multiplicity the spin multiplicity to calculate it at, or null for the lowest the electron count allows
+   * @param multiplicity null for the lowest the electron count allows
    */
   requestNci(sessionId: string, model: string, fragment: string | null, multiplicity: number | null): Promise<NciRequestAck> {
     return this.request<NciRequestAck>("nci.request", { session_id: sessionId, model, ...(fragment ? { fragment } : {}), ...(multiplicity !== null ? { multiplicity } : {}) }, "nci.request.ack");
   }
 
   /**
-   * Requests the electrostatic potential on a plane; the data follows as `plane.result`, and a newer request abandons one in progress.
+   * Requests the electrostatic potential on a plane; `plane.result` follows, and a newer request abandons one in progress.
    *
    * @param fragment an atom of the molecule, or null for the whole session
-   * @param multiplicity the spin multiplicity to calculate it at, or null for the lowest the electron count allows
+   * @param multiplicity null for the lowest the electron count allows
    * @param position fraction along the box in `axis`, from 0 to 1
    */
   requestPlane(sessionId: string, model: string, fragment: string | null, multiplicity: number | null, axis: "x" | "y" | "z", position: number): Promise<PlaneRequestAck> {
@@ -515,8 +500,7 @@ export class StudioSocket {
   /**
    * Takes back or makes again an edit.
    *
-   * @param direction which way to step through the session's history
-   * @returns the atoms the step moved, or a conflict carrying the state the session is actually in
+   * @returns the atoms the step moved, or a conflict carrying the session's actual state
    */
   step(direction: "undo" | "redo", sessionId: string, baseVersion: number): Promise<EditApplied | SessionConflict> {
     return this.request<EditApplied | SessionConflict>(
@@ -539,7 +523,7 @@ export class StudioSocket {
    * Moves a session to a point in its history.
    *
    * @param position how many edits to have in effect
-   * @param discard whether to forget the edits after that point instead of keeping them to redo
+   * @param discard whether to forget the later edits instead of keeping them to redo
    */
   rewind(sessionId: string, baseVersion: number, position: number, discard: boolean): Promise<EditApplied | SessionConflict> {
     return this.request<EditApplied | SessionConflict>(

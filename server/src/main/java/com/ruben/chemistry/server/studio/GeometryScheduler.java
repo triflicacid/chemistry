@@ -6,7 +6,7 @@ import java.time.Duration;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
-/** Examines how strained a session's geometry is, debounced so a drag does not trigger it on every patch. */
+/** Debounced so a drag does not trigger an examination on every patch. */
 public final class GeometryScheduler implements AutoCloseable
 {
     /** How long a session must be left alone before its geometry is examined. */
@@ -37,17 +37,12 @@ public final class GeometryScheduler implements AutoCloseable
         return new GeometryScheduler(Debouncer.disabled(), GeometryReport::of);
     }
 
-    /**
-     * Schedules an examination of the session's geometry.
-     *
-     * @param deliver called from another thread only if the session is still at the version it was made from
-     */
+    /** @param deliver called from another thread only if the session is still at the version it was made from */
     public void schedule(StudioSession session, Consumer<GeometryReport> deliver)
     {
         debouncer.submit(session.sessionId(), () -> run(session, deliver));
     }
 
-    /** Stops examining anything, and abandons what is waiting. */
     @Override
     public void close()
     {

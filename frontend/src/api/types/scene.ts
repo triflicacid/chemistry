@@ -44,7 +44,7 @@ export interface Scene {
   attributes: SceneAttributes;
   gradients: SceneGradient[];
   elements: SceneElement[];
-  /** Only a projection has this: the SMILES read back from the 3D structure, or null if it could not be read. */
+  /** Only a projection has this: the SMILES read back from the 3D structure, or null. */
   generated?: GeneratedNotation | null;
 }
 

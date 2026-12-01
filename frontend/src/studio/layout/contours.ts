@@ -8,13 +8,7 @@ export interface ContourLines {
   colours: Float32Array | null;
 }
 
-/**
- * Traces the lines where a surface crosses planes at right angles to each axis.
- *
- * @param surface triangles that do not share vertices
- * @param spacing between the planes, in the surface's units
- * @param colours red, green and blue (0 to 1) per surface vertex to carry along the lines, or null
- */
+/** Traces where a surface (unshared-vertex triangles) crosses axis planes `spacing` apart; `colours` are RGB 0 to 1 per vertex, or null. */
 export function contourLines(surface: Surface, spacing: number, colours: Float32Array | null = null): ContourLines {
   const { positions } = surface;
   const points: number[] = [];

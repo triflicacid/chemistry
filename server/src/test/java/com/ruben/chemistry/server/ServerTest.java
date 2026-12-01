@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ServerTest
 {
-    /** Records how it was used. */
+    /** Records its calls. */
     private static final class MockEndpoint extends Endpoint
     {
         final AtomicInteger registrations = new AtomicInteger();

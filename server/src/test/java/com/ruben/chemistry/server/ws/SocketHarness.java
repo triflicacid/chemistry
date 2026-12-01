@@ -25,22 +25,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 public final class SocketHarness implements AfterEachCallback
 {
-    /** How long to wait for a server to answer before failing the test. */
+    /** Seconds to wait for a server before failing. */
     public static final int TIMEOUT_SECONDS = 10;
 
     private final List<WebSocketServer> started = new ArrayList<>();
 
-    /** Starts a server on a free port serving the endpoints. */
     public WebSocketServer start(SocketEndpointFactory... endpoints) throws IOException
     {
         return start(WebSocketServer.DEFAULT_MAX_MESSAGE, endpoints);
     }
 
-    /**
-     * Starts a server on a free port serving the endpoints.
-     *
-     * @param maxMessage the largest message to accept, in bytes
-     */
+    /** Starts a server on a free port; {@code maxMessage} is in bytes. */
     public WebSocketServer start(long maxMessage, SocketEndpointFactory... endpoints) throws IOException
     {
         WebSocketServer server = new WebSocketServer(0, maxMessage, WebSocketServer.DEFAULT_IDLE_TIMEOUT);
@@ -61,7 +56,6 @@ public final class SocketHarness implements AfterEachCallback
         started.clear();
     }
 
-    /** A factory for an endpoint registering the routes. */
     public static SocketEndpointFactory endpoint(Consumer<SocketRegistry> routes)
     {
         return () -> new SocketEndpoint()
@@ -74,7 +68,6 @@ public final class SocketHarness implements AfterEachCallback
         };
     }
 
-    /** Opens a connection to the server on the path. */
     public static WebSocket connect(WebSocketServer server, String path, WebSocket.Listener listener)
     {
         return HttpClient.newHttpClient()
@@ -83,7 +76,7 @@ public final class SocketHarness implements AfterEachCallback
                 .join();
     }
 
-    /** Collects whole messages a server sends, joining the fragments the client is given. */
+    /** Collects whole messages from a server, joining fragments. */
     public static final class Collector implements WebSocket.Listener
     {
         public final BlockingQueue<String> messages = new ArrayBlockingQueue<>(64);
@@ -132,11 +125,7 @@ public final class SocketHarness implements AfterEachCallback
             closed.countDown();
         }
 
-        /**
-         * The next message the server sent.
-         *
-         * @throws AssertionError if none arrives in time
-         */
+        /** Returns the next message, failing if none arrives in time. */
         public String next() throws InterruptedException
         {
             String message = messages.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS);
@@ -144,11 +133,7 @@ public final class SocketHarness implements AfterEachCallback
             return message;
         }
 
-        /**
-         * The next message the server sent, parsed as JSON.
-         *
-         * @throws AssertionError if none arrives in time
-         */
+        /** Returns the next message parsed as JSON. */
         public Map<String, Object> nextJson() throws InterruptedException
         {
             return JsonParser.parse(next());

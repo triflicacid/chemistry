@@ -40,12 +40,7 @@ export interface ReactivitySurface {
   limit: number;
 }
 
-/**
- * The density surface with the frontier orbitals' probability density at each vertex.
- *
- * @param isovalue electrons/bohr³
- * @param orbitals may be on grids other than the density's
- */
+/** The density surface (isovalue in electrons/bohr³) with frontier-orbital probability at each vertex. */
 export function reactivitySurface(density: DecodedField, isovalue: number, orbitals: readonly DrawnOrbital[]): ReactivitySurface {
   const surface = fieldSurface(density, isovalue);
   const values = probabilityAt(surface, orbitals);
@@ -77,11 +72,7 @@ export interface DualSurface {
   lumoLimit: number;
 }
 
-/**
- * The density surface with both frontier orbitals' probability densities at each vertex.
- *
- * @param isovalue electrons/bohr³
- */
+/** The density surface (isovalue in electrons/bohr³) with HOMO and LUMO probability at each vertex. */
 export function dualSurface(density: DecodedField, isovalue: number, homo: readonly DrawnOrbital[], lumo: readonly DrawnOrbital[]): DualSurface {
   const surface = fieldSurface(density, isovalue);
   const homoValues = probabilityAt(surface, homo);
@@ -89,12 +80,7 @@ export function dualSurface(density: DecodedField, isovalue: number, homo: reado
   return { surface, homo: homoValues, lumo: lumoValues, homoLimit: strongest(homoValues), lumoLimit: strongest(lumoValues) };
 }
 
-/**
- * Colours by the LUMO share minus the HOMO share, each normalised to its own limit so the more compact orbital does not dominate;
- * grey where they are equal.
- *
- * @returns RGB per vertex, 0 to 1, three numbers each
- */
+/** RGB per vertex (0 to 1) from LUMO minus HOMO share, each normalised to its own limit so the compact one does not dominate. */
 export function dualColours(made: DualSurface): Float32Array {
   const none = new Color(NEUTRAL_COLOUR);
   const homo = new Color(HOMO_REACTIVITY);

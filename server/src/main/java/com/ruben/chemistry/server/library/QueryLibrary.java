@@ -3,7 +3,7 @@ package com.ruben.chemistry.server.library;
 import java.io.UncheckedIOException;
 import java.util.List;
 
-/** The library of SMARTS patterns. */
+/** The SMARTS pattern library. */
 public final class QueryLibrary extends Library<QueryEntry>
 {
     private static final char SEPARATOR = '|';
@@ -15,8 +15,6 @@ public final class QueryLibrary extends Library<QueryEntry>
     }
 
     /**
-     * Loads a {@code name|smarts|classes|description|example} file from the classpath.
-     *
      * @throws IllegalStateException if the resource is missing
      * @throws UncheckedIOException if it cannot be read
      * @throws IllegalArgumentException if it is malformed
@@ -26,11 +24,7 @@ public final class QueryLibrary extends Library<QueryEntry>
         return new QueryLibrary(LibraryTable.load(resource, SEPARATOR, COLUMNS, QueryLibrary::entry));
     }
 
-    /**
-     * Parses the text of a {@code name|smarts|classes|description|example} file.
-     *
-     * @throws IllegalArgumentException if it is malformed
-     */
+    /** @throws IllegalArgumentException if it is malformed */
     public static QueryLibrary parse(String text)
     {
         return new QueryLibrary(LibraryTable.parse(text, SEPARATOR, COLUMNS, QueryLibrary::entry));

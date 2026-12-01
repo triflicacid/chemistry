@@ -21,22 +21,20 @@ import java.util.Optional;
 import java.util.TreeMap;
 
 /**
- * The WebSocket opening handshake (RFC 6455 section 4.2): the client's upgrade request and the {@code 101} answer.
+ * The WebSocket opening handshake (RFC 6455 section 4.2).
  *
- * @param path the path asked for, without its query string
- * @param rawQuery the still-encoded query string, empty if none
- * @param key the {@code Sec-WebSocket-Key}, base64 of 16 bytes
+ * @param path without its query string
+ * @param rawQuery still percent-encoded, empty if none
  * @param headers looked up case-insensitively
  */
 public record Handshake(String path, String rawQuery, String key, Map<String, List<String>> headers)
 {
-    /** Appended to the client's key before hashing, fixed by RFC 6455 section 1.3. */
+    /** Fixed by RFC 6455 section 1.3. */
     private static final String MAGIC = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
-    /** The largest upgrade request accepted, in bytes, bounding what an unknown peer can make us buffer. */
+    /** In bytes; bounds what an unknown peer can make us buffer. */
     private static final int MAX_REQUEST = 16 * 1024;
 
-    /** The most headers accepted on an upgrade request. */
     private static final int MAX_HEADERS = 64;
 
     public Handshake
@@ -51,7 +49,7 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
         headers = Collections.unmodifiableMap(immutableHeaders);
     }
 
-    /** Reads the client's upgrade request, throwing {@link HandshakeException} if it is not an acceptable WebSocket upgrade. */
+    /** Throws {@link HandshakeException} if the request is not an acceptable upgrade. */
     public static Handshake read(InputStream in) throws IOException
     {
         RequestReader reader = new RequestReader(in);
@@ -115,7 +113,7 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
             throw new HandshakeException(426, "This path serves WebSocket connections; the request must ask to upgrade to one");
         }
 
-        // Connection is a comma-separated list, and a browser may send "keep-alive, Upgrade"
+        // a browser may send "keep-alive, Upgrade"
         if (!hasToken(headers, "Connection", "upgrade"))
         {
             throw new HandshakeException(400, "An upgrade request needs a 'Connection: Upgrade' header");
@@ -168,7 +166,7 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
         return parts[1];
     }
 
-    /** Writes the {@code 101} response; everything written to the socket afterwards is WebSocket frames. */
+    /** Everything written to the socket afterwards is WebSocket frames. */
     public void accept(OutputStream out) throws IOException
     {
         String response = "HTTP/1.1 101 Switching Protocols\r\n"
@@ -181,7 +179,6 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
         out.flush();
     }
 
-    /** Returns the {@code Sec-WebSocket-Accept} value: base64 of the SHA-1 of the key plus the RFC magic string. */
     public String acceptKey()
     {
         try
@@ -195,13 +192,12 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
         }
     }
 
-    /** Returns the first value of a header, looked up case-insensitively. */
     public Optional<String> header(String name)
     {
         return first(headers, name);
     }
 
-    /** Returns the decoded query parameters, keeping the first value of a repeated name. */
+    /** Keeps the first value of a repeated name. */
     public Map<String, String> query()
     {
         Map<String, String> query = new LinkedHashMap<>();
@@ -249,7 +245,7 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
     {
         try
         {
-            // URLDecoder uses form encoding, where '+' means a space. Preserve literal plus signs.
+            // URLDecoder turns '+' into a space; keep literal plus signs
             return URLDecoder.decode(encoded.replace("+", "%2B"), StandardCharsets.UTF_8);
         }
         catch (IllegalArgumentException malformed)
@@ -323,7 +319,7 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
         return version.isEmpty() ? "none" : "'" + version + "'";
     }
 
-    /** Reads CRLF-terminated lines, enforcing {@link #MAX_REQUEST} across the whole request. */
+    /** Enforces {@link #MAX_REQUEST} across the whole request. */
     private static final class RequestReader
     {
         private final InputStream in;
@@ -384,11 +380,7 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
         }
     }
 
-    /**
-     * A request that is not an acceptable WebSocket upgrade.
-     * <p>
-     * Answered as ordinary HTTP with {@code status}, since the connection cannot yet carry a close frame.
-     */
+    /** Answered as plain HTTP with {@code status}, since the connection cannot yet carry a close frame. */
     public static final class HandshakeException extends RuntimeException
     {
         private final int status;

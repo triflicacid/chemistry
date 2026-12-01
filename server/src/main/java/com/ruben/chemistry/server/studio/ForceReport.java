@@ -16,13 +16,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The force the electron-density force field puts on every atom from the other molecules in a session.
- * <p>
- * A session of a single molecule has no forces. The field was fitted to the charges of each molecule on its own, so each
- * connected part is given its own charges.
+ * The force the electron-density force field puts on each atom from the other molecules in a session.
  *
- * @param type always {@code forces.result}
- * @param version the session version the forces were calculated from
  * @param status {@code complete}, {@code unavailable} if the session is one molecule, or {@code failed}
  * @param model the force field parameterisation, or {@code null} if failed or unavailable
  * @param energy total intermolecular energy in hartree, or {@code null} if there are no forces
@@ -45,27 +40,19 @@ public record ForceReport(
         long elapsedMs,
         String message)
 {
-    /** The type this message is sent as. */
     public static final String TYPE = "forces.result";
 
-    /** The parameterisation fitted to charges from the basis set the studio uses. */
+    /** Fitted to charges from the basis set the studio uses. */
     public static final ModelType MODEL = ModelType.ECP;
 
-    /** Bohr per ångström. */
     private static final double BOHR_PER_ANGSTROM = 1.0 / 0.529177210903;
 
-    /**
-     * One atom's force.
-     *
-     * @param force in hartree per bohr
-     */
+    /** @param force in hartree per bohr */
     public record AtomForce(String id, Vec3 force)
     {
     }
 
     /**
-     * One molecule's total force and torque.
-     *
      * @param centre mean position of its atoms in ångström, which the torque is about
      * @param force total force, in hartree per bohr
      * @param torque total torque about {@code centre}, in hartree
@@ -75,21 +62,18 @@ public record ForceReport(
     }
 
     /**
-     * The energy between two molecules.
-     *
      * @param first an atom of the first molecule, which names it
      * @param second an atom of the second molecule, which names it
-     * @param terms the parts of the energy, in hartree
-     * @param energy the interaction energy in hartree, the sum of the terms
+     * @param energy in hartree, the sum of the terms
      */
     public record PairEnergy(String first, String second, EnergyTerms terms, double energy)
     {
     }
 
     /**
-     * Calculates the forces, with no elapsed time yet; {@code unavailable} if the session is one molecule.
+     * Each connected part is given its own charges; {@code unavailable} if the session is one molecule.
      *
-     * @param charges assigns each molecule's charges, which must follow the convention of {@link #MODEL}
+     * @param charges must follow the convention of {@link #MODEL}
      * @throws RuntimeException if the charges cannot be assigned or the force field has no parameters for an element
      */
     public static ForceReport of(StudioSession session, StudioSession.Described described, PartialChargeModel charges)
@@ -126,7 +110,7 @@ public record ForceReport(
             {
                 centre = centre.plus(new Vec3(atom.x(), atom.y(), atom.z()));
             }
-            // the torque is worked out in bohr, where the forces are, about the mean of the atoms
+            // torque is in bohr, like the forces
             centre = centre.times(1.0 / own.size());
 
             Vec3 force = Vec3.ZERO;
@@ -159,19 +143,17 @@ public record ForceReport(
                 List.copyOf(byAtom), List.copyOf(byFragment), List.copyOf(byPair), 0, null);
     }
 
-    /** This report with the given elapsed time. */
     public ForceReport elapsed(long milliseconds)
     {
         return new ForceReport(type, sessionId, version, status, model, energy, atoms, fragments, interactions, milliseconds, message);
     }
 
-    /** A failed report carrying only the reason. */
     public static ForceReport failed(StudioSession session, long version, long elapsedMs, String message)
     {
         return new ForceReport(TYPE, session.sessionId(), version, "failed", null, null, List.of(), List.of(), List.of(), elapsedMs, message);
     }
 
-    /** The sites of each connected part, in site order, the parts ordered by their first site. */
+    /** Site indices per connected part, ordered by first site. */
     static List<List<Integer>> connectedParts(Structure3D structure)
     {
         int count = structure.sites().size();
@@ -212,10 +194,10 @@ public record ForceReport(
         return root;
     }
 
-    /** One connected part, given its sites in site order, as a structure of its own with the same site order. */
+    /** A structure of one part's sites, keeping site order. */
     static Structure3D alone(Structure3D structure, List<Integer> sites)
     {
-        // a part is found by any atom of it, and implied hydrogens belong to the atom they are on
+        // implied hydrogens belong to the atom they are on
         int atom = sites.stream().map(structure.sites()::get).filter(site -> !site.implied()).findFirst()
                 .orElseThrow(() -> new IllegalStateException("A molecule has no atoms")).atom();
         return structure.restrictedTo(Set.of(atom));

@@ -17,16 +17,11 @@ import java.util.List;
 
 /**
  * How the interaction energy of a session's molecules changes as one is drawn away from another along a hydrogen bond.
- * <p>
- * The closest {@link #MAX_BONDS} candidate N-H, O-H or F-H donors near an N, O or F of another molecule are scanned, moving
- * the acceptor's molecule rigidly along the donor's X-H bond as {@link HydrogenBondScan} does.
  *
- * @param status {@code complete}, {@code unavailable} if no pair of molecules has a hydrogen bond to scan, or {@code failed}
- * @param molecules how many separate molecules the session has
- * @param bonds the bonds scanned, hydrogen nearest its acceptor first; empty if no scan
- * @param model the force-field parameterisation, or {@code null} if no scan
+ * @param status {@code complete}, {@code unavailable} or {@code failed}
+ * @param bonds hydrogen nearest its acceptor first; empty if no scan
+ * @param model {@code null} if no scan
  * @param elapsedMs milliseconds
- * @param message why there is no scan, or {@code null}
  */
 public record ScanReport(
         String type,
@@ -42,16 +37,15 @@ public record ScanReport(
     /** The type this message is sent as. */
     public static final String TYPE = "scan.result";
 
-    /** The nearest the hydrogen is brought to the acceptor, in ångström. */
+    /** The nearest hydrogen-to-acceptor distance, in ångström. */
     public static final double FROM = 1.3;
 
-    /** The furthest the hydrogen is taken from the acceptor, in ångström. */
+    /** The furthest hydrogen-to-acceptor distance, in ångström. */
     public static final double TO = 4.5;
 
     /** How many distances are tried, a tenth of an ångström apart. */
     public static final int STEPS = 33;
 
-    /** The most bonds scanned. */
     public static final int MAX_BONDS = 8;
 
     private static final ModelType MODEL = ForceReport.MODEL;
@@ -74,8 +68,8 @@ public record ScanReport(
      * The energy at one distance.
      *
      * @param distance hydrogen to acceptor, in ångström
-     * @param energy interaction energy of the two molecules, in hartree
-     * @param energyWithOthers the moved molecule's interaction energy with all other molecules, in hartree; {@code null} if there are only two molecules
+     * @param energy in hartree
+     * @param energyWithOthers the moved molecule's energy with all other molecules, in hartree; {@code null} if there are only two molecules
      * @param atoms the moved molecule's atoms in the session's frame
      */
     public record Point(double distance, double energy, Double energyWithOthers, EnergyTerms terms, List<AtomPosition> atoms)
@@ -93,10 +87,9 @@ public record ScanReport(
     }
 
     /**
-     * Scans the closest hydrogen bonds between molecules, with no time taken yet: see {@link #elapsed}.
+     * Scans the closest hydrogen bonds between molecules.
      *
      * @param charges must follow the force field's charge convention
-     * @return {@code unavailable} if there is nothing to scan
      * @throws RuntimeException if the charges cannot be assigned or the force field has no parameters for an element
      */
     public static ScanReport of(StudioSession session, StudioSession.Described described, PartialChargeModel charges)
@@ -135,7 +128,7 @@ public record ScanReport(
         return new ScanReport(type, sessionId, version, status, molecules, bonds, model, milliseconds, message);
     }
 
-    /** A failed report carrying only the reason. */
+    /** A failed report. */
     public static ScanReport failed(StudioSession session, long version, long elapsedMs, String message)
     {
         return new ScanReport(TYPE, session.sessionId(), version, "failed", 0, List.of(), null, elapsedMs, message);
@@ -146,7 +139,6 @@ public record ScanReport(
         return new ScanReport(TYPE, session.sessionId(), version, "unavailable", molecules, List.of(), null, 0, message);
     }
 
-    /** Scans one bond, returning the energy at each distance. */
     private static BondScan scan(StudioSession.Described described, List<List<Integer>> parts, List<ForceFieldMolecule> molecules, ForceField forceField, Candidate candidate)
     {
         ForceFieldMolecule donorMolecule = molecules.get(candidate.donorMolecule());
@@ -157,7 +149,7 @@ public record ScanReport(
         HydrogenBondScan.Result scan = HydrogenBondScan.scan(donorMolecule, donor, acceptorMolecule, candidate.acceptor(), forceField,
                 FROM * BOHR_PER_ANGSTROM, TO * BOHR_PER_ANGSTROM, STEPS);
 
-        // the other molecules' energy among themselves is independent of the moved one's position
+        // the other molecules' energy among themselves does not depend on the moved one's position
         List<ForceFieldMolecule> rest = new ArrayList<>(molecules);
         rest.remove(candidate.acceptorMolecule());
         double restEnergy = rest.size() > 1 ? ElectronDensityForceField.totalEnergy(rest, forceField.xc()) : 0.0;
@@ -194,7 +186,7 @@ public record ScanReport(
                 scan.minimumDistance() / BOHR_PER_ANGSTROM, scan.minimumEnergy());
     }
 
-    /** The {@link #MAX_BONDS} donor-acceptor pairs in different molecules that lie closest, closest first. */
+    /** The closest donor-acceptor pairs in different molecules, closest first, at most {@link #MAX_BONDS}. */
     private static List<Candidate> closest(List<ForceFieldMolecule> molecules)
     {
         List<Candidate> all = new ArrayList<>();

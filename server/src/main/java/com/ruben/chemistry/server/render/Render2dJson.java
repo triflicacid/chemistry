@@ -11,14 +11,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Turns a {@link Scene} into plain values to write as JSON. */
+/** Writes a {@link Scene} as plain values for JSON. */
 public final class Render2dJson
 {
     private Render2dJson()
     {
     }
 
-    /** Returns the scene as maps and lists. */
     public static Map<String, Object> of(Scene scene)
     {
         Map<String, Object> json = new LinkedHashMap<>();

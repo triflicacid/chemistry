@@ -18,25 +18,23 @@ import java.util.function.IntFunction;
 /** The ways the studio can assign partial charges. */
 public final class ChargeModels
 {
-    /** Hartree-Fock: closed-shell if the electrons pair up, otherwise unrestricted as a doublet. */
+    /** Closed-shell if the electrons pair up, otherwise unrestricted doublet. */
     public static final String MULLIKEN = "mulliken";
 
-    /** Closed-shell restricted Hartree-Fock, which cannot be applied to a molecule with an odd number of electrons. */
+    /** Closed-shell only, so not for an odd electron count. */
     public static final String RHF = "rhf";
 
-    /** Unrestricted Hartree-Fock, as a singlet if the electrons pair up and otherwise as a doublet. */
+    /** Singlet if the electrons pair up, otherwise doublet. */
     public static final String UHF = "uhf";
 
-    /** Restricted open-shell Hartree-Fock, as a singlet if the electrons pair up and otherwise as a doublet. */
+    /** Singlet if the electrons pair up, otherwise doublet. */
     public static final String ROHF = "rohf";
 
-    /** Every site's formal charge, with no calculation. */
+    /** No calculation. */
     public static final String FORMAL = "formal";
 
-    /** The model used when a client does not choose. */
     public static final String DEFAULT = MULLIKEN;
 
-    /** Every model a client can ask for. */
     public static final List<String> IDS = List.of(MULLIKEN, RHF, UHF, ROHF, FORMAL);
 
     private ChargeModels()
@@ -48,21 +46,14 @@ public final class ChargeModels
         return IDS.contains(id);
     }
 
-    /**
-     * Creates the model at the lowest spin the electron count allows.
-     *
-     * @param id one of {@link #IDS}
-     * @throws IllegalArgumentException if there is no model of that name
-     */
+    /** @throws IllegalArgumentException if there is no model of that name */
     public static PartialChargeModel create(String id, ScfListener listener)
     {
         return create(id, null, listener);
     }
 
     /**
-     * Creates the model with the given spin.
-     *
-     * @param multiplicity spin multiplicity, or {@code null} for the lowest the electron count allows; ignored by the formal charges
+     * @param multiplicity {@code null} for the lowest the electron count allows; ignored by the formal charges
      * @throws IllegalArgumentException if there is no model of that name
      */
     public static PartialChargeModel create(String id, Integer multiplicity, ScfListener listener)
@@ -81,15 +72,13 @@ public final class ChargeModels
     }
 
     /**
-     * Returns the multiplicity to use, defaulting to the lowest the electron count allows.
-     *
-     * @param multiplicity the requested multiplicity, or {@code null}
+     * @param multiplicity {@code null} for the lowest the electron count allows
      * @throws IllegalArgumentException if the electron count cannot have the multiplicity
      */
     static int multiplicityFor(int electrons, Integer multiplicity)
     {
         int chosen = multiplicity == null ? (electrons % 2 == 0 ? 1 : 2) : multiplicity;
-        // unpaired electrons number multiplicity - 1, and the remaining electrons must pair up
+        // unpaired electrons number multiplicity - 1; the rest must pair up
         if (chosen < 1 || chosen > electrons + 1 || (chosen - 1) % 2 != electrons % 2)
         {
             throw new IllegalArgumentException("A multiplicity of " + chosen + " is not possible with " + electrons + " electrons; it must be "
@@ -103,7 +92,7 @@ public final class ChargeModels
         return new FallbackCharges(new Bare(library, model), library.symbols());
     }
 
-    /** Counts the electrons treated explicitly, after the molecule's charge and any core potentials. */
+    /** Counts electrons treated explicitly, after the molecule's charge and any core potentials. */
     static int electrons(Structure3D structure, BasisLibrary library)
     {
         int electrons = 0;
@@ -114,7 +103,7 @@ public final class ChargeModels
         return electrons;
     }
 
-    /** Gives a molecule with no explicit electrons, such as a bare sodium ion, its formal charges, since there is nothing to share out. */
+    /** Uses formal charges for a molecule with no explicit electrons, as there is nothing to share out. */
     private static final class Bare implements PartialChargeModel
     {
         private final BasisLibrary library;
@@ -147,7 +136,7 @@ public final class ChargeModels
         }
     }
 
-    /** Closed-shell restricted Hartree-Fock, which only allows a singlet. */
+    /** Closed-shell, so singlet only. */
     private static final class Closed implements PartialChargeModel
     {
         private final BasisLibrary library;
@@ -186,7 +175,6 @@ public final class ChargeModels
         }
     }
 
-    /** Gives the model the requested spin, or the lowest the electron count allows. */
     private static final class Spin implements PartialChargeModel
     {
         private final String name;
@@ -221,7 +209,7 @@ public final class ChargeModels
         }
     }
 
-    /** Restricted Hartree-Fock for a singlet, otherwise unrestricted. */
+    /** Restricted for a singlet, otherwise unrestricted. */
     private static final class Automatic implements PartialChargeModel
     {
         private final BasisLibrary library;
@@ -257,7 +245,6 @@ public final class ChargeModels
         }
     }
 
-    /** Every site's formal charge. */
     private static final class Formal implements PartialChargeModel
     {
         @Override

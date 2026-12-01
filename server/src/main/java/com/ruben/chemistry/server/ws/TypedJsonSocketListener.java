@@ -6,12 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * A WebSocket listener for JSON messages carrying a {@code type}.
- * <p>
- * Each message must be a JSON object with a non-blank {@code type}; it is dispatched to the handler registered
- * for that type, with its optional {@code sequence}, and anything else is answered with an error.
- */
+/** Dispatches JSON messages to a handler by their {@code type}, answering anything else with an error. */
 public abstract class TypedJsonSocketListener implements WebSocketListener
 {
     private final Map<String, MessageHandler> handlers;
@@ -37,7 +32,7 @@ public abstract class TypedJsonSocketListener implements WebSocketListener
     @Override
     public final void onMessage(WebSocketMessage message, WebSocketContext context) throws IOException
     {
-        // an unreadable message is answered, not fatal, so one bad message does not end the session
+        // answered, not fatal, so one bad message does not end the session
         Map<String, Object> body = message.asJson().orElse(null);
         if (body == null)
         {
@@ -75,17 +70,13 @@ public abstract class TypedJsonSocketListener implements WebSocketListener
         handler.handle(context, body, sequence);
     }
 
-    /**
-     * Decides whether a message goes on to its handler; accepts everything unless overridden.
-     *
-     * @param sequence the message's sequence number, or {@code null} if it had none
-     */
+    /** Accepts everything unless overridden; {@code sequence} may be {@code null}. */
     protected boolean accepts(WebSocketContext context, Map<String, Object> body, String type, Long sequence) throws IOException
     {
         return true;
     }
 
-    /** Builds a reply envelope; {@code sequence} is {@code null} if the message answered had none. */
+    /** The {@code sequence} may be {@code null}. */
     protected static Map<String, Object> reply(String type, Long sequence)
     {
         return sequence == null
@@ -93,7 +84,7 @@ public abstract class TypedJsonSocketListener implements WebSocketListener
                 : Map.of("type", type, "sequence", sequence);
     }
 
-    /** Returns the message's sequence number, or {@code null} if it has none that is a whole number. */
+    /** Returns {@code null} if there is no whole-number sequence. */
     private static Long sequence(Map<String, Object> body)
     {
         Object value = body.get("sequence");
@@ -113,11 +104,10 @@ public abstract class TypedJsonSocketListener implements WebSocketListener
         }
     }
 
-    /** Handles one registered message type. */
     @FunctionalInterface
     protected interface MessageHandler
     {
-        /** @param sequence the message's sequence number, or {@code null} if it had none */
+        /** The {@code sequence} may be {@code null}. */
         void handle(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException;
     }
 }

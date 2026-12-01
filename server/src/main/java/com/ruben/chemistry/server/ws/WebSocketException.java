@@ -5,7 +5,6 @@ public final class WebSocketException extends RuntimeException
 {
     private final CloseCode closeCode;
 
-    /** @param message sent to the peer as the close reason */
     public WebSocketException(CloseCode closeCode, String message)
     {
         super(message);

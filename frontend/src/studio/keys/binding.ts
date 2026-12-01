@@ -30,11 +30,7 @@ export function matches(trigger: Trigger, event: KeyboardEvent): boolean {
   );
 }
 
-/**
- * Runs every binding of a phase that a key press meets, in order.
- *
- * @param capture which phase the press is being heard in
- */
+/** Runs the bindings matching a key press in the given phase. */
 export function dispatchKey(bindings: readonly Binding[], event: KeyboardEvent, capture: boolean): void {
   for (const binding of bindings) {
     if ((binding.capture ?? false) === capture && matches(binding, event)) {

@@ -10,27 +10,18 @@ import java.util.Locale;
 /** Describes the options a client may set. */
 public final class OptionSchema
 {
-    /** One of a fixed set of values. */
     public record Choice(String value, String label)
     {
     }
 
-    /** The option is ignored while another option has a given value. */
     public record Condition(String option, String value)
     {
     }
 
     /**
-     * One option.
-     *
      * @param name the key in {@link Render2dOptions}, in snake_case
-     * @param type {@code boolean}, {@code number}, {@code text}, {@code choice}, or {@code arrangement} (a {@code choice} of
-     *     lines, optionally followed by {@code :<n>} fragments per line)
-     * @param unit {@code null} if not a number
-     * @param min {@code null} if unbounded or not a number
-     * @param max {@code null} if unbounded or not a number
-     * @param choices {@code null} unless {@code choice} or {@code arrangement}
-     * @param ignoredWhen {@code null} if the option is always used
+     * @param type {@code boolean}, {@code number}, {@code text}, {@code choice} or {@code arrangement} (lines, optionally {@code :<n>} fragments per line)
+     * @param unit {@code null} unless a number
      */
     public record Option(
             String name,
@@ -68,7 +59,6 @@ public final class OptionSchema
     {
     }
 
-    /** The 2D drawing options, in display order. */
     public static List<Option> options2d()
     {
         RenderStyle style = RenderStyle.defaults();
@@ -111,7 +101,7 @@ public final class OptionSchema
     public static final int DEFAULT_MAX_MATCHES = 10;
     public static final int MAX_MATCHES = 100;
 
-    /** The SMARTS match display options, in display order; {@code match_colour} is a hex colour, or blank for a colour per match. */
+    /** {@code match_colour} is a hex colour, or blank for a colour per match. */
     public static List<Option> optionsMatch()
     {
         return List.of(
@@ -147,7 +137,7 @@ public final class OptionSchema
     static final double MAX_CONFORMERS = 20;
     static final double MAX_DEBUG_THRESHOLD = 10;
 
-    /** The 3D view options, in display order; only {@code conformers} changes what the server sends. */
+    /** Only {@code conformers} changes what the server sends. */
     public static List<Option> options3d()
     {
         return List.of(

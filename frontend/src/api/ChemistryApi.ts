@@ -59,17 +59,17 @@ export class ChemistryApi {
     return body.options;
   }
 
-  /** Generates a fresh 3D structure for a stored molecule; the server keeps it as the molecule's latest. */
+  /** Generates a 3D structure, which the server keeps as the molecule's latest. */
   structure3d(id: MoleculeId, conformers: number): Promise<Structure3D> {
     return this.http.json<Structure3D>("POST", `/api/molecules/${encodeURIComponent(id)}/structure/3d?conformers=${conformers}`);
   }
 
-  /** The latest 3D structure the server generated for a stored molecule; fails with `NOT_GENERATED` if there is none. */
+  /** The latest 3D structure; fails with `NOT_GENERATED` if there is none. */
   cachedStructure3d(id: MoleculeId): Promise<Structure3D> {
     return this.http.json<Structure3D>("GET", `/api/molecules/${encodeURIComponent(id)}/structure/3d`);
   }
 
-  /** Searches the molecule library: names containing `name`, in every one of `categories`. Sorted by name. */
+  /** Searches the molecule library by name and categories (all must match), sorted by name. */
   searchMolecules(name: string, categories: string[]): Promise<LibraryEntry[]> {
     return this.http.json<LibraryEntry[]>("GET", `/api/library/molecule/search?${ChemistryApi.filters(name, categories)}`);
   }
@@ -79,7 +79,7 @@ export class ChemistryApi {
     return this.http.json<string[]>("GET", "/api/library/molecule/categories");
   }
 
-  /** Searches the SMARTS library: names containing `name`, in every one of `categories`. Sorted by name. */
+  /** Searches the SMARTS library by name and categories (all must match), sorted by name. */
   searchQueries(name: string, categories: string[]): Promise<QueryEntry[]> {
     return this.http.json<QueryEntry[]>("GET", `/api/library/query/search?${ChemistryApi.filters(name, categories)}`);
   }
@@ -114,7 +114,7 @@ export class ChemistryApi {
     return this.http.json<MoleculeMetadata>("GET", `/api/molecules/${encodeURIComponent(id)}/metadata`);
   }
 
-  /** Checks a stored molecule, placing what was found in the SMILES it came from. */
+  /** Checks a stored molecule, locating findings in its SMILES. */
   validate(id: MoleculeId): Promise<ValidationReport> {
     return this.http.json<ValidationReport>("GET", `/api/molecules/${encodeURIComponent(id)}/validate`);
   }
@@ -134,12 +134,12 @@ export class ChemistryApi {
     return this.scene("POST", `/api/molecules/${encodeURIComponent(id)}/structure/2d`, { json: { options } });
   }
 
-  /** The latest scene the server drew for a stored molecule; fails with `NOT_RENDERED` if there is none. */
+  /** The latest scene; fails with `NOT_RENDERED` if there is none. */
   cachedStructure2d(id: MoleculeId): Promise<SceneResponse> {
     return this.scene("GET", `/api/molecules/${encodeURIComponent(id)}/structure/2d`);
   }
 
-  /** Draws the stored molecule's latest 3D structure flat; the server keeps the drawing as the molecule's latest 2D one. */
+  /** Draws the latest 3D structure flat, kept as the latest 2D drawing. */
   project2d(id: MoleculeId, request: ProjectionRequest): Promise<SceneResponse> {
     return this.scene("POST", `/api/molecules/${encodeURIComponent(id)}/projection/2d`, { json: request });
   }

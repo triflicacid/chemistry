@@ -1,8 +1,8 @@
 /**
- * Finds where one molecule's text begins in the whole's text, where molecules are separated by dots.
+ * Finds where one molecule's text begins in the whole's dot-separated text.
  *
  * @param earlier the text of each preceding molecule, which says how many identical pieces to skip
- * @returns the start offset, or null if the whole does not hold it or `own` is null
+ * @returns the start offset, or null if `own` is null or the whole does not hold it
  */
 export function startOf(whole: string, own: string | null, earlier: readonly (string | null)[]): number | null {
   if (own === null) {

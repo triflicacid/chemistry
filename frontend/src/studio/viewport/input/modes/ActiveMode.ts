@@ -12,7 +12,7 @@ export class ActiveMode implements InteractionHandler {
     return this.current;
   }
 
-  /** Puts the mode in use down and takes up `next`; does nothing if it is already in use. */
+  /** Puts the mode in use down and takes up `next`. */
   switchTo(next: ToolMode): void {
     if (next !== this.current) {
       this.current.exit();

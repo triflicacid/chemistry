@@ -15,19 +15,16 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Relaxes a session's geometry in the background, one optimisation per session, dropping it if the session moves on or it is stopped. */
+/** Relaxes a session's geometry in the background, one optimisation per session. */
 public final class OptimisationRunner implements AutoCloseable
 {
     /** Status: atoms moved and the change was applied as one edit. */
     public static final String COMPLETE = "complete";
 
-    /** Status: nothing worth moving. */
     public static final String UNCHANGED = "unchanged";
 
-    /** Status: no relaxed structure was reached; nothing changed. */
     public static final String FAILED = "failed";
 
-    /** Status: stopped or overtaken by an edit; nothing changed. */
     public static final String CANCELLED = "cancelled";
 
     /** The least time between progress reports. */
@@ -70,7 +67,7 @@ public final class OptimisationRunner implements AutoCloseable
             return version;
         }
 
-        /** Asks it to stop at its next step; only the first reason is kept. */
+        /** Asks it to stop; only the first reason is kept. */
         public synchronized void cancel(String reason)
         {
             if (cancelledBecause == null)
@@ -88,12 +85,10 @@ public final class OptimisationRunner implements AutoCloseable
     /**
      * How an optimisation ended.
      *
-     * @param status {@link #COMPLETE}, {@link #UNCHANGED}, {@link #FAILED} or {@link #CANCELLED}
-     * @param moved new position of each atom that moved; empty unless {@link #COMPLETE}
-     * @param strainBefore {@link GeometryReport} strain before; {@code null} if not reached or not examinable
-     * @param strainAfter strain after; {@code null} under the same conditions
-     * @param message why it failed or was cancelled, otherwise {@code null}
-     * @param history the minimised value at each step from the start; empty if it never began
+     * @param moved empty unless {@link #COMPLETE}
+     * @param strainBefore {@code null} if not reached or not examinable
+     * @param message {@code null} unless it failed or was cancelled
+     * @param history the minimised value at each step; empty if it never began
      */
     public record Result(
             String status,
@@ -112,12 +107,7 @@ public final class OptimisationRunner implements AutoCloseable
         }
     }
 
-    /**
-     * One step of an optimisation.
-     *
-     * @param iteration steps taken; zero for the starting geometry
-     * @param energy the minimised value, unitless
-     */
+    /** One step of an optimisation; {@code energy} is the minimised value, unitless. */
     public record Step(int iteration, double energy)
     {
     }
@@ -125,10 +115,10 @@ public final class OptimisationRunner implements AutoCloseable
     /** Told what becomes of an optimisation, from the thread running it. */
     public interface Listener
     {
-        /** {@code energy} is the minimised value, unitless. */
+        /** {@code energy} is unitless. */
         void progress(Operation operation, int iteration, double energy);
 
-        /** Told once, last, after the optimisation is no longer running and any change has been applied. */
+        /** Called once, last. */
         void finished(Operation operation, Result result);
     }
 
@@ -154,11 +144,7 @@ public final class OptimisationRunner implements AutoCloseable
         });
     }
 
-    /**
-     * Starts optimising a session's geometry as it is now.
-     *
-     * @throws StudioEditException with {@code BUSY} if the session is already being optimised or has an edit in progress
-     */
+    /** @throws StudioEditException with {@code BUSY} if the session is already being optimised or has an edit in progress */
     public Operation start(StudioSession session, Listener listener)
     {
         if (running.containsKey(session.sessionId()))
@@ -205,7 +191,6 @@ public final class OptimisationRunner implements AutoCloseable
         return Optional.ofNullable(running.get(sessionId));
     }
 
-    /** Stops every optimisation. */
     @Override
     public void close()
     {
@@ -226,7 +211,6 @@ public final class OptimisationRunner implements AutoCloseable
                 return false;
             }
 
-            // every step is kept; the listener hears only as many as can be read
             history.add(new Step(iteration, energy));
 
             long now = System.nanoTime();
@@ -326,10 +310,7 @@ public final class OptimisationRunner implements AutoCloseable
         return positions;
     }
 
-    /**
-     * Measures strain as the client's figure does; returns {@code null} if the geometry cannot be examined, since that
-     * must not undo an optimisation already applied.
-     */
+    /** Measures strain as the client's figure does; {@code null} if the geometry cannot be examined, which must not undo an applied optimisation. */
     private static Double strain(StudioSession session, Map<String, Vec3> positions)
     {
         try

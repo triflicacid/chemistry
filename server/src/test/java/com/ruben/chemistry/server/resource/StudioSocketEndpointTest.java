@@ -32,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class StudioSocketEndpointTest
 {
-    /** The start of every message, naming the protocol the client is written for. */
+    /** The protocol prefix of every message. */
     private static final String PROTOCOL = "\"protocol_version\": 35, ";
 
     @RegisterExtension
@@ -41,7 +41,7 @@ class StudioSocketEndpointTest
     private final MoleculeStore molecules = new MoleculeStore();
     private final MoleculeParser parser = new MoleculeParser();
 
-    // results of examining the geometry arrive on their own, so the tests that did not ask for them are not sent any
+    // Geometry reports arrive unprompted, so tests that don't ask for them get none.
     private StudioSocketEndpoint endpoint = new StudioSocketEndpoint(molecules, new StudioSessionStore(), GeometryScheduler.disabled());
     private WebSocketServer server;
 
@@ -84,7 +84,6 @@ class StudioSocketEndpointTest
         assertThat(error(missing)).containsEntry("code", "MISSING_TYPE");
         assertThat(missing).containsEntry("sequence", 9L);
 
-        // the session survived all three
         socket.sendText("{\"type\": \"ping\"}", true).join();
         assertThat(collector.nextJson()).containsEntry("type", "pong");
     }
@@ -97,7 +96,6 @@ class StudioSocketEndpointTest
         WebSocket socket = studio(collector);
         collector.next();
 
-        // a stale client, a client from the future, and one that never said, each refused for its own reason
         socket.sendText("{\"protocol_version\": 10, \"type\": \"session.open\", \"sequence\": 1, \"molecule_id\": \"" + stored.id() + "\"}", true).join();
         Map<String, Object> stale = collector.nextJson();
         assertThat(error(stale)).containsEntry("code", "PROTOCOL_MISMATCH");
@@ -107,13 +105,12 @@ class StudioSocketEndpointTest
         socket.sendText("{\"protocol_version\": 36, \"type\": \"session.open\", \"sequence\": 2}", true).join();
         assertThat((String) error(collector.nextJson()).get("message")).contains("restart the server");
 
-        // the version is checked ahead of the type, so a message this server has never heard of is still a mismatch
+        // the version is checked before the type
         socket.sendText("{\"type\": \"bond.patch\", \"sequence\": 3}", true).join();
         Map<String, Object> unnamed = collector.nextJson();
         assertThat(error(unnamed)).containsEntry("code", "PROTOCOL_MISMATCH");
         assertThat((String) error(unnamed).get("message")).contains("did not name");
 
-        // nothing was opened, and a ping needs no version
         socket.sendText("{\"type\": \"ping\", \"sequence\": 4}", true).join();
         assertThat(collector.nextJson()).containsEntry("type", "pong");
         socket.sendText(open(stored.id(), 5), true).join();
@@ -141,7 +138,6 @@ class StudioSocketEndpointTest
         assertThat(state).doesNotContainKey("strain");
         assertThat(state.get("locked")).isEqualTo(List.of());
 
-        // ethanol's three written atoms and the six hydrogens it counted
         List<Map<String, Object>> atoms = list(state, "atoms");
         assertThat(atoms).hasSize(9);
         assertThat(list(state, "bonds")).hasSize(8);
@@ -333,8 +329,7 @@ class StudioSocketEndpointTest
     @Test
     void should_keep_a_session_its_connection_is_still_holding() throws Exception
     {
-        // the window is closed the moment a session is let go of, so finding it again proves
-        // that holding a session keeps it however long the connection is quiet
+        // holding a session keeps it past the grace window
         expiringAtOnce();
         StoredMolecule stored = store("CCO");
         Collector collector = new Collector();
@@ -366,8 +361,7 @@ class StudioSocketEndpointTest
         second.sendText(resync(sessionId, 2), true).join();
         assertThat(reconnected.nextJson()).containsEntry("session_id", sessionId);
 
-        // the dropped connection closes only now, after the new one has taken the session over;
-        // the server drops a connection from its own list once its listener has been told
+        // the server drops a connection from its list only after its listener is told
         first.sendClose(WebSocket.NORMAL_CLOSURE, "dropped").join();
         await(() -> server.sessions().size() == 1);
 
@@ -413,7 +407,6 @@ class StudioSocketEndpointTest
         assertThat(rebuilt).containsEntry("smiles", "CCN");
         assertThat(list(rebuilt, "atoms")).hasSize(10);
 
-        // the server now holds the rebuilt session, not the one it opened
         socket.sendText(resync(sessionId, 3), true).join();
         assertThat(collector.nextJson()).containsEntry("version", 2L).containsEntry("smiles", "CCN");
     }
@@ -598,7 +591,6 @@ class StudioSocketEndpointTest
 
         socket.sendText(bondEdit("bond.length", sessionId, 1, 2, target + ", \"length\": 1.8, \"commit\": false"), true).join();
         Map<String, Object> dragged = collector.nextJson();
-        // an edit in progress can be cancelled, but is not yet worth saving
         assertThat(dragged).containsEntry("version", 2L).containsEntry("saved_molecule_id", null);
         assertThat(list(dragged, "atoms")).isNotEmpty();
 
@@ -625,7 +617,6 @@ class StudioSocketEndpointTest
         String hydrogen = (String) atoms.stream().filter(atom -> atom.get("element").equals("H")).findFirst().orElseThrow().get("id");
         String oxygen = (String) atoms.get(2).get("id");
 
-        // the first hydrogen is on the first carbon, and the oxygen is on the second
         socket.sendText(bondEdit("bond.torsion", sessionId, 1, 2,
                 "\"bond\": \"" + bond.get("id") + "\", \"from\": \"" + hydrogen + "\", \"to\": \"" + oxygen + "\", \"angle\": 60, \"hold\": \"" + bond.get("first") + "\""), true).join();
         Map<String, Object> ack = collector.nextJson();
@@ -784,7 +775,6 @@ class StudioSocketEndpointTest
         assertThat(savedId).isNotNull();
         assertThat(molecules.find(savedId).orElseThrow().molecule().atoms().stream().map(Atom::element)).contains("O");
 
-        // a second edit keeps the one stored id and stores the new graph under it
         socket.sendText("{" + PROTOCOL + "\"type\": \"atom.delete\", \"sequence\": 3, \"session_id\": \"" + sessionId
                 + "\", \"base_version\": 2, \"atoms\": [\"" + ((List<?>) added.get("added_atoms")).getFirst() + "\"], \"hydrogens\": false}", true).join();
         Map<String, Object> deleted = collector.nextJson();
@@ -893,7 +883,7 @@ class StudioSocketEndpointTest
         Map<String, Object> opened = collector.nextJson();
         String sessionId = (String) opened.get("session_id");
 
-        // a drag is several patches and then one that commits, which is one step to undo
+        // a drag is several patches and one commit, so one undo step
         socket.sendText(transform(sessionId, 1, false, 1, 0, 0, 2), true).join();
         collector.next();
         socket.sendText(transform(sessionId, 2, true, 2, 0, 0, 3), true).join();
@@ -983,7 +973,6 @@ class StudioSocketEndpointTest
         String saved = (String) ack.get("saved_molecule_id");
         assertThat(saved).isNotNull().isNotEqualTo(stored.id());
 
-        // looking around is not an edit, so the session is still at its first version with nothing to undo
         socket.sendText(resync(sessionId, 3), true).join();
         Map<String, Object> same = collector.nextJson();
         assertThat(same).containsEntry("version", 1L).containsEntry("can_undo", false);
@@ -1013,7 +1002,7 @@ class StudioSocketEndpointTest
         assertThat((Double) first.get("strain")).isZero();
         assertThat(list(first, "clashes")).isEmpty();
 
-        // two atoms put on top of each other, which is as strained as a geometry gets
+        // overlapping atoms are maximally strained
         String atom = (String) list(opened, "atoms").getFirst().get("id");
         Map<String, Object> other = list(opened, "atoms").get(2);
         Map<String, Object> there = position(other);
@@ -1045,7 +1034,7 @@ class StudioSocketEndpointTest
         socket.sendText(patch(sessionId, 2, false, atom, 5, 5, 5, 3), true).join();
         socket.sendText(patch(sessionId, 3, true, atom, 6, 6, 6, 4), true).join();
 
-        // the acknowledgements come first, and then the one result, for the version the drag ended at
+        // acknowledgements first, then the one result
         for (int ack = 0; ack < 3; ack++)
         {
             assertThat(collector.nextJson()).containsEntry("type", "atom.patch.ack");
@@ -1087,7 +1076,7 @@ class StudioSocketEndpointTest
         assertThat(list(result, "atoms")).isNotEmpty();
         assertThat(result.get("saved_molecule_id")).isNotNull();
 
-        // the optimisation is one edit, so one undo takes every atom back to where the patch left it
+        // an optimisation is one edit, so one undo reverts it
         socket.sendText(history("edit.undo", sessionId, 3, 4), true).join();
         Map<String, Object> undone = collector.nextJson();
         assertThat(undone).containsEntry("type", "edit.applied").containsEntry("version", 4L);
@@ -1124,7 +1113,6 @@ class StudioSocketEndpointTest
         }
         while (!message.get("type").equals("optimise.result"));
 
-        // the first report is sent at once, whatever the interval
         assertThat(reports).isNotEmpty();
         assertThat(reports.getFirst()).containsEntry("session_id", sessionId).containsEntry("iteration", 0L);
         assertThat(reports.getFirst().get("energy")).isInstanceOf(Double.class);
@@ -1268,7 +1256,6 @@ class StudioSocketEndpointTest
         assertThat(stored.studio().structure().conformers().getFirst().positions().getFirst())
                 .isNotEqualTo(new com.ruben.chemistry.space.Vec3(4, 5, 6));
 
-        // a second edit, and an undo, go to the same molecule
         socket.sendText(patch(sessionId, 2, true, atom, 7, 8, 9, 3), true).join();
         assertThat(collector.nextJson()).containsEntry("saved_molecule_id", saved);
         socket.sendText(history("edit.undo", sessionId, 3, 4), true).join();
@@ -1276,7 +1263,6 @@ class StudioSocketEndpointTest
         assertThat(molecules.find(saved).orElseThrow().studio().structure().conformers().getFirst().positions().getFirst())
                 .isEqualTo(new com.ruben.chemistry.space.Vec3(4, 5, 6));
 
-        // opening what was saved gives the edited structure back
         socket.sendText(open(saved, 5), true).join();
         Map<String, Object> reopened = collector.nextJson();
         assertThat(list(reopened, "atoms").getFirst().get("position")).isEqualTo(Map.of("x", 4.0, "y", 5.0, "z", 6.0));
@@ -1304,7 +1290,7 @@ class StudioSocketEndpointTest
         assertThat(collector.nextJson().get("saved_molecule_id")).isNotNull();
     }
 
-    /** Gives every site no charge, so that a test of the connection need not wait for a quantum calculation. */
+    /** Avoids waiting on a quantum calculation. */
     private static final class NoCharge implements PartialChargeModel
     {
         @Override
@@ -1326,7 +1312,7 @@ class StudioSocketEndpointTest
         }
     }
 
-    /** Serves this test's connections from a store that gives sessions no grace window. */
+    /** Uses a store with no session grace window. */
     private StudioSessionStore expiringAtOnce()
     {
         StudioSessionStore expiring = new StudioSessionStore(Duration.ZERO, Clock.systemUTC());
@@ -1334,7 +1320,6 @@ class StudioSocketEndpointTest
         return expiring;
     }
 
-    /** Waits for the server to catch up with something a client has already been told of. */
     private static void await(BooleanSupplier settled) throws InterruptedException
     {
         for (int attempt = 0; attempt < 500 && !settled.getAsBoolean(); attempt++)
@@ -1355,33 +1340,28 @@ class StudioSocketEndpointTest
         return connect(server, "/ws/studio", collector);
     }
 
-    /** Stores a molecule where a session can open it. */
     private StoredMolecule store(String smiles)
     {
         return molecules.add(parser.parse(smiles));
     }
 
-    /** A {@code session.open} message. */
     private static String open(String moleculeId, int sequence)
     {
         return "{" + PROTOCOL + "\"type\": \"session.open\", \"sequence\": " + sequence + ", \"molecule_id\": \"" + moleculeId + "\"}";
     }
 
-    /** A {@code session.resync} message. */
     private static String resync(String sessionId, int sequence)
     {
         return "{" + PROTOCOL + "\"type\": \"session.resync\", \"sequence\": " + sequence
                 + ", \"session_id\": \"" + sessionId + "\", \"since_version\": 1}";
     }
 
-    /** A {@code smiles.submit} message. */
     private static String submit(String sessionId, long baseVersion, String smiles, int sequence)
     {
         return "{" + PROTOCOL + "\"type\": \"smiles.submit\", \"sequence\": " + sequence + ", \"session_id\": \"" + sessionId
                 + "\", \"base_version\": " + baseVersion + ", \"smiles\": \"" + smiles + "\"}";
     }
 
-    /** An {@code atom.patch} message. */
     private static String patch(String sessionId, long baseVersion, boolean commit, String atom, double x, double y, double z, int sequence)
     {
         return "{" + PROTOCOL + "\"type\": \"atom.patch\", \"sequence\": " + sequence + ", \"session_id\": \"" + sessionId
@@ -1389,14 +1369,13 @@ class StudioSocketEndpointTest
                 + "\", \"position\": {\"x\": " + x + ", \"y\": " + y + ", \"z\": " + z + "}}]}";
     }
 
-    /** An {@code atom.lock} message. */
     private static String lock(String sessionId, long baseVersion, String atom, boolean locked, int sequence)
     {
         return "{" + PROTOCOL + "\"type\": \"atom.lock\", \"sequence\": " + sequence + ", \"session_id\": \"" + sessionId
                 + "\", \"base_version\": " + baseVersion + ", \"atoms\": [\"" + atom + "\"], \"locked\": " + locked + "}";
     }
 
-    /** A {@code molecule.transform} message that moves the molecule's origin without turning it. */
+    /** A {@code molecule.transform} message that translates without rotating. */
     private static String transform(String sessionId, long baseVersion, boolean commit, double x, double y, double z, int sequence)
     {
         return "{" + PROTOCOL + "\"type\": \"molecule.transform\", \"sequence\": " + sequence + ", \"session_id\": \"" + sessionId
@@ -1404,11 +1383,7 @@ class StudioSocketEndpointTest
                 + ", \"z\": " + z + "}, \"rotation\": {\"x\": 0, \"y\": 0, \"z\": 0, \"w\": 1}}";
     }
 
-    /**
-     * A {@code camera.set} message for {@link #cameraState(double)}.
-     *
-     * @param fov field of view in degrees
-     */
+    /** A {@code camera.set} message; {@code fov} is in degrees. */
     private static String camera(String sessionId, int sequence, double fov)
     {
         return "{" + PROTOCOL + "\"type\": \"camera.set\", \"sequence\": " + sequence + ", \"session_id\": \"" + sessionId
@@ -1416,11 +1391,7 @@ class StudioSocketEndpointTest
                 + ", \"roll\": 15}";
     }
 
-    /**
-     * The camera a state carries after {@link #camera(String, int, double)} sent it.
-     *
-     * @param fov field of view in degrees
-     */
+    /** The camera state expected after {@link #camera(String, int, double)}; {@code fov} is in degrees. */
     private static Map<String, Object> cameraState(double fov)
     {
         return Map.of(
@@ -1430,33 +1401,26 @@ class StudioSocketEndpointTest
                 "roll", 15.0);
     }
 
-    /**
-     * A bond edit message.
-     *
-     * @param type {@code bond.length} or {@code bond.torsion}
-     * @param fields the rest of the message's fields, written as JSON members
-     */
+    /** A {@code bond.length} or {@code bond.torsion} message; {@code fields} are raw JSON members. */
     private static String bondEdit(String type, String sessionId, long baseVersion, int sequence, String fields)
     {
         return "{" + PROTOCOL + "\"type\": \"" + type + "\", \"sequence\": " + sequence + ", \"session_id\": \"" + sessionId
                 + "\", \"base_version\": " + baseVersion + ", " + fields + "}";
     }
 
-    /** An {@code edit.undo} or {@code edit.redo} message. */
     private static String history(String type, String sessionId, long baseVersion, int sequence)
     {
         return "{" + PROTOCOL + "\"type\": \"" + type + "\", \"sequence\": " + sequence + ", \"session_id\": \"" + sessionId
                 + "\", \"base_version\": " + baseVersion + "}";
     }
 
-    /** An {@code optimise.start} message. */
     private static String optimise(String sessionId, long baseVersion, int sequence)
     {
         return "{" + PROTOCOL + "\"type\": \"optimise.start\", \"sequence\": " + sequence + ", \"session_id\": \"" + sessionId
                 + "\", \"base_version\": " + baseVersion + "}";
     }
 
-    /** The next {@code optimise.result}, skipping the progress that comes before it. */
+    /** Skips progress messages and returns the next {@code optimise.result}. */
     private static Map<String, Object> untilResult(Collector collector) throws InterruptedException
     {
         Map<String, Object> message = collector.nextJson();

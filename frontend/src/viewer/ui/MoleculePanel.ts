@@ -238,10 +238,7 @@ export class MoleculePanel {
     }
   }
 
-  /**
-   * Shows the molecule a panel was left holding, from the server's own copy where it is still there and otherwise made
-   * again from its SMILES. A failure is shown in the panel rather than thrown.
-   */
+  /** Restores the molecule a panel was left holding, remaking it from its SMILES if the server lost it. */
   async restore(state: PanelState): Promise<void> {
     this.results.showMessage(`Rendering ${state.smiles}...`);
 
@@ -265,11 +262,7 @@ export class MoleculePanel {
     this.showTools(true);
   }
 
-  /**
-   * Replaces the molecule shown with one made from this SMILES, leaving the panel as it was if that fails.
-   *
-   * @returns why the SMILES was refused, or null if it is now shown
-   */
+  /** Replaces the molecule with one from this SMILES; returns why it was refused, or null if shown. */
   async open(smiles: string): Promise<string | null> {
     let created;
     try {
@@ -427,10 +420,7 @@ export class MoleculePanel {
     void this.updateMatches();
   }
 
-  /**
-   * Shows where the SMARTS pattern matches: in 2D, a drawing per match or one with every match; in 3D, the matches
-   * highlighted in the view, one at a time or all together.
-   */
+  /** Shows where the SMARTS pattern matches, in 2D or 3D. */
   async updateMatches(): Promise<void> {
     const request = ++this.matchRequest;
     this.host.matchFailed(this, null);
@@ -498,10 +488,7 @@ export class MoleculePanel {
     }
   }
 
-  /**
-   * Highlights the matches in a 3D view. Unless merged, a button per match picks the one highlighted, and pressing the
-   * highlighted one clears the highlights.
-   */
+  /** Highlights the matches in a 3D view. */
   private showMatches3d(view: ThreeView, data: MatchData): void {
     const smiles = document.createElement("div");
     const show = (chosen: number | null) => {

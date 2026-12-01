@@ -26,7 +26,7 @@ export interface EnergyPlotsProps {
   models: Models;
 }
 
-/** The energies the server works out as series: how a quantum calculation converges, how an optimisation goes, and how two molecules attract. */
+/** Energy series: SCF convergence, optimisation, and hydrogen-bond scans. */
 export function EnergyPlots({ state, models }: EnergyPlotsProps) {
   const [plot, setPlot] = useState<Plot>("scf");
   const debug = useObservable(models.debug);
@@ -48,7 +48,7 @@ interface PlotProps {
   debug: boolean;
 }
 
-/** The total energy of the Hartree-Fock calculation after each Fock build, and with debugging how far it was from converged. */
+/** The total Hartree-Fock energy after each Fock build. */
 function ScfPlot({ state, models, debug }: PlotProps) {
   const { charges, calculatingCharges, chargesProgress, requestCharges } = useSessionContext();
   const { chargeModel } = useObservable(models.properties);
@@ -95,7 +95,7 @@ function ScfPlot({ state, models, debug }: PlotProps) {
   );
 }
 
-/** How far each Fock build was from self-consistent, which is what says whether the energy has settled, and every number. */
+/** The distance of each Fock build from self-consistency. */
 function ScfDebug({ steps }: { steps: ScfStep[] }) {
   return (
     <>
@@ -133,7 +133,7 @@ function ScfDebug({ steps }: { steps: ScfStep[] }) {
   );
 }
 
-/** The value the optimiser minimises after each step, filling in as it runs. */
+/** The optimiser's objective after each step. */
 function OptimiserPlot({ debug }: { debug: boolean }) {
   const { optimising, outcome } = useSessionContext();
   const history: EnergyStep[] = optimising ? optimising.history : (outcome?.history ?? []);
@@ -191,7 +191,7 @@ function OptimiserPlot({ debug }: { debug: boolean }) {
   );
 }
 
-/** The interaction energy of two molecules as the acceptor's is drawn along a hydrogen bond, with a marker that moves it in the scene. */
+/** The interaction energy of two molecules along a hydrogen bond, with a marker that moves the acceptor. */
 function ScanPlot({ state, models, debug }: PlotProps) {
   const { scan, scanningSince, requestScan, dragAtoms, dropAtoms } = useSessionContext();
   const [selected, setSelected] = useState(0);
@@ -200,7 +200,7 @@ function ScanPlot({ state, models, debug }: PlotProps) {
   const [marker, setMarker] = useState<number | null>(null);
   const label = (id: string | null) => (id === null ? "?" : (models.index?.label(id) ?? id));
 
-  // where the atoms were when the scan arrived is what tells later which of its bonds still describe the session
+  // the atoms' positions at arrival say which bonds still describe the session
   const before = useMemo(() => (scan && state && scan.status === "complete" ? positionsOf(state) : null), [scan]); // eslint-disable-line react-hooks/exhaustive-deps
   const describes = (bond: ScanBond) => state !== null && before !== null && bondDescribes(bond, state, before);
 
@@ -212,12 +212,12 @@ function ScanPlot({ state, models, debug }: PlotProps) {
   useEffect(() => setSelected(0), [scan]);
 
   useEffect(() => {
-    // the marker starts at the point nearest to where the molecules are now
+    // start at the point nearest the current distance
     const distances = bond?.points.map((point) => point.distance) ?? [];
     setMarker(!bond || distances.length === 0 ? null : distances.reduce((best, each) => (Math.abs(each - bond.current) < Math.abs(best - bond.current) ? each : best)));
   }, [bond]);
 
-  // while a scan is being looked at, debug mode draws its bond in the scene with the energy at the marker
+  // debug mode draws the bond in the scene
   const shown = bond?.points.find((point) => point.distance === marker);
   const { hydrogenBond } = models;
   useEffect(() => {
@@ -233,7 +233,7 @@ function ScanPlot({ state, models, debug }: PlotProps) {
   const asked = scanningSince !== null;
   const name = (each: ScanBond) => `${label(each.donor)}–${label(each.hydrogen)}···${label(each.acceptor)}`;
 
-  // the selected bond is first, so that the marker follows it, and keeps its own colour wherever it is in the list
+  // the selected bond goes first so the marker follows it, keeping its own colour
   const series: ChartSeries[] = bond
     ? [bond, ...(overlay ? bonds.filter((each) => each !== bond) : [])].map((each) => ({
         name: name(each),
@@ -305,7 +305,7 @@ function ScanPlot({ state, models, debug }: PlotProps) {
   );
 }
 
-/** Summarises a scanned bond: its lowest energy and the energy at the marker. */
+/** Summarises a scanned bond. */
 function describeScan(bond: ScanBond, shown: ScanPoint | undefined, counted: boolean, current: boolean, label: (id: string | null) => string): string {
   const parts = [`${label(bond.donor)}–${label(bond.hydrogen)}···${label(bond.acceptor)}`];
   if (!counted) {
@@ -326,7 +326,7 @@ interface ScanDebugProps {
   name: (bond: ScanBond) => string;
 }
 
-/** Every bond that was scanned, and what the chosen bond's energy is made of at every distance. */
+/** Every scanned bond, and the chosen bond's energy terms at each distance. */
 function ScanDebug({ scan, bond, label, name }: ScanDebugProps) {
   const terms: ChartSeries[] = [
     { name: "Nuclear–nuclear", slot: 1, points: bond.points.map((point) => ({ x: point.distance, y: toKcal(point.terms.nuclear_nuclear) })) },
@@ -400,18 +400,18 @@ function ScanDebug({ scan, bond, label, name }: ScanDebugProps) {
   );
 }
 
-/** What the energy between each pair of molecules is made of: the repulsions, the attractions and the exchange-correlation, stacked. */
+/** The stacked energy terms between each pair of molecules. */
 function BreakdownPlot({ state, models, debug }: PlotProps) {
   const { forces, calculatingForcesSince, requestForces } = useSessionContext();
   const asked = calculatingForcesSince !== null;
   const stale = forces !== null && state !== null && forces.version !== state.version;
-  // molecules are numbered in the order the Outliner lists them
+  // numbered in the Outliner's order
   const molecule = (id: string) => {
     const at = state?.fragments.findIndex((fragment) => fragment.atoms.includes(id)) ?? -1;
     return at < 0 ? (models.index?.label(id) ?? id) : `${at + 1} ${state?.fragments[at]?.name ?? ""}`.trim();
   };
 
-  // with debugging on, the numbers are written in the scene so that the bars can be matched to the molecules
+  // debug mode labels the molecules in the scene
   const { numbers } = models;
   useEffect(() => {
     numbers.to(debug && state ? state.fragments.map((fragment, i) => ({ atoms: fragment.atoms, text: String(i + 1) })) : []);

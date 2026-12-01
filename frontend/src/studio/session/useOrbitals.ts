@@ -8,7 +8,7 @@ import {useWarner} from "./warnings";
 const KEPT = 160;
 
 export interface Orbitals {
-  /** The orbital energy levels as the server last said, or null if it has not. They describe the version in `version`. */
+  /** The orbital energy levels as last reported, or null; they describe `version`. */
   orbitals: OrbitalsResult | null;
   /** When the calculation of the levels under way was asked for, as {@link Date.now} says, or null if there is none. */
   orbitalsSince: number | null;

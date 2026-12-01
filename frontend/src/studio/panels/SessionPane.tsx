@@ -4,7 +4,7 @@ import {describeStrain} from "../layout/findings";
 import {MoleculeDetails} from "./MoleculeDetails";
 import {Property} from "./paneParts";
 
-/** Overview of the session, in the Inspect pane when nothing is selected. */
+/** Overview of the session. */
 export function SessionPane({ state, geometry, models }: { state: SessionState; geometry: GeometryResult | null; models: Models }) {
   return (
     <>

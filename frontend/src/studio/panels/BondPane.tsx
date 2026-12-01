@@ -12,7 +12,7 @@ import {Links, Property} from "./paneParts";
 import {RingMemberships} from "./RingMemberships";
 import {StrainDetails} from "./StrainDetails";
 
-/** Every order a bond can have, which is more than the edit tool makes bonds with. */
+/** Every order a bond can have. */
 const ORDERS: { value: BondOrder; label: string }[] = [
   { value: "SINGLE", label: "Single" },
   { value: "DOUBLE", label: "Double" },
@@ -32,7 +32,7 @@ interface BondPaneProps {
 export function BondPane({ bond, index, geometry, models }: BondPaneProps) {
   const { setBondLength, setBondTorsion, setBondOrder } = useSessionContext();
   const { tools } = models;
-  // which atom stays is shared with the viewport's handle on the bond
+  // shared with the viewport's bond handle
   const { hold } = useObservable(tools);
   const setHold = (next: Hold) => tools.holding(next);
   const holds: Segment<Hold>[] = [
@@ -42,7 +42,7 @@ export function BondPane({ bond, index, geometry, models }: BondPaneProps) {
   ];
   const [chosen, setChosen] = useState<{ first?: string; second?: string }>({});
 
-  // the atoms the torsion is measured from: the user's choice where it still stands, else the heaviest neighbour
+  // the user's choice where it still stands, else the heaviest neighbour
   const near = referencesAt(index, bond, "first");
   const far = referencesAt(index, bond, "second");
   const fallback = defaultReference(index, bond);
@@ -52,7 +52,7 @@ export function BondPane({ bond, index, geometry, models }: BondPaneProps) {
   };
   const inRing = sideOf(index, bond, bond.first) === null;
 
-  // the viewport marks the torsion shown here, and stops when the pane goes
+  // the viewport marks the torsion while the pane is shown
   const markedFirst = reference?.first;
   const markedSecond = reference?.second;
   useEffect(() => {
@@ -60,10 +60,10 @@ export function BondPane({ bond, index, geometry, models }: BondPaneProps) {
     return () => tools.showTorsion(null);
   }, [tools, bond.id, markedFirst, markedSecond]);
 
-  // the session decides what an edit does and whether it is allowed, and reports why it was not
+  // the session reports why an edit was refused
   const heldAtom = hold === "first" ? bond.first : hold === "second" ? bond.second : null;
 
-  // a locked atom refuses edits, and the bond to it is one
+  // a bond to a locked atom is locked too
   const locked = index.state.locked.includes(bond.first) || index.state.locked.includes(bond.second);
 
   const first = index.atoms.get(bond.first);

@@ -13,17 +13,16 @@ export interface Calculating {
 }
 
 export interface Charges {
-  /** The partial charges as the server last said, or null if it has not. They describe the version in `version`. */
+  /** The partial charges as last reported, or null; they describe `version`. */
   charges: ChargesResult | null;
   /** The calculation under way, or null if there is none. */
   calculating: Calculating | null;
   /** How the calculation under way is getting on, or null if the server has not said yet. */
   progress: ChargesProgress | null;
   /**
-   * Asks for the charges of the session as it is now; asks close together are answered once, and a new one abandons one under way.
+   * Asks for the charges of the session as it is now; asks close together are answered once.
    *
    * @param multiplicity null for the lowest the electron count allows
-   * @param automatic whether it is asked only because the session changed
    */
   requestCharges: (model: string, multiplicity: number | null, automatic?: boolean) => void;
 }

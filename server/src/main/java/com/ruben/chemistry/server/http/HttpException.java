@@ -6,7 +6,6 @@ public final class HttpException extends RuntimeException
     private final int status;
     private final String code;
 
-    /** @param code machine-readable reason, e.g. {@code INVALID_JSON} */
     public HttpException(int status, String code, String message)
     {
         super(message);

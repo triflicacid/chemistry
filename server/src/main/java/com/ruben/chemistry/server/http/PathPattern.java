@@ -6,7 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** A route's path, as segments matched against a request path; a {@code :name} segment matches any one segment. */
+/** A route's path; a {@code :name} segment matches any one segment. */
 public final class PathPattern
 {
     private final List<String> segments;
@@ -16,11 +16,7 @@ public final class PathPattern
         this.segments = Collections.unmodifiableList(segments);
     }
 
-    /**
-     * Compiles a route such as {@code /api/molecules/:id}.
-     *
-     * @throws IllegalArgumentException if the path does not start with {@code /}, or a {@code :} segment has no name
-     */
+    /** Compiles a route such as {@code /api/molecules/:id}. */
     public static PathPattern compile(String path)
     {
         if (!path.startsWith("/"))
@@ -54,11 +50,7 @@ public final class PathPattern
         return segments;
     }
 
-    /**
-     * Matches request path segments, as split by {@link #segments(String)}.
-     *
-     * @return the captured {@code :name} segments, or {@code null} if the path does not match
-     */
+    /** Returns the captured {@code :name} segments, or {@code null} if the path does not match. */
     public Map<String, String> match(List<String> given)
     {
         if (given.size() != segments.size())
@@ -84,7 +76,7 @@ public final class PathPattern
         return parameters;
     }
 
-    /** Whether both patterns match the same paths; parameter names are ignored. */
+    /** Whether both patterns match the same paths, ignoring parameter names. */
     public boolean sameShape(PathPattern other)
     {
         if (other.segments.size() != segments.size())

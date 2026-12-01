@@ -5,7 +5,7 @@ public final class MoleculeException extends RuntimeException
 {
     private final String code;
 
-    /** @param code a short machine-readable reason */
+    /** @param code a machine-readable reason */
     public MoleculeException(String code, String message)
     {
         super(message);

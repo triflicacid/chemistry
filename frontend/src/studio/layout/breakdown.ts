@@ -36,13 +36,7 @@ export interface Stack {
   high: number;
 }
 
-/**
- * Stacks raising terms rightward and lowering terms leftward from zero, in {@link TERMS} order, since the terms are large and
- * nearly cancel and a stack starting at the first would hide that.
- *
- * @param terms in hartree
- * @returns the stack, in kcal/mol
- */
+/** Stacks raising terms right and lowering terms left from zero, so near-cancelling terms show; takes hartree, gives kcal/mol. */
 export function stack(terms: EnergyTerms): Stack {
   let low = 0;
   let high = 0;

@@ -18,7 +18,7 @@ public abstract class Library<E>
     private final TreeMap<String, List<E>> byCategory = new TreeMap<>();
 
     /**
-     * @param categories reads the lower-cased categories an entry belongs to
+     * @param categories reads an entry's lower-cased categories
      * @throws IllegalArgumentException if two entries share a name, ignoring case
      */
     protected Library(List<E> entries, Function<E, String> name, Function<E, List<String>> categories)
@@ -45,23 +45,22 @@ public abstract class Library<E>
         return byName.size();
     }
 
-    /** Returns every category in use, in alphabetical order. */
+    /** Returns every category in use. */
     public final Collection<String> categories()
     {
         return byCategory.keySet();
     }
 
-    /** Returns every entry, ordered by name. */
     public final List<E> all()
     {
         return List.copyOf(byName.values());
     }
 
     /**
-     * Returns the entries matching a name part and all wanted categories, ordered by name.
+     * Returns entries matching a name part and all wanted categories.
      *
-     * @param namePart if not blank, only entries whose name contains this, ignoring case
-     * @param wanted categories an entry must all belong to, ignoring case; may be empty
+     * @param namePart if not blank, matched as a case-insensitive substring
+     * @param wanted case-insensitive categories; may be empty
      */
     public final List<E> search(String namePart, Collection<String> wanted)
     {

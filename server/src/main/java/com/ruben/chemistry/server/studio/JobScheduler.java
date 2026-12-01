@@ -10,24 +10,18 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
-/**
- * Runs a slow calculation on a session, debounced so a burst of requests yields one run.
- *
- * @param <R> what the calculation produces
- */
+/** Runs a slow calculation on a session, debounced so a burst of requests yields one run. */
 public final class JobScheduler<R> implements AutoCloseable
 {
     @FunctionalInterface
     public interface Work<R>
     {
-        /** @throws RuntimeException if the calculation cannot be made */
         R run(StudioSession.Described described, Run run);
     }
 
     @FunctionalInterface
     public interface Failure<R>
     {
-        /** Makes the result delivered in place of one; {@code elapsedMs} is in milliseconds. */
         R failed(StudioSession.Described described, long elapsedMs, String message);
     }
 
@@ -42,17 +36,13 @@ public final class JobScheduler<R> implements AutoCloseable
             this.check = check;
         }
 
-        /**
-         * Stops the calculation if it is no longer wanted.
-         *
-         * @throws CancellationException if the session has moved on from the geometry or a newer request has been made
-         */
+        /** @throws CancellationException if the calculation is out of date */
         public void check()
         {
             check.run();
         }
 
-        /** Time since the calculation started, in milliseconds. */
+        /** Milliseconds since the calculation started. */
         public long elapsedMs()
         {
             return (System.nanoTime() - started) / 1_000_000;
@@ -72,18 +62,13 @@ public final class JobScheduler<R> implements AutoCloseable
         this.debouncer = debouncer;
     }
 
-    /** A scheduler that never calculates, for tests. */
+    /** A scheduler that never calculates. */
     public static <R> JobScheduler<R> disabled()
     {
         return new JobScheduler<>(Debouncer.disabled());
     }
 
-    /**
-     * Requests a calculation once the session has been left alone, replacing any waiting request and abandoning any run under way.
-     *
-     * @param failure makes what is delivered if the calculation throws
-     * @param deliver told the result from another thread, only if it is not out of date
-     */
+    /** Requests a calculation, replacing any waiting request and abandoning any run under way; {@code deliver} is called from another thread only if the result is current. */
     public void schedule(StudioSession session, Work<R> work, Failure<R> failure, Consumer<R> deliver)
     {
         Objects.requireNonNull(work, "work");
@@ -93,7 +78,6 @@ public final class JobScheduler<R> implements AutoCloseable
         debouncer.submit(session.sessionId(), () -> run(session, work, failure, deliver));
     }
 
-    /** Stops calculating and abandons what is waiting. */
     @Override
     public void close()
     {

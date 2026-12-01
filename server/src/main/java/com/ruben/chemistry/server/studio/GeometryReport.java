@@ -13,21 +13,14 @@ import java.util.Map;
 /**
  * How strained a session's geometry is.
  * <p>
- * Each bond length, angle and contact has a severity: how many of its tolerances it strays by. A term within its
- * tolerance counts for nothing; one beyond it adds severity² − 1, so the score is continuous at the tolerance, shared
- * equally among its atoms. The strain is the square root of the total, in tolerances: zero is nothing wrong, and three is
- * about one term three tolerances off. Each atom's share is the square root of what its terms add up to.
- * <p>
- * Torsions are left out: the ideal is staggered and an embedded shape is not relaxed into one, so counting them would
- * show every fresh molecule as strained and hide what an edit has done.
+ * A bond, angle or contact beyond its tolerance adds severity² − 1, shared equally among its atoms; the strain is the
+ * square root of the total, in tolerances. Torsions are left out because an embedded shape is not relaxed into the
+ * staggered ideal, so they would show every fresh molecule as strained.
  *
- * @param type always {@code geometry.result}
- * @param version the session version the geometry is of
- * @param status {@code complete} or {@code failed}
  * @param strain total strain in tolerances, or {@code null} if failed
  * @param findings worst terms beyond their tolerance, worst first
  * @param clashes atom pairs closer than their contact distance, worst first
- * @param atomStrain each atom's share of the strain, in atom order, for atoms at or above {@link #MIN_ATOM_STRAIN}
+ * @param atomStrain each atom's share (square root of its terms' sum), in atom order, for atoms at or above {@link #MIN_ATOM_STRAIN}
  * @param message why it failed, or {@code null}
  */
 public record GeometryReport(
@@ -41,23 +34,17 @@ public record GeometryReport(
         List<AtomStrain> atomStrain,
         String message)
 {
-    /** The type this message is sent as. */
     public static final String TYPE = "geometry.result";
 
-    /** The most findings one report lists. */
     public static final int MAX_FINDINGS = 100;
 
-    /** The most clashes one report lists. */
     public static final int MAX_CLASHES = 100;
 
     /** The least share of the strain an atom needs to be listed. */
     public static final double MIN_ATOM_STRAIN = 0.05;
 
     /**
-     * One term beyond its tolerance.
-     *
      * @param kind {@code bond}, {@code angle} or {@code clash}
-     * @param atoms the atoms it is between, in order
      * @param actual ångström for a bond or clash, degrees for an angle
      * @param ideal in the same unit as {@code actual}
      * @param severity tolerances it strays by
@@ -67,8 +54,6 @@ public record GeometryReport(
     }
 
     /**
-     * Two atoms closer than they should be.
-     *
      * @param distance in ångström
      * @param contact the least distance they should be apart, in ångström
      */
@@ -76,18 +61,16 @@ public record GeometryReport(
     {
     }
 
-    /** One atom's share of the strain. */
     public record AtomStrain(String id, double strain)
     {
     }
 
-    /** Examines the snapshot's geometry. */
     public static GeometryReport of(StudioSession session, StudioSession.Snapshot snapshot)
     {
         Molecule molecule = session.molecule();
         Diagnostics diagnostics = Diagnostics.of(molecule, Embedder.placed(molecule, snapshot.positions(), 0), 0);
 
-        // the working graph has no counted hydrogens, so a node is the atom at the same index in its atom list
+        // atom lists have no counted hydrogens, so node i is atom i
         List<String> ids = molecule.atoms().stream().map(session::atomId).toList();
 
         List<Finding> findings = new ArrayList<>();
@@ -118,7 +101,7 @@ public record GeometryReport(
         }
         findings.sort(Comparator.comparingDouble(Finding::severity).reversed());
 
-        // a term beyond its tolerance adds the square of its severity less one, shared among the atoms it is between
+        // excess is severity² − 1, shared among the term's atoms
         double total = 0;
         Map<String, Double> shared = new LinkedHashMap<>();
         for (Finding finding : findings)
@@ -150,7 +133,6 @@ public record GeometryReport(
                 List.copyOf(findings.subList(0, Math.min(findings.size(), MAX_FINDINGS))), clashes, List.copyOf(shares), null);
     }
 
-    /** A failed report carrying only the reason. */
     public static GeometryReport failed(StudioSession session, long version, String message)
     {
         return new GeometryReport(TYPE, session.sessionId(), version, "failed", null, List.of(), List.of(), List.of(), message);

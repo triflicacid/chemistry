@@ -150,12 +150,7 @@ export class LabelFactory {
   }
 }
 
-/**
- * Paints a closed padlock, as the Outliner's padlock is drawn: an arc shackle over a rounded body, with a thin white outline.
- *
- * @param width the width of the area, leaving room for the outline around a drawing 12 units across
- * @param height the height of the area, leaving room for the outline around a drawing 14 units high
- */
+/** Paints a closed padlock 12 units across and 14 high, inside the given area with room for its outline. */
 function drawPadlock(context: CanvasRenderingContext2D, width: number, height: number): void {
   context.translate((width - 12 * PADLOCK_SCALE) / 2, (height - 14 * PADLOCK_SCALE) / 2);
   context.scale(PADLOCK_SCALE, PADLOCK_SCALE);

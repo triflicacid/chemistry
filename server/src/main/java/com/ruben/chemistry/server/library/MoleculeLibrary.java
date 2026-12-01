@@ -3,7 +3,7 @@ package com.ruben.chemistry.server.library;
 import java.io.UncheckedIOException;
 import java.util.List;
 
-/** The library of molecules, searchable by name and by category. */
+/** The molecule library. */
 public final class MoleculeLibrary extends Library<LibraryEntry>
 {
     private static final char SEPARATOR = ',';
@@ -15,8 +15,6 @@ public final class MoleculeLibrary extends Library<LibraryEntry>
     }
 
     /**
-     * Loads a {@code name,smiles,classes} CSV file from the classpath.
-     *
      * @throws IllegalStateException if the resource is missing
      * @throws UncheckedIOException if it cannot be read
      * @throws IllegalArgumentException if it is malformed
@@ -26,11 +24,7 @@ public final class MoleculeLibrary extends Library<LibraryEntry>
         return new MoleculeLibrary(LibraryTable.load(resource, SEPARATOR, COLUMNS, MoleculeLibrary::entry));
     }
 
-    /**
-     * Parses the text of a {@code name,smiles,classes} CSV file.
-     *
-     * @throws IllegalArgumentException if it is malformed
-     */
+    /** @throws IllegalArgumentException if it is malformed */
     public static MoleculeLibrary parse(String text)
     {
         return new MoleculeLibrary(LibraryTable.parse(text, SEPARATOR, COLUMNS, MoleculeLibrary::entry));

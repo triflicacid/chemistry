@@ -17,7 +17,7 @@ public final class ScanScheduler implements AutoCloseable
     private final JobScheduler<ScanReport> jobs;
     private final Function<ScfListener, PartialChargeModel> charges;
 
-    /** Assigns charges with the studio's automatic Hartree-Fock model. */
+    /** Charges come from the studio's Mulliken model. */
     public ScanScheduler(Duration debounce)
     {
         this(new JobScheduler<>(debounce), listener -> ChargeModels.create(ChargeModels.MULLIKEN, listener));
@@ -34,7 +34,7 @@ public final class ScanScheduler implements AutoCloseable
         this.charges = charges;
     }
 
-    /** {@code deliver} is told the result from another thread, only if it is not out of date. */
+    /** Requests a scan; {@code deliver} is called from another thread only if the result is current. */
     public void schedule(StudioSession session, Consumer<ScanReport> deliver)
     {
         jobs.schedule(session,

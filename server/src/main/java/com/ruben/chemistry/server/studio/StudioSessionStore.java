@@ -35,11 +35,7 @@ public final class StudioSessionStore
         this.clock = clock;
     }
 
-    /**
-     * Takes a newly opened session in.
-     *
-     * @throws IllegalArgumentException if a session of that ID is already held
-     */
+    /** @throws IllegalArgumentException if a session of that ID is already held */
     public void add(StudioSession session, String holder)
     {
         synchronized (sessions)
@@ -54,11 +50,7 @@ public final class StudioSessionStore
         }
     }
 
-    /**
-     * Swaps a held session for a rebuilt one of the same ID.
-     *
-     * @throws IllegalArgumentException if no session of that ID is held
-     */
+    /** @throws IllegalArgumentException if no session of that ID is held */
     public void replace(StudioSession session)
     {
         synchronized (sessions)
@@ -85,7 +77,7 @@ public final class StudioSessionStore
         }
     }
 
-    /** Says a connection is holding this session, which stops its grace window; a no-op if no such session is held. */
+    /** Marks a connection as holding the session, ending its grace window. */
     public void attach(String sessionId, String holder)
     {
         synchronized (sessions)
@@ -99,7 +91,7 @@ public final class StudioSessionStore
         }
     }
 
-    /** Says a connection has let this session go, which starts its grace window; ignored if that connection is not the holder. */
+    /** Starts the grace window; ignored if {@code holder} is not the holder. */
     public void detach(String sessionId, String holder)
     {
         synchronized (sessions)
@@ -113,7 +105,7 @@ public final class StudioSessionStore
         }
     }
 
-    /** Discards a session now, whatever is left of its grace window; a no-op if none is held. */
+    /** Discards a session now, ignoring its grace window. */
     public void remove(String sessionId)
     {
         synchronized (sessions)
@@ -122,7 +114,7 @@ public final class StudioSessionStore
         }
     }
 
-    /** How many sessions are held, counting those still inside their grace window. */
+    /** How many sessions are held, including those in their grace window. */
     public int size()
     {
         synchronized (sessions)
@@ -149,7 +141,7 @@ public final class StudioSessionStore
         expired.forEach(sessions::remove);
     }
 
-    /** A held session, its holding connection, and when its grace window started ({@code null} while held). */
+    /** {@code idleSince} is {@code null} while a connection holds the session. */
     private static final class Entry
     {
         private StudioSession session;

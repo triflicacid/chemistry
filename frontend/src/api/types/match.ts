@@ -1,6 +1,6 @@
 import type { Scene } from "./scene";
 
-/** One match of a SMARTS pattern, by molecule atom and bond index (the `data-atom` and `data-bond` of a drawing). */
+/** One SMARTS match, by molecule atom and bond index. */
 export interface MatchHighlight {
   /** Hex colour. */
   colour: string;
@@ -26,7 +26,7 @@ export interface MatchData {
 }
 
 export interface MatchResult {
-  /** Whether `scenes` is one drawing with every match highlighted, rather than one per match. */
+  /** Whether `scenes` is one drawing with every match highlighted. */
   merged: boolean;
   /** How many matches the pattern has; 0 if it does not match. */
   total: number;

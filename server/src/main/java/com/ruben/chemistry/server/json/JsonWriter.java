@@ -12,7 +12,7 @@ public final class JsonWriter
     {
     }
 
-    /** Serialises a value as JSON text; throws {@link JsonException} if it cannot be written. */
+    /** @throws JsonException if the value cannot be written as JSON */
     public static String write(Object value)
     {
         StringBuilder out = new StringBuilder();

@@ -5,13 +5,12 @@ import com.ruben.chemistry.render.MoleculeSnapshot;
 import com.ruben.chemistry.render.scene.Scene;
 
 /**
- * One drawing of a molecule; the layout and its snapshot are what the SVG's indices refer to, and a later render makes new ones.
+ * One drawing of a molecule, with the layout its SVG indices refer to.
  *
- * @param svg the scene written as an SVG document
+ * @param svg the scene as an SVG document
  */
 public record Render2d(Scene scene, String svg, Structure2D layout)
 {
-    /** Returns the snapshot the layout's indices refer to. */
     public MoleculeSnapshot snapshot()
     {
         return layout.snapshot();

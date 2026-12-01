@@ -6,9 +6,6 @@ export type Spins = Readonly<Record<string, number>>;
 /** Spin multiplicity names, singlet first. */
 const NAMES = ["singlet", "doublet", "triplet", "quartet", "quintet", "sextet", "septet"];
 
-/** The highest multiplicity offered (a septet). */
-export const MOST_MULTIPLICITY = NAMES.length;
-
 /** The multiplicity name, such as "triplet". */
 export function spinName(multiplicity: number): string {
   return NAMES[multiplicity - 1] ?? `${multiplicity}-fold`;

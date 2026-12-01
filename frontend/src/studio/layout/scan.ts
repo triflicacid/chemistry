@@ -7,11 +7,7 @@ export function toKcal(hartree: number): number {
   return hartree * KCAL_PER_HARTREE;
 }
 
-/**
- * The energy to plot, in hartree.
- *
- * @param withOthers whether to count the other molecules, where the scan has any
- */
+/** The energy to plot, in hartree. */
 export function energyAt(point: ScanPoint, withOthers: boolean): number {
   return withOthers && point.energy_with_others !== null ? point.energy_with_others : point.energy;
 }
@@ -21,12 +17,7 @@ export function positionsOf(state: SessionState): Map<string, Vec3> {
   return new Map(state.atoms.map((atom) => [atom.id, atom.position]));
 }
 
-/**
- * Whether a bond's scan still describes the session. A scan moves only the acceptor's molecule, so scrubbing along the bond keeps it valid;
- * any other move, or an added or removed atom, does not, so scrubbing one bond can spoil another whose molecule was not the one moved.
- *
- * @param before where every atom was when the scan was made
- */
+/** Whether a bond's scan is still valid: only its own molecule may have moved since `before`. */
 export function bondDescribes(bond: ScanBond, state: SessionState, before: ReadonlyMap<string, Vec3>): boolean {
   const moved = new Set((bond.points[0]?.atoms ?? []).map((atom) => atom.id));
   if (state.atoms.length !== before.size || moved.size === 0) {

@@ -15,17 +15,14 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/** Reads a library's entries from delimited text; blank lines, {@code #} lines and a leading {@code name} heading are skipped. */
+/** Reads a library's entries from delimited text, skipping blank, {@code #} and heading lines. */
 public final class LibraryTable
 {
-    /** Makes an entry out of one line's columns. */
+    /** Makes an entry from one line's columns. */
     @FunctionalInterface
     public interface RowParser<E>
     {
-        /**
-         * @param columns the line's trimmed columns, padded with blanks to the expected count
-         * @throws IllegalArgumentException if they do not describe an entry
-         */
+        /** @throws IllegalArgumentException if the columns do not describe an entry */
         E parse(String[] columns);
     }
 
@@ -37,7 +34,7 @@ public final class LibraryTable
     }
 
     /**
-     * Reads the entries of a UTF-8 classpath resource, in the order written.
+     * Reads a UTF-8 classpath resource.
      *
      * @throws IllegalStateException if the resource is missing
      * @throws UncheckedIOException if it cannot be read
@@ -59,11 +56,7 @@ public final class LibraryTable
         }
     }
 
-    /**
-     * Reads the entries of a text, in the order written.
-     *
-     * @throws IllegalArgumentException if a line is malformed
-     */
+    /** @throws IllegalArgumentException if a line is malformed */
     public static <E> List<E> parse(String text, char delimiter, int columns, RowParser<E> parser)
     {
         try
@@ -76,7 +69,7 @@ public final class LibraryTable
         }
     }
 
-    /** Splits a {@code ;}-separated classes column into lower-cased categories, in order and without repeats. */
+    /** Splits a {@code ;}-separated column into distinct lower-cased categories. */
     public static List<String> tags(String column)
     {
         Set<String> tags = new LinkedHashSet<>();
@@ -125,11 +118,7 @@ public final class LibraryTable
         return entries;
     }
 
-    /**
-     * Splits a trimmed line into columns, padded with blanks to {@code columns}.
-     *
-     * @throws IllegalArgumentException if the line holds more columns than that
-     */
+    /** @throws IllegalArgumentException if the line holds more than {@code columns} columns */
     private static String[] cells(Pattern separator, String line, int columns, int number)
     {
         String[] split = separator.split(line, -1);

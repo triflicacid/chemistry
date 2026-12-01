@@ -11,7 +11,6 @@ final class SocketManager implements SocketRegistry
 {
     private final List<Route> routes = new ArrayList<>();
 
-    /** Registers the routes of every given endpoint. */
     SocketManager registerAll(Iterable<? extends SocketEndpoint> endpoints)
     {
         for (SocketEndpoint endpoint : endpoints)
@@ -37,7 +36,7 @@ final class SocketManager implements SocketRegistry
         routes.add(new Route(pattern, listeners));
     }
 
-    /** Returns the route that answers the path, or {@code null} if none matches. */
+    /** Returns {@code null} if no route matches. */
     Match match(String path)
     {
         List<String> segments = PathPattern.segments(path);
@@ -58,7 +57,6 @@ final class SocketManager implements SocketRegistry
         return routes.stream().map(route -> route.pattern.toString()).toList();
     }
 
-    /** A matched route, with the listener made for one connection. */
     record Match(WebSocketListener listener, Map<String, String> pathParameters)
     {
     }

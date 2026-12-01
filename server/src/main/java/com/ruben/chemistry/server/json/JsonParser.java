@@ -5,13 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Parses a JSON (RFC 8259) object into a {@code Map<String, Object>} in document order.
- * <p>
- * Nested objects are maps, arrays {@code List<Object>}, numbers {@code Long} when written
- * as an integer that fits, else {@code Double}. Strict: no trailing commas or data, comments,
- * repeated keys, NaN or Infinity; nesting is limited to 64 levels.
- */
+/** Strict RFC 8259 parser; integers that fit become {@code Long}, other numbers {@code Double}; nesting is limited to 64 levels. */
 public final class JsonParser
 {
     private static final int MAX_DEPTH = 64;
@@ -24,11 +18,7 @@ public final class JsonParser
         this.text = text;
     }
 
-    /**
-     * Parses a JSON document.
-     *
-     * @throws JsonException if the text is not valid JSON, or is not an object
-     */
+    /** @throws JsonException if the text is not valid JSON, or is not an object */
     public static Map<String, Object> parse(String text)
     {
         JsonParser parser = new JsonParser(text);

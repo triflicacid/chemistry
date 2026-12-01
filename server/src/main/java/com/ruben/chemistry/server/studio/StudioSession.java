@@ -58,21 +58,17 @@ public final class StudioSession
     {
     }
 
-    /**
-     * The atoms' positions at one version, which a calculation can be made from without holding the session.
-     *
-     * @param positions in ångström in the molecule's own frame, in the order of the molecule's atoms
-     */
+    /** @param positions in ångström in the molecule's own frame, in the order of the molecule's atoms */
     public record Snapshot(long version, List<Vec3> positions)
     {
     }
 
     /**
-     * What an optimisation is made from, taken at one version so that it can run without holding the session.
+     * What an optimisation is made from, taken at one version.
      *
-     * @param structure the working geometry as saving stores it, whose sites are numbered as {@code sites}
-     * @param lockedSites the sites of {@code structure} that the optimisation must leave where they are
-     * @param sites the atom each site of {@code structure} is, in site order
+     * @param structure sites numbered as {@code sites}
+     * @param lockedSites the sites of {@code structure} to leave where they are
+     * @param sites the atom of each site, in site order
      */
     public record OptimisationInput(long version, Structure3D structure, Set<Integer> lockedSites, List<String> sites)
     {
@@ -84,10 +80,8 @@ public final class StudioSession
     }
 
     /**
-     * The session's history of edits.
-     *
-     * @param entries the earliest first, counting the ones that have been undone
-     * @param position how many of the edits are in effect; the ones after it can be made again
+     * @param entries earliest first, including undone ones
+     * @param position how many are in effect
      */
     public record History(List<HistoryEntry> entries, int position)
     {
@@ -154,12 +148,7 @@ public final class StudioSession
     private String smiles;
     private long smilesVersion;
 
-    /**
-     * @param sessionId what to call the session
-     * @param graph the graph to start with, which the session takes over
-     * @param wasImplicit the atoms that are hydrogens the source molecule counted rather than wrote
-     * @param camera {@code null} if the client has never said
-     */
+    /** @param camera {@code null} if the client has never said */
     StudioSession(
             String sessionId,
             String sourceMoleculeId,
@@ -190,9 +179,9 @@ public final class StudioSession
     /**
      * Opens a workspace on a stored molecule, at version 1.
      *
-     * @param conformers how many conformers to embed if the molecule has no shape yet
+     * @param conformers how many to embed if the molecule has no shape yet
      * @throws IllegalArgumentException if {@code conformers} is outside 1 to {@link #MAX_CONFORMERS}
-     * @throws IllegalStateException if no shape could be embedded, or the shape found does not describe the molecule's atoms one for one
+     * @throws IllegalStateException if no shape could be embedded, or it does not match the atoms one for one
      */
     public static StudioSession open(String sessionId, StoredMolecule source, int conformers)
     {
@@ -200,26 +189,18 @@ public final class StudioSession
     }
 
     /**
-     * Makes a session of the same name and source on a different molecule, one version on from this one.
+     * Rebuilds the session on a different molecule, one version on.
      *
-     * @param molecule the molecule to rebuild on, whose hydrogens may still be counts
+     * @param molecule its hydrogens may still be counts
      * @throws IllegalArgumentException if {@code conformers} is outside 1 to {@link #MAX_CONFORMERS}
-     * @throws IllegalStateException if no shape could be embedded, or the shape found does not describe the molecule's atoms one for one
+     * @throws IllegalStateException if no shape could be embedded, or it does not match the atoms one for one
      */
     public StudioSession rebuilt(Molecule molecule, int conformers)
     {
         return SessionFactory.rebuilt(this, molecule, conformers);
     }
 
-    /**
-     * Puts atoms where they are asked to go.
-     *
-     * @param moves a later move of an atom overrides an earlier one
-     * @param commit whether this ends the edit it belongs to
-     * @return the version after the patch, which is the one before it if nothing was moved
-     * @throws StudioEditException with {@code UNKNOWN_ID} for an atom this session does not hold,
-     *     {@code LOCKED} for one that is locked, and {@code INVALID_MESSAGE} for a position that is not finite
-     */
+    /** @throws StudioEditException with {@code UNKNOWN_ID} for an unknown atom, {@code LOCKED}, or {@code INVALID_MESSAGE} for a non-finite position */
     public synchronized long move(List<Move> moves, boolean commit)
     {
         boolean moved = drag.move(moves);
@@ -230,8 +211,6 @@ public final class StudioSession
      * Puts the molecule somewhere in the scene as one rigid body.
      *
      * @param to the full pose, not a change to the current one
-     * @param commit whether this ends the edit it belongs to
-     * @return the version after the change, which is the one before it if the molecule was already there
      * @throws StudioEditException with {@code INVALID_MESSAGE} if the pose is not finite or its rotation has no length
      */
     public synchronized long transform(Pose to, boolean commit)
@@ -256,13 +235,7 @@ public final class StudioSession
         return version;
     }
 
-    /**
-     * Locks or unlocks atoms.
-     *
-     * @param lock {@code true} to lock them, {@code false} to unlock them
-     * @return the version after the change, which is the one before it if no atom changed state
-     * @throws StudioEditException with {@code UNKNOWN_ID} for an atom this session does not hold
-     */
+    /** @throws StudioEditException with {@code UNKNOWN_ID} for an unknown atom */
     public synchronized long lock(Collection<String> atomIds, boolean lock)
     {
         for (String id : atomIds)
@@ -287,11 +260,7 @@ public final class StudioSession
         return version;
     }
 
-    /**
-     * Takes what an optimisation of the geometry as it is now needs.
-     *
-     * @throws StudioEditException with {@code BUSY} if an edit is in progress
-     */
+    /** @throws StudioEditException with {@code BUSY} if an edit is in progress */
     public synchronized OptimisationInput beginOptimisation()
     {
         if (editing())
@@ -306,7 +275,6 @@ public final class StudioSession
     /**
      * Puts the atoms where an optimisation of an earlier version left them.
      *
-     * @param fromVersion the version the optimisation was made from
      * @return what changed, or empty if the session has moved on from {@code fromVersion}
      */
     public synchronized Optional<Applied> optimised(long fromVersion, Map<String, Vec3> positions)
@@ -339,14 +307,9 @@ public final class StudioSession
     }
 
     /**
-     * Gives a bond a length.
-     *
      * @param length in ångström
      * @param heldId the atom of the bond to leave where it is, or {@code null} to hold neither
-     * @return what moved and the version after it, which is the version the session was at if nothing moved
-     * @throws StudioEditException with {@code UNKNOWN_ID} for a bond or atom this session does not hold,
-     *     {@code INVALID_EDIT} if the length is not allowed or the held atom is not on the bond, and {@code LOCKED} if
-     *     an atom that would move is locked
+     * @throws StudioEditException with {@code UNKNOWN_ID}, {@code INVALID_EDIT} (bad length or held atom) or {@code LOCKED}
      */
     public synchronized Applied setBondLength(String bondId, double length, String heldId, boolean commit)
     {
@@ -357,16 +320,9 @@ public final class StudioSession
     }
 
     /**
-     * Gives a bond a torsion.
-     *
-     * @param fromId an atom bonded to the bond's first atom, which the torsion is measured from
-     * @param toId an atom bonded to the bond's second atom, which the torsion is measured to
      * @param degrees in degrees
      * @param heldId the atom of the bond whose side stays where it is, or {@code null} to hold neither
-     * @return what moved and the version after it, which is the version the session was at if nothing moved
-     * @throws StudioEditException with {@code UNKNOWN_ID} for a bond or atom this session does not hold,
-     *     {@code INVALID_EDIT} if the bond is in a ring, the atoms measured between are not bonded one to each end, or
-     *     the held atom is not on the bond, and {@code LOCKED} if an atom that would move is locked
+     * @throws StudioEditException with {@code UNKNOWN_ID}, {@code INVALID_EDIT} (ring bond, bad atoms or held atom) or {@code LOCKED}
      */
     public synchronized Applied setBondTorsion(String bondId, String fromId, String toId, double degrees, String heldId, boolean commit)
     {
@@ -379,14 +335,9 @@ public final class StudioSession
     }
 
     /**
-     * Gives an atom's two bonds an angle.
-     *
      * @param degrees in degrees
-     * @param heldId {@code fromId} or {@code toId}, whose side stays where it is, or {@code null} to hold neither
-     * @return what moved and the version after it, which is the version the session was at if nothing moved
-     * @throws StudioEditException with {@code UNKNOWN_ID} for an atom this session does not hold,
-     *     {@code INVALID_EDIT} if the angle is not allowed, the atoms are not bonded as the angle needs, or a bond that
-     *     would have to turn is in a ring, and {@code LOCKED} if an atom that would move is locked
+     * @param heldId {@code fromId} or {@code toId}, or {@code null} to hold neither
+     * @throws StudioEditException with {@code UNKNOWN_ID}, {@code INVALID_EDIT} (bad angle, atoms or ring bond) or {@code LOCKED}
      */
     public synchronized Applied setAngle(String centreId, String fromId, String toId, double degrees, String heldId, boolean commit)
     {
@@ -399,14 +350,10 @@ public final class StudioSession
     }
 
     /**
-     * Changes an atom's non-geometric properties.
-     *
-     * @param element its new element symbol, or {@code null} to leave it as it is
-     * @param charge its new formal charge, where 0 is no charge, or {@code null} to leave it as it is
-     * @param isotope its new mass number, where 0 is natural abundance, or {@code null} to leave it as it is
-     * @throws StudioEditException with {@code UNKNOWN_ID} for an atom this session does not hold, {@code LOCKED} if it
-     *     is locked, {@code BUSY} if an edit is in progress, and {@code INVALID_EDIT} if the element is not one, the
-     *     isotope is negative, or nothing was asked for
+     * @param element {@code null} to leave it as it is
+     * @param charge 0 is no charge; {@code null} to leave it as it is
+     * @param isotope mass number, 0 for natural abundance; {@code null} to leave it as it is
+     * @throws StudioEditException with {@code UNKNOWN_ID}, {@code LOCKED}, {@code BUSY} or {@code INVALID_EDIT}
      */
     public synchronized Applied setAtom(String atomId, String element, Integer charge, Integer isotope)
     {
@@ -414,14 +361,10 @@ public final class StudioSession
     }
 
     /**
-     * Adds an atom.
-     *
      * @param attachToId the atom to bond it to, or {@code null} for a free atom
-     * @param order the order of the bond to {@code attachToId}, or {@code null} for single
+     * @param order {@code null} for single
      * @param position in ångström in the molecule's own frame
-     * @throws StudioEditException with {@code UNKNOWN_ID} for an atom this session does not hold, {@code LOCKED} if the
-     *     atom to attach to is locked, {@code BUSY} if an edit is in progress, {@code INVALID_EDIT} if the element is
-     *     not one, and {@code INVALID_MESSAGE} if a free atom has no finite position
+     * @throws StudioEditException with {@code UNKNOWN_ID}, {@code LOCKED}, {@code BUSY}, {@code INVALID_EDIT} or {@code INVALID_MESSAGE}
      */
     public synchronized Created addAtom(String element, String attachToId, BondOrder order, Vec3 position)
     {
@@ -429,11 +372,8 @@ public final class StudioSession
     }
 
     /**
-     * Bonds two atoms, leaving them where they are.
-     *
-     * @param order the bond's order, or {@code null} for single
-     * @throws StudioEditException with {@code UNKNOWN_ID} for an atom this session does not hold, {@code LOCKED} if either
-     *     is locked, {@code BUSY} if an edit is in progress, and {@code INVALID_EDIT} if they are one atom or already bonded
+     * @param order {@code null} for single
+     * @throws StudioEditException with {@code UNKNOWN_ID}, {@code LOCKED}, {@code BUSY} or {@code INVALID_EDIT}
      */
     public synchronized Created addBond(String firstId, String secondId, BondOrder order)
     {
@@ -450,48 +390,28 @@ public final class StudioSession
         return setBondOrders(List.of(bondId), order);
     }
 
-    /**
-     * Gives bonds an order.
-     *
-     * @throws StudioEditException with {@code UNKNOWN_ID} for a bond this session does not hold, {@code LOCKED} if an atom of
-     *     a bond that would change is locked, {@code BUSY} if an edit is in progress, {@code INVALID_EDIT} if no bond is named,
-     *     and {@code INVALID_MESSAGE} if there is no order
-     */
+    /** @throws StudioEditException with {@code UNKNOWN_ID}, {@code LOCKED}, {@code BUSY}, {@code INVALID_EDIT} or {@code INVALID_MESSAGE} */
     public synchronized Applied setBondOrders(Collection<String> bondIds, BondOrder order)
     {
         return commit(editor().setBondOrders(bondIds, order));
     }
 
     /**
-     * Deletes atoms and the bonds they are in.
-     *
-     * @param hydrogens whether to also delete each hydrogen that is bonded only to a deleted atom
-     * @throws StudioEditException with {@code UNKNOWN_ID} for an atom this session does not hold, {@code LOCKED} if any
-     *     atom that would go is locked, {@code BUSY} if an edit is in progress, and {@code INVALID_EDIT} if none is named
+     * @param hydrogens whether to also delete each hydrogen bonded only to a deleted atom
+     * @throws StudioEditException with {@code UNKNOWN_ID}, {@code LOCKED}, {@code BUSY} or {@code INVALID_EDIT}
      */
     public synchronized Applied deleteAtoms(Collection<String> ids, boolean hydrogens)
     {
         return commit(editor().deleteAtoms(ids, hydrogens));
     }
 
-    /**
-     * Deletes bonds.
-     *
-     * @throws StudioEditException with {@code UNKNOWN_ID} for a bond this session does not hold, {@code LOCKED} if an atom
-     *     of any of them is locked, {@code BUSY} if an edit is in progress, and {@code INVALID_EDIT} if none is named
-     */
+    /** @throws StudioEditException with {@code UNKNOWN_ID}, {@code LOCKED}, {@code BUSY} or {@code INVALID_EDIT} */
     public synchronized Applied deleteBonds(Collection<String> ids)
     {
         return commit(editor().deleteBonds(ids));
     }
 
-    /**
-     * Gives atoms the hydrogens that fill their valence.
-     *
-     * @throws StudioEditException with {@code UNKNOWN_ID} for an atom this session does not hold, {@code LOCKED} if an atom
-     *     that would take a hydrogen is locked, {@code BUSY} if an edit is in progress, and {@code INVALID_EDIT} if none is
-     *     named or none is an atom whose valence is known
-     */
+    /** @throws StudioEditException with {@code UNKNOWN_ID}, {@code LOCKED}, {@code BUSY} or {@code INVALID_EDIT} */
     public synchronized Created fillValences(Collection<String> ids)
     {
         return created(editor().fillValences(ids));
@@ -551,18 +471,10 @@ public final class StudioSession
     }
 
     /**
-     * Makes the moves a bond edit works out, from where the atoms were before the edit in progress began.
-     * <p>
-     * Each change of a drag therefore says where the whole drag has got to and does not depend on the one before, so a length can
-     * be taken through zero and an angle through a straight line, and a drag that comes back to where it began files nothing.
-     * Atoms an earlier change of the drag moved that this one does not are put back.
+     * Applies the moves a bond edit works out, relative to where the atoms were before the edit in progress began.
      *
-     * @param plan works out where atoms go from {@link #baselineOf}, refusing by throwing {@link IllegalArgumentException}
-     * @param commit whether this ends the edit; a commit that moves nothing still ends it
-     * @param label what the edit is called in the history
-     * @return what moved, which is nothing if every atom was already where it was sent
-     * @throws StudioEditException with {@code INVALID_EDIT} if the plan refused, and {@code LOCKED} if an atom that
-     *     would move is locked
+     * @param plan refuses by throwing {@link IllegalArgumentException}
+     * @throws StudioEditException with {@code INVALID_EDIT} if the plan refused, or {@code LOCKED}
      */
     private Applied reshape(Supplier<Map<Atom, Vec3>> plan, boolean commit, String label)
     {
@@ -622,13 +534,7 @@ public final class StudioSession
         }
     }
 
-    /**
-     * Takes back the latest committed edit, or cancels an edit still in progress instead.
-     *
-     * @return the atoms it moved and the version after it
-     * @throws StudioEditException with {@code NOTHING_TO_UNDO} if there is nothing to take back, and
-     *     {@code LOCKED} if an atom it would move has been locked since, in which case the edit stays where it is
-     */
+    /** @throws StudioEditException with {@code NOTHING_TO_UNDO}, or {@code LOCKED} if an atom it would move is locked since */
     public synchronized Applied undo()
     {
         if (editing())
@@ -640,23 +546,14 @@ public final class StudioSession
         return new Applied(++version, edit.before(), edit.poseBefore(), edit.graphBefore() != null);
     }
 
-    /**
-     * Makes again the edit most recently undone.
-     *
-     * @throws StudioEditException with {@code NOTHING_TO_REDO} if no undone edit is waiting, and
-     *     {@code LOCKED} if an atom it would move has been locked since, in which case the edit stays where it is
-     */
+    /** @throws StudioEditException with {@code NOTHING_TO_REDO}, or {@code LOCKED} if an atom it would move is locked since */
     public synchronized Applied redo()
     {
         Edit edit = edits.redo(target);
         return new Applied(++version, edit.after(), edit.poseAfter(), edit.graphAfter() != null);
     }
 
-    /**
-     * Puts back what the edit in progress has moved, and forgets it.
-     *
-     * @throws StudioEditException with {@code LOCKED} if an atom it moved has been locked since
-     */
+    /** @throws StudioEditException with {@code LOCKED} if an atom it moved is locked since */
     private Applied cancelEdit()
     {
         Drag.Cancelled cancelled = drag.cancel();
@@ -678,13 +575,11 @@ public final class StudioSession
     }
 
     /**
-     * Undoes or redoes as many edits as it takes to have exactly {@code position} of them in effect.
+     * Undoes or redoes edits until exactly {@code position} are in effect.
      *
      * @param position from 0 to the length of {@link #history()}
-     * @param discard whether to forget the edits after {@code position}, which can then not be made again
-     * @return where the atoms the steps touched now are
-     * @throws StudioEditException with {@code INVALID_EDIT} if there is no such position, and {@code LOCKED} if an
-     *     atom a step would move has been locked, in which case nothing is changed
+     * @param discard whether to forget the edits after {@code position}
+     * @throws StudioEditException with {@code INVALID_EDIT} for a bad position, or {@code LOCKED}, in which case nothing changes
      */
     public synchronized Applied rewind(int position, boolean discard)
     {
@@ -852,9 +747,7 @@ public final class StudioSession
         return smiles;
     }
 
-    /**
-     * @throws IllegalArgumentException if the atom is not part of this session
-     */
+    /** @throws IllegalArgumentException if the atom is not part of this session */
     public String atomId(Atom atom)
     {
         String id = atomIds.get(atom);
@@ -866,9 +759,7 @@ public final class StudioSession
         return id;
     }
 
-    /**
-     * @throws IllegalArgumentException if either of its atoms is not part of this session
-     */
+    /** @throws IllegalArgumentException if either of its atoms is not part of this session */
     public String bondId(Bond bond)
     {
         String id = bondIds.get(Graph.endpoints(atomIds, bond));

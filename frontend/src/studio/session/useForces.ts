@@ -5,7 +5,7 @@ import type {SessionLink} from "./useSocket";
 import {useWarner} from "./warnings";
 
 export interface Forces {
-  /** The forces as the server last said, or null if it has not. They describe the version in `version`. */
+  /** The forces as last reported, or null; they describe `version`. */
   forces: ForcesResult | null;
   /** When the calculation under way was asked for, as {@link Date.now} says, or null if there is none. */
   calculatingSince: number | null;

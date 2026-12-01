@@ -26,11 +26,11 @@ export function ringBondLength(order: BondOrder): number {
 }
 
 /**
- * Works out a regular planar ring whose first vertex is `source`, an atom that already exists.
+ * Works out a regular planar ring whose first vertex is `source`.
  *
- * @param towards a unit vector in the ring's plane, from `source` to the middle of the ring
- * @param normal the unit vector at right angles to the ring's plane
- * @param bondLength in angstroms; with the size it fixes how big the ring is
+ * @param towards unit vector in the ring's plane, from `source` to the ring's middle
+ * @param normal unit vector perpendicular to the plane
+ * @param bondLength in angstroms
  */
 export function ringLayout(source: Vector3, towards: Vector3, normal: Vector3, size: number, bondLength: number): RingLayout {
   const radius = bondLength / (2 * Math.sin(Math.PI / size));
@@ -47,12 +47,12 @@ export function ringLayout(source: Vector3, towards: Vector3, normal: Vector3, s
 }
 
 /**
- * Chooses which way a ring faces by default: into the room an atom's neighbours leave, as seen in the view's plane.
+ * Chooses a ring's default facing: into the room the neighbours leave, in the view's plane.
  *
- * @param arms vectors from the atom to each of its neighbours, in the molecule's frame
- * @param right the view's rightwards direction, a unit vector in the same frame
- * @param up the view's upwards direction, a unit vector in the same frame
- * @returns a unit vector in the view's plane; rightwards if the neighbours say nothing about it
+ * @param arms vectors from the atom to its neighbours, in the molecule's frame
+ * @param right the view's rightwards unit vector, in the same frame
+ * @param up the view's upwards unit vector, in the same frame
+ * @returns a unit vector in the view's plane; rightwards if the neighbours say nothing
  */
 export function roomFor(arms: Vector3[], right: Vector3, up: Vector3): Vector3 {
   let x = 0;
@@ -69,13 +69,11 @@ export function roomFor(arms: Vector3[], right: Vector3, up: Vector3): Vector3 {
 }
 
 /**
- * Turns a drag on the screen into a direction in the view's plane.
+ * Turns a screen drag into a direction in the view's plane.
  *
- * @param right the view's rightwards direction, a unit vector
- * @param up the view's upwards direction, a unit vector
- * @param dx pixels the pointer is to the right of the atom
- * @param dy pixels the pointer is below the atom
- * @returns a unit vector, or null if the pointer is too close to the atom to say
+ * @param dx pixels right of the atom
+ * @param dy pixels below the atom
+ * @returns a unit vector, or null if the pointer is too close to the atom
  */
 export function aimedAt(right: Vector3, up: Vector3, dx: number, dy: number): Vector3 | null {
   if (Math.hypot(dx, dy) < 4) {

@@ -14,8 +14,6 @@ export interface OutlinerProps {
 
 /**
  * Lists the scene's molecules, their atoms and bonds when expanded, and its rings.
- *
- * The "Atoms", "Bonds" and "Rings" rows only open and close their lists.
  */
 export function Outliner({ state, models }: OutlinerProps) {
   const { selection, hover, index } = models;
@@ -25,7 +23,7 @@ export function Outliner({ state, models }: OutlinerProps) {
 
   const rows = useRef(new Map<string, HTMLElement>());
   const revealing = useRef<string | null>(null);
-  // an item the Inspector pointed at without selecting it, marked until the selection changes
+  // marked until the selection changes
   const [revealed, setRevealed] = useState<string | null>(null);
 
   const chosen = useMemo(() => new Set(selected.items.map(keyOf)), [selected.items]);
@@ -46,7 +44,7 @@ export function Outliner({ state, models }: OutlinerProps) {
     [models.reveal],
   );
 
-  // reveal what became active, opening the lists it is in
+  // open the lists containing the active item
   useEffect(() => {
     if (!active || !index) {
       return;
@@ -66,7 +64,7 @@ export function Outliner({ state, models }: OutlinerProps) {
     setOpen((before) => (lists.every((key) => before[key]) ? before : { ...before, ...Object.fromEntries(lists.map((key) => [key, true])) }));
   }, [active, index]);
 
-  // the row may only exist once the lists above it have opened, so scrolling waits until it does
+  // the row exists only once its lists have opened
   useEffect(() => {
     const key = revealing.current;
     const row = key ? rows.current.get(key) : undefined;
@@ -116,7 +114,7 @@ export function Outliner({ state, models }: OutlinerProps) {
           }
         }}
         onClick={(event) => {
-          // a modified click on a molecule that has anything selected in it lets go of all of that, not just the molecule row
+          // a modified click on a molecule with selected parts deselects them all
           const inside = (each: Item) => index.fragmentOf(each) === item.id;
           if (item.kind === "molecule" && additive(event) && selected.items.some(inside)) {
             selection.remove(inside);
@@ -133,7 +131,7 @@ export function Outliner({ state, models }: OutlinerProps) {
     );
   };
 
-  // a click that lands on no row is a click on the background, which clears the selection as it does in the viewport
+  // a click on no row clears the selection, as in the viewport
   const background = (event: MouseEvent) => {
     if (!(event.target as HTMLElement).closest("button")) {
       selection.clear();
@@ -210,7 +208,7 @@ export function Outliner({ state, models }: OutlinerProps) {
   );
 }
 
-/** Whether a click adds to the selection rather than replacing it: the same keys as in the viewport. */
+/** Whether a click adds to the selection rather than replacing it. */
 function additive(event: MouseEvent): boolean {
   return event.shiftKey || event.ctrlKey || event.metaKey;
 }
