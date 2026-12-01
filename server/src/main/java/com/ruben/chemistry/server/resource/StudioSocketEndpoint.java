@@ -1162,7 +1162,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
             context.error("scalar.request", sequence, "INVALID_MESSAGE", malformed.getMessage());
             return;
         }
-        if (!WavefunctionScheduler.SCALAR_FIELDS.contains(request.field()))
+        if (request.field() == null || !WavefunctionScheduler.SCALAR_FIELDS.contains(request.field()))
         {
             context.error("scalar.request", sequence, "INVALID_MESSAGE",
                     "No field is called '" + request.field() + "'; the fields are " + WavefunctionScheduler.SCALAR_FIELDS);
