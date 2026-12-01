@@ -2,6 +2,7 @@ package com.ruben.chemistry.quantum.basis;
 
 import com.ruben.chemistry.space.Vec3;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
@@ -119,6 +120,68 @@ public final class ContractedGaussian
             sum += coefficients[i] * Math.exp(-exponents[i] * radialSquared);
         }
         return sum * Math.pow(dx, angular.lx()) * Math.pow(dy, angular.ly()) * Math.pow(dz, angular.lz());
+    }
+
+    /** Length of the array {@link #derivativesAt} fills. */
+    public static final int DERIVATIVES = 10;
+
+    /**
+     * Evaluates the function and its first and second derivatives at a point given in bohr.
+     *
+     * @param into receives the value, then d/dx, d/dy, d/dz, then d2/dx2, d2/dy2, d2/dz2, d2/dxdy, d2/dxdz, d2/dydz
+     * @throws IllegalArgumentException if {@code into} is shorter than {@link #DERIVATIVES}
+     */
+    public void derivativesAt(double x, double y, double z, double[] into)
+    {
+        if (into.length < DERIVATIVES)
+        {
+            throw new IllegalArgumentException("expected room for " + DERIVATIVES + " numbers, but got " + into.length);
+        }
+
+        double dx = x - centre.x();
+        double dy = y - centre.y();
+        double dz = z - centre.z();
+        double[] fx = new double[3];
+        double[] fy = new double[3];
+        double[] fz = new double[3];
+        Arrays.fill(into, 0, DERIVATIVES, 0.0);
+        for (int i = 0; i < exponents.length; i++)
+        {
+            double a = exponents[i];
+            along(dx, angular.lx(), a, fx);
+            along(dy, angular.ly(), a, fy);
+            along(dz, angular.lz(), a, fz);
+            double c = coefficients[i];
+            into[0] += c * fx[0] * fy[0] * fz[0];
+            into[1] += c * fx[1] * fy[0] * fz[0];
+            into[2] += c * fx[0] * fy[1] * fz[0];
+            into[3] += c * fx[0] * fy[0] * fz[1];
+            into[4] += c * fx[2] * fy[0] * fz[0];
+            into[5] += c * fx[0] * fy[2] * fz[0];
+            into[6] += c * fx[0] * fy[0] * fz[2];
+            into[7] += c * fx[1] * fy[1] * fz[0];
+            into[8] += c * fx[1] * fy[0] * fz[1];
+            into[9] += c * fx[0] * fy[1] * fz[1];
+        }
+    }
+
+    /**
+     * Computes {@code d^l exp(-a d^2)} and its first two derivatives in d, with d in bohr.
+     *
+     * @param into receives the value, first derivative and second derivative
+     */
+    private static void along(double d, int l, double a, double[] into)
+    {
+        double decay = Math.exp(-a * d * d);
+        into[0] = power(d, l) * decay;
+        into[1] = (l * power(d, l - 1) - 2.0 * a * power(d, l + 1)) * decay;
+        into[2] = (l * (l - 1) * power(d, l - 2) - 2.0 * a * (2 * l + 1) * power(d, l) + 4.0 * a * a * power(d, l + 2)) * decay;
+    }
+
+    /** Returns {@code base^exponent}, or zero for a negative exponent, whose term is multiplied by zero anyway. */
+    private static double power(double base, int exponent)
+    {
+        return exponent < 0 ? 0.0 : Math.pow(base, exponent);
     }
 
     /**

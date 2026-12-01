@@ -36,6 +36,32 @@ public final class ChargeScheduler implements AutoCloseable
          * @throws IllegalArgumentException if there is no model of that name
          */
         PartialChargeModel create(String id, ScfListener listener);
+
+        /**
+         * @param multiplicity spin multiplicity, or {@code null} for the lowest the electron count allows
+         * @param listener told of calculation progress and able to stop it
+         * @throws IllegalArgumentException if there is no model of that name
+         */
+        default PartialChargeModel create(String id, Integer multiplicity, ScfListener listener)
+        {
+            return create(id, listener);
+        }
+    }
+
+    /** The {@link ChargeModels}. */
+    private static final class Standard implements Models
+    {
+        @Override
+        public PartialChargeModel create(String id, ScfListener listener)
+        {
+            return ChargeModels.create(id, listener);
+        }
+
+        @Override
+        public PartialChargeModel create(String id, Integer multiplicity, ScfListener listener)
+        {
+            return ChargeModels.create(id, multiplicity, listener);
+        }
     }
 
     private final JobScheduler<ChargeReport> jobs;
@@ -48,7 +74,7 @@ public final class ChargeScheduler implements AutoCloseable
      */
     public ChargeScheduler(Duration debounce)
     {
-        this(new JobScheduler<>(debounce), ChargeModels::create);
+        this(new JobScheduler<>(debounce), new Standard());
     }
 
     /**
@@ -86,7 +112,7 @@ public final class ChargeScheduler implements AutoCloseable
      */
     public static ChargeScheduler disabled()
     {
-        return new ChargeScheduler(JobScheduler.disabled(), ChargeModels::create);
+        return new ChargeScheduler(JobScheduler.disabled(), new Standard());
     }
 
     /**
@@ -100,6 +126,18 @@ public final class ChargeScheduler implements AutoCloseable
      */
     public void schedule(StudioSession session, String requested, Consumer<ChargeProgress> progress, Consumer<ChargeReport> deliver)
     {
+        schedule(session, requested, null, progress, deliver);
+    }
+
+    /**
+     * Assigns the session's charges once it has settled, at the given spin.
+     *
+     * @param multiplicity spin multiplicity, or {@code null} for the lowest the electron count allows
+     * @param progress called from another thread while the result is current
+     * @param deliver called from another thread only if the result is current
+     */
+    public void schedule(StudioSession session, String requested, Integer multiplicity, Consumer<ChargeProgress> progress, Consumer<ChargeReport> deliver)
+    {
         jobs.schedule(session,
                 (described, run) ->
                 {
@@ -107,7 +145,7 @@ public final class ChargeScheduler implements AutoCloseable
                     // every Fock build is kept, where progress reports only as many as can be read
                     List<ChargeReport.ScfStep> steps = new ArrayList<>();
                     pace.stage("starting");
-                    PartialChargeModel model = models.create(requested, new ScfListener()
+                    PartialChargeModel model = models.create(requested, multiplicity, new ScfListener()
                     {
                         @Override
                         public void stage(String stage)

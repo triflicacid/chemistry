@@ -40,6 +40,12 @@ public final class StereoTracker<A>
     /** The other endpoint of each double bond, by either of its atoms. */
     private final Map<A, A> doubleBondPartnerOf = new IdentityHashMap<>();
 
+    /** Each atom's written bond positions, in the order the bonds were recorded. */
+    private final Map<A, List<Integer>> writtenPlacesOf = new IdentityHashMap<>();
+
+    /** Bonds written so far per atom. */
+    private final Map<A, Integer> placesTakenBy = new IdentityHashMap<>();
+
     /** The directional bond recorded against each atom, as one half of a double bond's stereo. */
     private final Map<A, DirectionalEdge<A>> directionalEdgeOf = new IdentityHashMap<>();
 
@@ -60,14 +66,42 @@ public final class StereoTracker<A>
      */
     public void recordBond(A writtenFirst, A writtenSecond, boolean isDoubleBond)
     {
-        recordSubstituent(writtenFirst, writtenSecond);
-        recordSubstituent(writtenSecond, writtenFirst);
+        record(writtenFirst, takePlace(writtenFirst), writtenSecond, isDoubleBond);
+    }
 
-        if (isDoubleBond)
+    /**
+     * Opens a ring bond at an atom, fixing its position among the atom's bonds.
+     *
+     * @return the bond's position, to pass back to {@link #recordRingBond}
+     */
+    public int openRingBond(A atom)
+    {
+        return takePlace(atom);
+    }
+
+    /**
+     * Records a closed ring bond.
+     *
+     * @param openingPlace what {@link #openRingBond} returned
+     */
+    public void recordRingBond(A opening, int openingPlace, A closing, boolean isDoubleBond)
+    {
+        record(opening, openingPlace, closing, isDoubleBond);
+    }
+
+    /** Whether the atom's recorded bond order is an odd permutation of its written order, which reverses any chirality. */
+    public boolean isOddlyReordered(A atom)
+    {
+        List<Integer> places = writtenPlacesOf.getOrDefault(atom, List.of());
+        boolean odd = false;
+        for (int first = 0; first < places.size(); first++)
         {
-            doubleBondPartnerOf.put(writtenFirst, writtenSecond);
-            doubleBondPartnerOf.put(writtenSecond, writtenFirst);
+            for (int second = first + 1; second < places.size(); second++)
+            {
+                odd ^= places.get(first) > places.get(second);
+            }
         }
+        return odd;
     }
 
     /**
@@ -151,14 +185,37 @@ public final class StereoTracker<A>
     }
 
     /**
-     * Records {@code other} as one of {@code atom}'s substituents, in the order its bonds are parsed.
+     * Records a bond at both atoms, as the latest written at the second.
      *
-     * @param atom the atom to record a substituent for
-     * @param other the atom just bonded to it
+     * @param firstPlace the bond's written position among the first atom's bonds
      */
-    private void recordSubstituent(A atom, A other)
+    private void record(A writtenFirst, int firstPlace, A writtenSecond, boolean isDoubleBond)
+    {
+        recordSubstituent(writtenFirst, writtenSecond, firstPlace);
+        recordSubstituent(writtenSecond, writtenFirst, takePlace(writtenSecond));
+
+        if (isDoubleBond)
+        {
+            doubleBondPartnerOf.put(writtenFirst, writtenSecond);
+            doubleBondPartnerOf.put(writtenSecond, writtenFirst);
+        }
+    }
+
+    /**
+     * Records {@code other} as a substituent of {@code atom}, in recorded order.
+     *
+     * @param place the bond's written position among the atom's bonds
+     */
+    private void recordSubstituent(A atom, A other, int place)
     {
         substituentOrderOf.computeIfAbsent(atom, ignored -> new ArrayList<>()).add(other);
+        writtenPlacesOf.computeIfAbsent(atom, ignored -> new ArrayList<>()).add(place);
+    }
+
+    /** Returns the atom's next bond position, from zero. */
+    private int takePlace(A atom)
+    {
+        return placesTakenBy.merge(atom, 1, Integer::sum) - 1;
     }
 
     /**
