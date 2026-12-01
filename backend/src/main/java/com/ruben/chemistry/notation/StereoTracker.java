@@ -40,10 +40,10 @@ public final class StereoTracker<A>
     /** The other endpoint of each double bond, by either of its atoms. */
     private final Map<A, A> doubleBondPartnerOf = new IdentityHashMap<>();
 
-    /** Where each of an atom's bonds was written among its others, listed in the order the bonds were recorded. */
+    /** Each atom's written bond positions, in the order the bonds were recorded. */
     private final Map<A, List<Integer>> writtenPlacesOf = new IdentityHashMap<>();
 
-    /** How many places among its bonds each atom has had written so far. */
+    /** Bonds written so far per atom. */
     private final Map<A, Integer> placesTakenBy = new IdentityHashMap<>();
 
     /** The directional bond recorded against each atom, as one half of a double bond's stereo. */
@@ -70,10 +70,9 @@ public final class StereoTracker<A>
     }
 
     /**
-     * Notes that a ring bond has been opened at an atom, which fixes where it falls among that atom's bonds.
+     * Opens a ring bond at an atom, fixing its position among the atom's bonds.
      *
-     * @param atom the atom the ring bond was opened on
-     * @return the bond's place among the atom's bonds, to be given back when it closes
+     * @return the bond's position, to pass back to {@link #recordRingBond}
      */
     public int openRingBond(A atom)
     {
@@ -81,23 +80,16 @@ public final class StereoTracker<A>
     }
 
     /**
-     * Records a ring bond just closed between two atoms.
+     * Records a closed ring bond.
      *
-     * @param opening the atom the ring bond was opened on
-     * @param openingPlace what {@link #openRingBond} returned for it
-     * @param closing the atom it was closed on
-     * @param isDoubleBond whether this is a double bond, and so one a configuration can be declared for
+     * @param openingPlace what {@link #openRingBond} returned
      */
     public void recordRingBond(A opening, int openingPlace, A closing, boolean isDoubleBond)
     {
         record(opening, openingPlace, closing, isDoubleBond);
     }
 
-    /**
-     * @param atom an atom of the parsed structure
-     * @return whether going from the order the atom's bonds were written in to the order they were recorded in
-     *     takes an odd number of swaps, which reverses any chirality written there
-     */
+    /** Whether the atom's recorded bond order is an odd permutation of its written order, which reverses any chirality. */
     public boolean isOddlyReordered(A atom)
     {
         List<Integer> places = writtenPlacesOf.getOrDefault(atom, List.of());
@@ -193,12 +185,9 @@ public final class StereoTracker<A>
     }
 
     /**
-     * Records a bond at both of its atoms, as the latest written among the second one's bonds.
+     * Records a bond at both atoms, as the latest written at the second.
      *
-     * @param writtenFirst the earlier-written of the bond's two atoms
-     * @param firstPlace where the bond was written among the first atom's bonds
-     * @param writtenSecond the later-written of the bond's two atoms
-     * @param isDoubleBond whether this is a double bond
+     * @param firstPlace the bond's written position among the first atom's bonds
      */
     private void record(A writtenFirst, int firstPlace, A writtenSecond, boolean isDoubleBond)
     {
@@ -213,11 +202,9 @@ public final class StereoTracker<A>
     }
 
     /**
-     * Records {@code other} as one of {@code atom}'s substituents, in the order its bonds are recorded.
+     * Records {@code other} as a substituent of {@code atom}, in recorded order.
      *
-     * @param atom the atom to record a substituent for
-     * @param other the atom just bonded to it
-     * @param place where the bond was written among the atom's bonds
+     * @param place the bond's written position among the atom's bonds
      */
     private void recordSubstituent(A atom, A other, int place)
     {
@@ -225,10 +212,7 @@ public final class StereoTracker<A>
         writtenPlacesOf.computeIfAbsent(atom, ignored -> new ArrayList<>()).add(place);
     }
 
-    /**
-     * @param atom an atom with a bond being written
-     * @return the next place among its bonds, counting from zero
-     */
+    /** Returns the atom's next bond position, from zero. */
     private int takePlace(A atom)
     {
         return placesTakenBy.merge(atom, 1, Integer::sum) - 1;

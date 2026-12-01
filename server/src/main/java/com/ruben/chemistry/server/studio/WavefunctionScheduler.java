@@ -31,7 +31,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
- * Runs the Hartree-Fock calculations of a session, or of some of its molecules each on its own, keeps the latest of each.
+ * Runs and caches Hartree-Fock calculations per session and molecule, and schedules the fields derived from them.
  */
 public final class WavefunctionScheduler implements AutoCloseable
 {
@@ -56,25 +56,25 @@ public final class WavefunctionScheduler implements AutoCloseable
     /** How many points a slice plane has along its longer side at most, which keeps the work of a plane a fraction of that of a grid. */
     public static final int PLANE_POINTS = 100;
 
-    /** How far beyond the atoms the finer grid of the non-covalent contacts, the Laplacian and the electron localisation function reaches, in ångström: the contacts are between atoms, not out in the tails. */
+    /** Margin in ångström of the finer contact grid (NCI, Laplacian, ELF); contacts lie between atoms, not in the tails. */
     public static final double CONTACT_MARGIN = 2.5;
 
-    /** The most points along the longest side of the grid of the contacts, which is finer than the others since the gradient dips sharply at a contact. */
+    /** Most points along the longest side of the contact grid; finer because the gradient dips sharply at a contact. */
     public static final int CONTACT_LONGEST_SIDE = 80;
 
-    /** The least spacing of the grid of the contacts, in ångström. */
+    /** Least spacing of the contact grid, in ångström. */
     public static final double CONTACT_FINEST = 0.1;
 
-    /** The density, in electrons per cubic bohr, below which the electron localisation function is not worked out and is left at zero, since in the tail of a density it is noise. */
+    /** Density in e/bohr³ below which ELF is left at zero, as it is noise in the tails. */
     public static final double LOCALISATION_FROM = 1.0e-6;
 
-    /** The least value of the electron localisation function at the maximum of a basin for it to be one. */
+    /** Least ELF at a maximum for it to count as a basin. */
     public static final double BASIN_LEAST = 0.5;
 
-    /** The fewest electrons a basin can hold and still be one, since the density is so thin in the tail that the function has maxima there that hold next to nothing. */
+    /** Fewest electrons a basin must hold; tail maxima hold next to nothing. */
     public static final double BASIN_SMALLEST = 0.1;
 
-    /** How much a maximum of the electron localisation function must stand above the pass to a higher one to be a basin of its own, which joins a ripple to its neighbour. */
+    /** How far an ELF maximum must rise above the pass to a higher one to be its own basin; smaller ripples are merged. */
     public static final double BASIN_PERSISTENCE = 0.02;
 
     /** The least spacing of a slice plane's points, in ångström. */
@@ -366,15 +366,7 @@ public final class WavefunctionScheduler implements AutoCloseable
     }
 
     /**
-     * Asks for the reduced density gradient of the session, or of one of its molecules, with the density signed by its curvature beside it, on a
-     * grid round the atoms, once the session has been left alone, replacing any such request for it that is waiting. Together they show where
-     * atoms touch without being bonded.
-     *
-     * @param session the session
-     * @param requested the kind of calculation, as {@link #resolve} reads it
-     * @param fragment an atom of the molecule to calculate, or {@code null} for the whole session
-     * @param multiplicity the spin multiplicity to calculate it at, or {@code null} for the lowest the electron count allows
-     * @param deliver told the result, from another thread, only if it is not out of date
+     * Schedules the non-covalent interaction fields (reduced density gradient and signed density), replacing any waiting request.
      */
     public void contacts(StudioSession session, String requested, String fragment, Integer multiplicity, Consumer<NciReport> deliver)
     {
@@ -398,14 +390,7 @@ public final class WavefunctionScheduler implements AutoCloseable
     }
 
     /**
-     * Asks for the electron localisation function of the session, or of one of its molecules, split into its basins, which are its lone pairs and
-     * bonds, once the session has been left alone, replacing any such request for it that is waiting.
-     *
-     * @param session the session
-     * @param requested the kind of calculation, as {@link #resolve} reads it
-     * @param fragment an atom of the molecule to calculate, or {@code null} for the whole session
-     * @param multiplicity the spin multiplicity to calculate it at, or {@code null} for the lowest the electron count allows
-     * @param deliver told the result, from another thread, only if it is not out of date
+     * Schedules the ELF and its basins, replacing any waiting request.
      */
     public void basins(StudioSession session, String requested, String fragment, Integer multiplicity, Consumer<BasinReport> deliver)
     {
@@ -433,19 +418,14 @@ public final class WavefunctionScheduler implements AutoCloseable
                 deliver);
     }
 
-    /** The scalar fields that can be asked for by name, each worked out on a grid round the atoms. */
+    /** The scalar fields available by name. */
     public static final List<String> SCALAR_FIELDS = List.of("density", "spin", "intermolecular", "deformation", "laplacian", "elf");
 
     /**
-     * Asks for a scalar field of the session, or of one of its molecules, on a grid round the atoms, once the session has been left alone, replacing
-     * any request for the same field that is waiting.
+     * Schedules a scalar field, replacing any waiting request for the same field.
      *
-     * @param session the session
-     * @param field which field, one of {@link #SCALAR_FIELDS}
-     * @param requested the kind of calculation, as {@link #resolve} reads it
-     * @param fragment an atom of the molecule to calculate, or {@code null} for the whole session; ignored for a field that is of the whole session
-     * @param multiplicity the spin multiplicity to calculate it at, or {@code null} for the lowest the electron count allows
-     * @param deliver told the result, from another thread, only if it is not out of date
+     * @param field one of {@link #SCALAR_FIELDS}
+     * @param fragment ignored for {@code intermolecular}, which is always of the whole session
      * @throws IllegalArgumentException if there is no such field
      */
     public void scalarField(StudioSession session, String field, String requested, String fragment, Integer multiplicity, Consumer<ScalarFieldReport> deliver)
@@ -456,24 +436,17 @@ public final class WavefunctionScheduler implements AutoCloseable
             throw new IllegalArgumentException("no field is called '" + field + "'; the fields are " + SCALAR_FIELDS);
         }
 
-        // the interaction of molecules is of the whole session, so there is no one molecule it is of
+        // intermolecular spans the whole session
         String of = "intermolecular".equals(field) ? null : fragment;
         schedule(scheduler, field, session, resolve(requested), of, deliver, evaluation(field, session, of, multiplicity));
     }
 
-    /**
-     * @param field which field, one of {@link #SCALAR_FIELDS}
-     * @param session the session
-     * @param fragment an atom of the molecule to calculate, or {@code null} for the whole session
-     * @param multiplicity the spin multiplicity to calculate it at, or {@code null} for the lowest the electron count allows
-     * @return how to work the field out
-     */
-    /** The density of each free atom that has been asked for, which is the same whatever the molecule it is wanted for. */
+    /** Free-atom densities by element, cached as they do not depend on the molecule. */
     private static final Map<String, AtomicDensity> FREE_ATOMS = new ConcurrentHashMap<>();
 
     /**
-     * @param element the symbol of an element
-     * @return the density of that atom on its own, calculated in the basis the molecules are
+     * The free atom's density in the molecules' basis.
+     *
      * @throws IllegalArgumentException if there is no reference atom for the element
      */
     private static AtomicDensity freeAtom(String element)
@@ -487,6 +460,7 @@ public final class WavefunctionScheduler implements AutoCloseable
         return held;
     }
 
+    /** How to work out the given scalar field. */
     private Evaluation evaluation(String field, StudioSession session, String fragment, Integer multiplicity)
     {
         return switch (field)
@@ -575,7 +549,7 @@ public final class WavefunctionScheduler implements AutoCloseable
     public void plane(StudioSession session, String requested, String fragment, Integer multiplicity, String axis, double position, Consumer<PlaneReport> deliver)
     {
         String model = resolve(requested);
-        double held = Double.isFinite(position) ? Math.min(1.0, Math.max(0.0, position)) : 0.5;
+        double held = Double.isFinite(position) ? Math.clamp(position, 0.0, 1.0) : 0.5;
         planes.schedule(session,
                 (described, run) ->
                 {
@@ -662,15 +636,10 @@ public final class WavefunctionScheduler implements AutoCloseable
     }
 
     /**
-     * Schedules a density once the session has been left alone, answering with a report that says why if it cannot be had.
+     * Schedules a scalar field, reporting a failure with its reason.
      *
-     * @param scheduler the queue for this kind of density
-     * @param field which field it is
-     * @param session the session
-     * @param model the kind of calculation, already resolved
-     * @param fragment an atom of the molecule it is of, or {@code null} for the whole session
-     * @param deliver told the result, from another thread, only if it is not out of date
-     * @param evaluation works it out
+     * @param field one of {@link #SCALAR_FIELDS}
+     * @param model already resolved
      */
     private void schedule(JobScheduler<ScalarFieldReport> scheduler, String field, StudioSession session, String model, String fragment, Consumer<ScalarFieldReport> deliver, Evaluation evaluation)
     {
@@ -807,9 +776,7 @@ public final class WavefunctionScheduler implements AutoCloseable
     }
 
     /**
-     * Has the scheduler say what each calculation was when it has been made, which is not said for one that is already held.
-     *
-     * @param listener told the session and what was calculated, from the thread that made it
+     * Sets a listener called on the calculating thread for each newly made, not cached, calculation.
      */
     public void onCalculation(BiConsumer<StudioSession, CalculationReport> listener)
     {
@@ -817,10 +784,7 @@ public final class WavefunctionScheduler implements AutoCloseable
     }
 
     /**
-     * Forgets the calculations kept for a session, so that the next request for anything of them makes them again.
-     *
-     * @param session the session
-     * @return how many calculations were forgotten
+     * Drops a session's cached calculations and returns how many there were.
      */
     public int forget(StudioSession session)
     {
@@ -833,20 +797,13 @@ public final class WavefunctionScheduler implements AutoCloseable
         }
     }
 
-    /**
-     * @param spins the spin multiplicity to calculate each molecule at, by an atom of it, with the whole session under the empty string; or {@code null}
-     * @param fragment an atom of the molecule, or {@code null} for the whole session
-     * @return the multiplicity asked for it, or {@code null} for the lowest the electron count allows
-     */
+    /** The multiplicity requested for the molecule ({@code spins} keys the whole session by the empty string), or {@code null} for the lowest possible. */
     private static Integer spinOf(Map<String, Integer> spins, String fragment)
     {
         return spins == null ? null : spins.get(fragment == null ? "" : fragment);
     }
 
-    /**
-     * @param orbitals a calculation
-     * @return the spin multiplicity it was made at: one more than the electrons that are not paired
-     */
+    /** The spin multiplicity of the calculation: unpaired electrons plus one. */
     static int multiplicityOf(MolecularOrbitals orbitals)
     {
         if (orbitals.channels().size() == 2)
@@ -856,36 +813,26 @@ public final class WavefunctionScheduler implements AutoCloseable
         return (int) Arrays.stream(orbitals.channels().getFirst().occupancy()).filter(occupancy -> occupancy == 1).count() + 1;
     }
 
-    /**
-     * @param orbitals a calculation
-     * @return how many electrons it holds
-     */
+    /** The number of electrons in the calculation. */
     static int electronsIn(MolecularOrbitals orbitals)
     {
         return orbitals.channels().stream().mapToInt(channel -> Arrays.stream(channel.occupancy()).sum()).sum();
     }
 
     /**
-     * How many electrons the session and each of its molecules has treated explicitly, from which the spins they can have follow.
+     * Explicitly treated electron counts for a session and each of its molecules.
      *
-     * @param total the electrons of the whole session
-     * @param molecules the electrons of each molecule
+     * @param molecules one entry per molecule
      */
     public record Electrons(int total, List<Part> molecules)
     {
-        /**
-         * @param atom an atom of the molecule
-         * @param electrons how many electrons it has
-         */
+        /** A molecule, identified by one of its atoms, and its electron count. */
         public record Part(String atom, int electrons)
         {
         }
     }
 
-    /**
-     * @param session the session
-     * @return how many electrons the session has, and each of its molecules
-     */
+    /** The electron counts of the session and each of its molecules. */
     public static Electrons electrons(StudioSession session)
     {
         StudioSession.Described described = session.describe();
@@ -945,13 +892,7 @@ public final class WavefunctionScheduler implements AutoCloseable
         BasisLibrary library = BasisLibrary.cep31g();
         ScfSettings settings = ScfSettings.defaults().withListener(listener);
         int electrons = ChargeModels.electrons(structure, library);
-        int multiplicity = requested == null ? (electrons % 2 == 0 ? 1 : 2) : requested;
-        // the unpaired electrons are the multiplicity less one, and the rest pair up, so they must be as many fewer than the electrons as is even
-        if (multiplicity < 1 || multiplicity > electrons + 1 || (multiplicity - 1) % 2 != electrons % 2)
-        {
-            throw new IllegalArgumentException("A multiplicity of " + multiplicity + " is not possible with " + electrons + " electrons; it must be "
-                    + (electrons % 2 == 0 ? "odd: 1, 3, 5…" : "even: 2, 4, 6…"));
-        }
+        int multiplicity = ChargeModels.multiplicityFor(electrons, requested);
         if (ChargeModels.RHF.equals(model) && multiplicity != 1)
         {
             throw new IllegalArgumentException("Closed-shell restricted Hartree-Fock can only be a singlet; choose unrestricted or restricted open-shell for a multiplicity of " + multiplicity);

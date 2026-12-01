@@ -66,11 +66,8 @@ public final class ChargeModels
     }
 
     /**
-     * @param id the name of the model, one of {@link #IDS}
-     * @param multiplicity the spin multiplicity to calculate at, or {@code null} for the lowest the electron count allows; it means nothing to the
-     *     formal charges, which are not calculated
-     * @param listener told how a quantum calculation is getting on, and able to stop it
-     * @return the model
+     * @param multiplicity spin multiplicity, or {@code null} for the lowest the electron count allows; ignored by the formal charges
+     * @param listener told of calculation progress and able to stop it
      * @throws IllegalArgumentException if there is no model of that name
      */
     public static PartialChargeModel create(String id, Integer multiplicity, ScfListener listener)
@@ -89,15 +86,15 @@ public final class ChargeModels
     }
 
     /**
-     * @param electrons how many electrons there are
-     * @param multiplicity the spin multiplicity asked for, or {@code null} for the lowest the electron count allows
-     * @return the multiplicity to calculate at
-     * @throws IllegalArgumentException if the electrons cannot have the multiplicity
+     * Returns the multiplicity to use, defaulting to the lowest the electron count allows.
+     *
+     * @param multiplicity the requested multiplicity, or {@code null}
+     * @throws IllegalArgumentException if the electron count cannot have the multiplicity
      */
     static int multiplicityFor(int electrons, Integer multiplicity)
     {
         int chosen = multiplicity == null ? (electrons % 2 == 0 ? 1 : 2) : multiplicity;
-        // the unpaired electrons are the multiplicity less one, and the rest pair up, so they must be as many fewer than the electrons as is even
+        // unpaired electrons number multiplicity - 1, and the remaining electrons must pair up
         if (chosen < 1 || chosen > electrons + 1 || (chosen - 1) % 2 != electrons % 2)
         {
             throw new IllegalArgumentException("A multiplicity of " + chosen + " is not possible with " + electrons + " electrons; it must be "
@@ -163,7 +160,7 @@ public final class ChargeModels
     }
 
     /**
-     * Closed-shell restricted Hartree-Fock, which is a singlet and so refuses any other spin.
+     * Closed-shell restricted Hartree-Fock, which only allows a singlet.
      */
     private static final class Closed implements PartialChargeModel
     {
@@ -204,7 +201,7 @@ public final class ChargeModels
     }
 
     /**
-     * Gives the model the spin it was asked for, or the lowest the electron count allows.
+     * Gives the model the requested spin, or the lowest the electron count allows.
      */
     private static final class Spin implements PartialChargeModel
     {
@@ -241,7 +238,7 @@ public final class ChargeModels
     }
 
     /**
-     * Restricted Hartree-Fock where the electrons pair up, and unrestricted where they do not or where another spin is asked for.
+     * Restricted Hartree-Fock for a singlet, otherwise unrestricted.
      */
     private static final class Automatic implements PartialChargeModel
     {

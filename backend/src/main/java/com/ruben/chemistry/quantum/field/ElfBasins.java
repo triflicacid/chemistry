@@ -15,13 +15,13 @@ import java.util.Map;
  */
 public final class ElfBasins
 {
-    /** An atom is attached to a basin if its nucleus is within this many covalent radii of the basin's maximum. */
+    /** Covalent-radius multiple within which an atom is attached to a basin maximum. */
     private static final double ATTACHED = 1.35;
 
-    /** An atom is a hydrogen, for the purpose of telling a bond to it from a lone pair on it, if its covalent radius is under this, in ångström. */
+    /** Covalent radius (ångström) below which an atom counts as hydrogen. */
     private static final double HYDROGEN = 0.4;
 
-    /** A hydrogen is bonded to an atom if their nuclei are within this many of the sum of their covalent radii. */
+    /** Multiple of the covalent-radii sum within which a hydrogen is bonded to an atom. */
     private static final double BONDED = 1.3;
 
     private ElfBasins()
@@ -29,20 +29,15 @@ public final class ElfBasins
     }
 
     /**
-     * One basin.
+     * One ELF basin.
      *
-     * @param id which basin it is, counting from one
-     * @param attractor where its maximum is, in ångström
-     * @param elf the value of the function at its maximum
-     * @param population how many electrons are in it
-     * @param atoms the indices of the atoms it is attached to, in the order of the centres the partition was made with
+     * @param attractor position of the maximum in ångström
+     * @param population electron count
+     * @param atoms indices of the attached atoms, in the order of the partition's centres
      */
     public record Basin(int id, Vec3 attractor, double elf, double population, List<Integer> atoms)
     {
-        /**
-         * @return what kind of pair it is: a lone pair if it belongs to one atom, a bond if it joins two, a multicentre bond if it joins more, or
-         *     unattached if no atom is near enough to claim it
-         */
+        /** Lone pair, bond, multicentre bond, or unattached, by how many atoms claim the basin. */
         public String kind()
         {
             return switch (atoms.size())
@@ -56,29 +51,27 @@ public final class ElfBasins
     }
 
     /**
-     * The basins of a function on a grid.
+     * The basins of an ELF grid.
      *
-     * @param labels which basin each point is in, as a whole number from one, or zero for a point that is in none, running along x fastest, then y,
-     *     then z
-     * @param basins the basins, from the most localised
+     * @param labels basin id per point (x fastest, then y, then z), or zero for none
+     * @param basins basins ordered from most localised
      */
     public record Partition(float[] labels, List<Basin> basins)
     {
     }
 
     /**
-     * @param elf the function at each point of the grid, running along x fastest, then y, then z, which is zero where it was not worked out
-     * @param density the electron density at each point, in electrons per cubic bohr
-     * @param grid where the points are, in ångström
-     * @param centres where the atoms are, in ångström
-     * @param radii the covalent radius of each atom, in ångström, which sets how near it must be to a basin to be attached to it
-     * @param least the least value of the function at a basin's maximum for it to be a basin at all
-     * @param smallest the fewest electrons a basin can hold and still be one, since the density is so thin in the tail that its function has maxima there
-     *     that hold next to nothing
-     * @param persistence how much a maximum must stand above the lowest pass to the next higher maximum to be a basin of its own: a lower one is
-     *     taken as a ripple on the next, and the two are joined
-     * @return the basins and which point is in which
-     * @throws IllegalArgumentException if the fields are not the size of the grid, or there is not a radius for each atom
+     * Partitions the ELF into basins.
+     *
+     * @param elf ELF per point (x fastest, then y, then z); zero where not computed
+     * @param density electron density per point, in electrons per cubic bohr
+     * @param grid points in ångström
+     * @param centres atom positions in ångström
+     * @param radii covalent radius per atom in ångström
+     * @param least minimum ELF at a maximum for it to count as a basin
+     * @param smallest minimum population, to discard near-empty tail maxima
+     * @param persistence minimum height of a maximum above its lowest pass to a higher maximum; lower ones merge into it
+     * @throws IllegalArgumentException if array sizes do not match the grid or atoms
      */
     public static Partition partition(float[] elf, float[] density, FieldGrid grid, List<Vec3> centres, List<Double> radii, double least, double smallest, double persistence)
     {
@@ -95,7 +88,7 @@ public final class ElfBasins
         int[] root = ascend(elf, grid);
         Map<Integer, Integer> group = join(elf, grid, root, persistence);
 
-        // the maxima that stand, from the most localised, each of which is a basin
+        // maxima that survive merging, most localised first
         List<Integer> maxima = new ArrayList<>(new java.util.LinkedHashSet<>(group.values()));
         maxima.removeIf(top -> elf[top] < least);
         maxima.sort(Comparator.comparingDouble((Integer top) -> -elf[top]).thenComparingInt(top -> top));
@@ -147,7 +140,7 @@ public final class ElfBasins
                     atoms.add(atom);
                 }
             }
-            // a basin on a hydrogen is a bond to it, since a hydrogen has no core of its own to hold a pair that is not shared
+            // a basin on a hydrogen is a bond: hydrogen has no core to hold an unshared pair
             if (atoms.size() == 1 && radii.get(atoms.getFirst()) < HYDROGEN)
             {
                 int hydrogen = atoms.getFirst();
@@ -169,7 +162,7 @@ public final class ElfBasins
             }
             basins.add(new Basin(renumber[id], attractor, elf[top], electrons[id], atoms));
         }
-        // the points of a basin that was left out belong to none, and the others are numbered from one again
+        // dropped basins' points get label zero; remaining basins are renumbered from one
         for (int at = 0; at < size; at++)
         {
             labels[at] = labels[at] == 0 ? 0 : renumber[(int) labels[at]];
@@ -182,12 +175,7 @@ public final class ElfBasins
         return Math.sqrt(Math.pow(a.x() - b.x(), 2) + Math.pow(a.y() - b.y(), 2) + Math.pow(a.z() - b.z(), 2));
     }
 
-    /**
-     * @param elf the function at each point
-     * @param grid where the points are
-     * @return for each point, the point it climbs to by always stepping to the highest of its twenty-six neighbours, which is a maximum, or minus one
-     *     for a point where the function is zero
-     */
+    /** Steepest-ascent maximum index for each point (26 neighbours), or -1 where the ELF is zero. */
     private static int[] ascend(float[] elf, FieldGrid grid)
     {
         int size = grid.size();
@@ -219,7 +207,7 @@ public final class ElfBasins
                                     continue;
                                 }
                                 int other = grid.indexOf(ni, nj, nk);
-                                // where two points are as high as each other the later one wins, so that every plateau climbs to one point
+                                // ties go to the later point so each plateau climbs to one maximum
                                 if (elf[other] > elf[best] || (elf[other] == elf[best] && other > best))
                                 {
                                     best = other;
@@ -274,17 +262,14 @@ public final class ElfBasins
     }
 
     /**
-     * Joins maxima that are only ripples on a higher one, as the lowest pass between them is hardly lower than the lower of the two.
+     * Merges maxima whose height above the lowest pass to a higher maximum is under {@code persistence}.
      *
-     * @param elf the function at each point
-     * @param grid where the points are
-     * @param root the maximum each point climbs to, or minus one
-     * @param persistence how much the lower maximum must stand above the pass between them to be kept apart
-     * @return for each maximum, the highest maximum of the group it is joined to
+     * @param root maximum each point climbs to, or -1
+     * @return each maximum mapped to the highest maximum of its merged group
      */
     private static Map<Integer, Integer> join(float[] elf, FieldGrid grid, int[] root, double persistence)
     {
-        // the lowest pass between each pair of neighbouring basins is the highest value along their meeting, taking the lower side of each step
+        // lowest pass between neighbouring basins = highest value along their boundary, taking the lower side of each step
         Map<Long, Float> pass = new HashMap<>();
         int[][] steps = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
         for (int k = 0; k < grid.nz(); k++)
@@ -341,7 +326,7 @@ public final class ElfBasins
             double lower = Math.min(elf[a], elf[b]);
             if (lower - entry.getValue() < persistence)
             {
-                // the higher maximum stands for the group
+                // the higher maximum represents the group
                 if (elf[a] > elf[b] || (elf[a] == elf[b] && a > b))
                 {
                     parent.put(b, a);

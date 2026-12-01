@@ -19,10 +19,10 @@ public final class ElectronFields
     }
 
     /**
-     * @param orbitals the calculation, whose density matrix holds all the electrons
-     * @param grid the points to evaluate it at, in ångström
-     * @param check called once for each slice of the grid, and able to stop the evaluation by throwing
-     * @return the density at each point, in electrons per cubic bohr, running along x fastest, then y, then z
+     * The electron density at each grid point, in electrons per cubic bohr (x fastest, then y, then z).
+     *
+     * @param grid points in ångström
+     * @param check called once per grid slice; may abort by throwing
      */
     public static float[] evaluate(MolecularOrbitals orbitals, FieldGrid grid, Runnable check)
     {
@@ -30,11 +30,10 @@ public final class ElectronFields
     }
 
     /**
-     * @param orbitals the calculation
-     * @param grid the points to evaluate it at, in ångström
-     * @param check called once for each slice of the grid, and able to stop the evaluation by throwing
-     * @return the spin density at each point, the electrons of spin up less those of spin down, in electrons per cubic bohr, running along x
-     *     fastest, then y, then z; which is positive where spin up is in excess and negative where spin down is
+     * The spin density (spin up minus spin down) at each grid point, in electrons per cubic bohr (x fastest, then y, then z).
+     *
+     * @param grid points in ångström
+     * @param check called once per grid slice; may abort by throwing
      */
     public static float[] spin(MolecularOrbitals orbitals, FieldGrid grid, Runnable check)
     {
@@ -88,16 +87,12 @@ public final class ElectronFields
     }
 
     /**
-     * The deformation density: the electron density of a molecule less the densities of its atoms as free atoms in the same places, which shows what
-     * bonding does to the electrons. It is positive where electrons have gathered, as in a bond or a lone pair, and negative where they have left.
+     * The deformation density: molecular density minus the free-atom densities at the same centres, in electrons per cubic bohr.
      *
-     * @param orbitals the calculation of the molecule
-     * @param centres where its atoms are, in ångström, in the order of {@code atoms}
-     * @param atoms the density of each atom as a free atom
-     * @param grid the points to evaluate it at, in ångström
-     * @param check called once for each slice of the grid, and able to stop the evaluation by throwing
-     * @return the molecule's density less its atoms', in electrons per cubic bohr, running along x fastest, then y, then z
-     * @throws IllegalArgumentException if there is not a density for each centre
+     * @param centres atom positions in ångström, in the order of {@code atoms}
+     * @param grid points in ångström
+     * @param check called once per grid slice; may abort by throwing
+     * @throws IllegalArgumentException if {@code atoms} and {@code centres} differ in size
      */
     public static float[] deformation(MolecularOrbitals orbitals, List<Vec3> centres, List<AtomicDensity> atoms, FieldGrid grid, Runnable check)
     {
@@ -134,13 +129,10 @@ public final class ElectronFields
     }
 
     /**
-     * The negative of the Laplacian of the electron density, which is positive where charge is concentrated.
+     * Minus the Laplacian of the density (positive where charge is concentrated), in electrons per bohr^5.
      *
-     * @param orbitals the calculation, whose density matrix holds all the electrons
-     * @param grid the points to evaluate it at, in ångström
-     * @param check called once for each slice of the grid, and able to stop the evaluation by throwing
-     * @return minus the sum of the second derivatives of the density at each point, in electrons per fifth power of a bohr, running along x
-     *     fastest, then y, then z
+     * @param grid points in ångström
+     * @param check called once per grid slice; may abort by throwing
      */
     public static float[] negativeLaplacian(MolecularOrbitals orbitals, FieldGrid grid, Runnable check)
     {
@@ -202,21 +194,12 @@ public final class ElectronFields
     }
 
     /**
-     * The electron localisation function, which is near one where electrons are paired and apart from others, as in a bond, a lone pair or a
-     * core, and about a half where they are as free as in a uniform gas of the same density. It is found from the density matrices alone: the
-     * density, its gradient and the kinetic energy density of each spin, which a set of orbitals gives as {@code sum over the density matrix of the
-     * gradient of one basis function times the gradient of another}.
+     * The electron localisation function, {@code 1 / (1 + (D / D0)^2)} in [0, 1], with Pauli kinetic energy {@code D = tau - |grad rho|^2 / (4 rho)}
+     * and uniform-gas value {@code D0}, both summed over spins.
      *
-     * <p>Each spin's Pauli kinetic energy {@code D = tau - |grad rho|^2 / (4 rho)} is compared with that of a uniform gas of its density, and the
-     * function is {@code 1 / (1 + (D / D0)^2)}, with both spins' parts added before they are compared so that a closed shell gives the usual
-     * function and an open shell gives one value for the whole.
-     *
-     * @param orbitals the calculation
-     * @param grid the points to evaluate it at, in ångström
-     * @param least the density, in electrons per cubic bohr, below which the function is not worked out and is zero, since in the tail of a
-     *     density it tends to one whatever is there
-     * @param check called once for each slice of the grid, and able to stop the evaluation by throwing
-     * @return the function at each point, from zero to one, running along x fastest, then y, then z
+     * @param grid points in ångström
+     * @param least density (electrons per cubic bohr) below which the result is set to zero, as the function tends to one in density tails
+     * @param check called once per grid slice; may abort by throwing
      */
     public static float[] localisation(MolecularOrbitals orbitals, FieldGrid grid, double least, Runnable check)
     {
@@ -278,15 +261,13 @@ public final class ElectronFields
         return values;
     }
 
-    /** The kinetic energy density of a uniform gas of one spin, divided by its density to the five thirds: {@code (3/5) (6 pi^2)^(2/3)}. */
+    /** Uniform-gas kinetic energy density per spin divided by rho^(5/3): {@code (3/5) (6 pi^2)^(2/3)}. */
     private static final double UNIFORM_GAS = 0.6 * Math.cbrt(36.0 * Math.PI * Math.PI * Math.PI * Math.PI);
 
     /**
-     * @param p one spin's density matrix
-     * @param chi the values of the basis functions at a point, then their slopes along x, y and z
-     * @param n how many basis functions there are
-     * @return the density of that spin there, its kinetic energy density {@code sum of P (slope of one) . (slope of another)}, and the square of
-     *     the length of the gradient of its density
+     * One spin's density, kinetic energy density {@code sum P_ij grad chi_i . grad chi_j} and {@code |grad rho|^2}, in that order.
+     *
+     * @param chi basis function values at a point, then their x, y and z slopes
      */
     private static double[] spinTerms(double[][] p, double[][] chi, int n)
     {
@@ -316,16 +297,12 @@ public final class ElectronFields
     }
 
     /**
-     * The electrostatic potential at every point of a flat grid, wherever the plane is.
+     * The electrostatic potential on a planar grid, in hartree per elementary charge (first axis fastest).
      *
-     * @param orbitals the calculation
-     * @param origin the point at the low end of both axes of the plane, in ångström
-     * @param stepU the step from one point to the next along the first axis, in ångström
-     * @param stepV the step along the second axis, in ångström
-     * @param width how many points there are along the first axis
-     * @param height how many along the second
-     * @param check called once for each row of the plane, and able to stop the evaluation by throwing
-     * @return the potential at each point in hartree per elementary charge, running along the first axis fastest
+     * @param origin plane corner in ångström
+     * @param stepU step along the first axis in ångström
+     * @param stepV step along the second axis in ångström
+     * @param check called once per row; may abort by throwing
      */
     public static float[] potentialOnPlane(MolecularOrbitals orbitals, Vec3 origin, Vec3 stepU, Vec3 stepV, int width, int height, Runnable check)
     {
@@ -346,17 +323,12 @@ public final class ElectronFields
     }
 
     /**
-     * The electrostatic potential at the points of a grid where the density is within a band.
+     * The electrostatic potential, in hartree per elementary charge, at grid points whose density lies in [least, most]; NaN elsewhere.
      *
-     * @param orbitals the calculation
-     * @param grid the points, in ångström
-     * @param density the density at each point of the grid, as {@link #evaluate} gives it
-     * @param least the least density at which the potential is found, in electrons per cubic bohr
-     * @param most the greatest density at which the potential is found
-     * @param check called once for each slice of the grid, and able to stop the evaluation by throwing
-     * @return the potential at each point in hartree per elementary charge, running along x fastest, then y, then z, which is NaN at the points
-     *     where the density is outside the band
-     * @throws IllegalArgumentException if there is not a density for each point
+     * @param grid points in ångström
+     * @param density density per point as from {@link #evaluate}, in electrons per cubic bohr
+     * @param check called once per grid slice; may abort by throwing
+     * @throws IllegalArgumentException if {@code density} does not match the grid size
      */
     public static float[] potential(MolecularOrbitals orbitals, FieldGrid grid, float[] density, double least, double most, Runnable check)
     {

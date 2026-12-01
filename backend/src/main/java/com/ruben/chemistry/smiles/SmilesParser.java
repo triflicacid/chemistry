@@ -42,7 +42,7 @@ public final class SmilesParser
     /** Collects the double bonds and directional bonds parsed so far, and declares their stereo. */
     private final StereoTracker<Atom> stereo = new StereoTracker<>(builder::setDoubleBondStereo);
 
-    /** Each stereocentre's chirality, held until its ring bonds are closed and their order is known. */
+    /** Stereocentre chirality, held until ring bonds are closed and bond order is known. */
     private final Map<Atom, Chirality> stereocentres = new IdentityHashMap<>();
 
     /** Ring-closure digits still waiting for their second occurrence, in the order they were opened. */
@@ -313,10 +313,7 @@ public final class SmilesParser
         return hasPrecedingAtom && hasImplicitHydrogen ? asWritten.flip() : asWritten;
     }
 
-    /**
-     * Declares each stereocentre's chirality, reversed where its bonds are stored an odd reordering away from how
-     * they were written.
-     */
+    /** Declares each stereocentre's chirality, flipped where its recorded bond order is an odd permutation of the written one. */
     private void declareChirality()
     {
         stereocentres.forEach((atom, chirality) ->
@@ -640,7 +637,7 @@ public final class SmilesParser
      * An as-yet-unmatched ring-closure digit, recorded at the atom it was opened on.
      *
      * @param atom the atom the ring closure was opened on
-     * @param place where the ring bond falls among that atom's bonds
+     * @param place the ring bond's position among the atom's bonds
      * @param bondSymbol the bond symbol written immediately before the digit when it was opened, or {@code null}
      * @param writtenSpan where this end of the bond was written: its digits, with any symbol before them
      * @param position the opening digit's source position, for error reporting if it's never closed

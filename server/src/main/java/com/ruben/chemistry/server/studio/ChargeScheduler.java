@@ -38,10 +38,8 @@ public final class ChargeScheduler implements AutoCloseable
         PartialChargeModel create(String id, ScfListener listener);
 
         /**
-         * @param id the name the client asked for the model by
-         * @param multiplicity the spin multiplicity to calculate at, or {@code null} for the lowest the electron count allows
-         * @param listener told how a quantum calculation is getting on, and able to stop it
-         * @return the model, which is the same whatever the spin for one that does not take it
+         * @param multiplicity spin multiplicity, or {@code null} for the lowest the electron count allows
+         * @param listener told of calculation progress and able to stop it
          * @throws IllegalArgumentException if there is no model of that name
          */
         default PartialChargeModel create(String id, Integer multiplicity, ScfListener listener)
@@ -50,7 +48,7 @@ public final class ChargeScheduler implements AutoCloseable
         }
     }
 
-    /** The models of {@link ChargeModels}, which can be made at a spin. */
+    /** The {@link ChargeModels}. */
     private static final class Standard implements Models
     {
         @Override
@@ -132,13 +130,11 @@ public final class ChargeScheduler implements AutoCloseable
     }
 
     /**
-     * Assigns the charges of the session once it has been left alone, at a spin that is asked for.
+     * Assigns the session's charges once it has settled, at the given spin.
      *
-     * @param session the session to calculate charges for
-     * @param requested the name of the model to assign them with
-     * @param multiplicity the spin multiplicity to calculate at, or {@code null} for the lowest the electron count allows
-     * @param progress told how the calculation is getting on, from another thread, while it is not out of date
-     * @param deliver told the result, from another thread, only if it is not out of date
+     * @param multiplicity spin multiplicity, or {@code null} for the lowest the electron count allows
+     * @param progress called from another thread while the result is current
+     * @param deliver called from another thread only if the result is current
      */
     public void schedule(StudioSession session, String requested, Integer multiplicity, Consumer<ChargeProgress> progress, Consumer<ChargeReport> deliver)
     {

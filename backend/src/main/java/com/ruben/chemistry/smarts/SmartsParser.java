@@ -47,7 +47,7 @@ public final class SmartsParser
     /** Collects the double bonds and directional bonds parsed so far, and declares their stereo. */
     private final StereoTracker<QueryAtom> stereo = new StereoTracker<>(builder::setDoubleBondStereo);
 
-    /** Each stereocentre's chirality, held until its ring bonds are closed and their order is known. */
+    /** Stereocentre chirality, held until ring bonds are closed and bond order is known. */
     private final List<Stereocentre> stereocentres = new ArrayList<>();
 
     /** Ring-closure digits still waiting for their second occurrence, in the order they were opened. */
@@ -227,10 +227,7 @@ public final class SmartsParser
         return previousAtom != null && hasImplicitHydrogen ? asWritten.flip() : asWritten;
     }
 
-    /**
-     * Declares each stereocentre's chirality, reversed where its bonds are stored an odd reordering away from how
-     * they were written.
-     */
+    /** Declares each stereocentre's chirality, flipped where its recorded bond order is an odd permutation of the written one. */
     private void declareChirality()
     {
         for (Stereocentre centre : stereocentres)
@@ -437,7 +434,7 @@ public final class SmartsParser
      * An as-yet-unmatched ring-closure digit, recorded at the atom it was opened on.
      *
      * @param atom the atom the ring closure was opened on
-     * @param place where the ring bond falls among that atom's bonds
+     * @param place the ring bond's position among the atom's bonds
      * @param bondResult the bond expression result written immediately before the digit when it was opened, or {@code null}
      * @param isDoubleBond {@code true} if {@code bondResult} denotes a literal double bond
      * @param position the opening digit's source position, for error reporting if it's never closed
@@ -447,11 +444,9 @@ public final class SmartsParser
     }
 
     /**
-     * A chiral atom position not yet declared to the builder.
+     * A chiral atom not yet declared to the builder.
      *
-     * @param atom the atom position
-     * @param chirality its chirality, with any implicit hydrogen already accounted for
-     * @param hasImplicitHydrogen whether its expression counts an implicit hydrogen
+     * @param chirality with any implicit hydrogen already accounted for
      */
     private record Stereocentre(QueryAtom atom, Chirality chirality, boolean hasImplicitHydrogen)
     {

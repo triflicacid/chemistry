@@ -17,19 +17,19 @@ import java.util.stream.IntStream;
  */
 public final class AtomicDensity
 {
-    /** The most valence electrons an atom can have for a reference to be made of it: those of the main-group elements, which fill an s and a p shell. */
+    /** Maximum valence electron count for a reference atom (main-group s and p shells). */
     private static final int MOST_VALENCE_ELECTRONS = 8;
 
-    /** The distance between the radii the average is worked out at, in bohr. */
+    /** Radial spacing of the averaged table, in bohr. */
     private static final double STEP = 0.02;
 
-    /** How far from the nucleus the average is worked out, in bohr, beyond which the density of an atom is nothing. */
+    /** Radius in bohr beyond which the density is taken as zero. */
     private static final double REACH = 14.0;
 
-    /** How many directions across the poles the average is taken over, by Gauss-Legendre quadrature, which is exact for the shapes a p shell makes. */
+    /** Gauss-Legendre points over cos(theta); exact for p-shell angular shapes. */
     private static final int POLAR_POINTS = 10;
 
-    /** How many directions round the axis the average is taken over, evenly spaced. */
+    /** Evenly spaced points around the axis. */
     private static final int AZIMUTHAL_POINTS = 12;
 
     private final double[] table;
@@ -40,13 +40,9 @@ public final class AtomicDensity
     }
 
     /**
-     * Works out the density of a free atom.
+     * The spherically averaged density of the free main-group atom.
      *
-     * @param element the symbol of the element
-     * @param library the basis sets and core potentials to calculate it with
-     * @return its density averaged over every direction
-     * @throws IllegalArgumentException if the element is not in the library, has no reference atom because it is not a main-group element, or its
-     *     calculation does not converge
+     * @throws IllegalArgumentException if the element is missing from the library, is not main-group, or fails to converge
      */
     public static AtomicDensity of(String element, BasisLibrary library)
     {
@@ -72,10 +68,10 @@ public final class AtomicDensity
     }
 
     /**
-     * @param element the symbol of the element, for the message
-     * @param valence how many electrons the atom has that are treated explicitly
-     * @return the spin multiplicity of the lowest-energy state of the atom by Hund's rule: as many unpaired electrons as the s and p shells allow
-     * @throws IllegalArgumentException if the atom has no valence electrons, or more than a filled s and p shell holds, as a transition metal does
+     * The Hund's-rule ground-state spin multiplicity for an s/p-shell valence count.
+     *
+     * @param valence explicitly treated electrons in the shell
+     * @throws IllegalArgumentException if there are no valence electrons or more than a filled s and p shell holds
      */
     static int groundStateMultiplicity(String element, int valence)
     {
@@ -95,8 +91,7 @@ public final class AtomicDensity
     }
 
     /**
-     * @param distance the distance from the nucleus, in bohr
-     * @return the density there, in electrons per cubic bohr, which is nothing beyond the reach the atom was worked out to
+     * The density in electrons per cubic bohr at a distance in bohr; zero beyond the tabulated reach.
      */
     public double at(double distance)
     {
@@ -110,10 +105,7 @@ public final class AtomicDensity
         return table[below] * (1.0 - fraction) + table[below + 1] * fraction;
     }
 
-    /**
-     * @param orbitals the calculation of the atom
-     * @return its density averaged over every direction
-     */
+    /** Averages the atom's density over all directions. */
     private static AtomicDensity average(MolecularOrbitals orbitals)
     {
         List<ContractedGaussian> functions = orbitals.basis().functions();
@@ -164,23 +156,20 @@ public final class AtomicDensity
                     total += quadrature[1][polar] * rho;
                 }
             }
-            // the weights add up to two, across the whole range of the cosine, and the azimuthal points are equally weighted
+            // polar weights sum to 2; azimuthal points are equally weighted
             table[i] = total / (2.0 * AZIMUTHAL_POINTS);
         });
         return new AtomicDensity(table);
     }
 
-    /**
-     * @param count how many points
-     * @return the nodes and then the weights of Gauss-Legendre quadrature of that many points on the range from minus one to one
-     */
+    /** Gauss-Legendre nodes then weights on [-1, 1] for {@code count} points. */
     static double[][] gaussLegendre(int count)
     {
         double[] nodes = new double[count];
         double[] weights = new double[count];
         for (int i = 0; i < (count + 1) / 2; i++)
         {
-            // a first guess for the root, which Newton's method sharpens
+            // initial root guess for Newton's method
             double x = Math.cos(Math.PI * (i + 0.75) / (count + 0.5));
             double derivative = 1.0;
             for (int iteration = 0; iteration < 100; iteration++)

@@ -981,9 +981,8 @@ public final class StudioSocketEndpoint extends SocketEndpoint
     }
 
     /**
-     * Asks for the reduced density gradient of a session, with the density signed by its curvature, on a grid round its atoms. The answer says
-     * only that the request was understood; the fields follow, from another thread, as {@code nci.result}, which is dropped if the session has
-     * moved on by then.
+     * Asks for the reduced density gradient of a session, with density signed by curvature, on a grid round its atoms; it follows as
+     * {@code nci.result}.
      *
      * @param context the connection that asked
      * @param body the message
@@ -1021,15 +1020,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /**
-     * Makes the server forget the calculations it has kept for a session, so that whatever is asked for next is calculated afresh. The answer is the
-     * acknowledgement, which says how many were forgotten.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Makes the server forget a session's kept calculations, acknowledging with how many. */
     private void resetCalculations(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.GridRequest request;
@@ -1060,15 +1051,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /**
-     * Says how many electrons a session has, and each of its molecules, which is what the spin it can be calculated at depends on. The answer is the
-     * acknowledgement itself, since it takes no calculation.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Acknowledges with the electron counts of a session and each of its molecules, which determine the allowed spins. */
     private void requestElectrons(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.GridRequest request;
@@ -1101,15 +1084,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /**
-     * Asks for the electron localisation function of a session split into its basins, which are its lone pairs and bonds. The answer says only that the
-     * request was understood; the basins follow, from another thread, as {@code basins.result}, which is dropped if the session has moved on by then.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Asks for the electron localisation function basins (lone pairs and bonds) of a session; they follow as {@code basins.result}. */
     private void requestBasins(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.GridRequest request;
@@ -1141,15 +1116,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /**
-     * Asks for a scalar field of a session, on a grid round its atoms. The answer says only that the request was understood; the field follows, from
-     * another thread, as {@code scalar.result}, which is dropped if the session has moved on by then.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Asks for a scalar field of a session on a grid round its atoms; it follows as {@code scalar.result}. */
     private void requestScalarField(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.ScalarFieldRequest request;
@@ -1188,14 +1155,8 @@ public final class StudioSocketEndpoint extends SocketEndpoint
     }
 
     /**
-     * Asks for the electrostatic potential of a session on a flat grid across its molecules. The answer says only that the request was
-     * understood; the field follows, from another thread, as {@code plane.result}, which is dropped if the session has moved on by then or
-     * a newer request for a plane has been made.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
+     * Asks for the electrostatic potential on a plane across a session's molecules; it follows as {@code plane.result}, and is dropped if a
+     * newer plane request supersedes it.
      */
     private void requestPlane(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {

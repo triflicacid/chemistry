@@ -122,17 +122,14 @@ public final class ContractedGaussian
         return sum * Math.pow(dx, angular.lx()) * Math.pow(dy, angular.ly()) * Math.pow(dz, angular.lz());
     }
 
-    /** How many numbers {@link #derivativesAt} fills in: the value, three first derivatives and six second derivatives. */
+    /** Length of the array {@link #derivativesAt} fills. */
     public static final int DERIVATIVES = 10;
 
     /**
-     * Finds the value of the function at a point together with its first and second derivatives.
+     * Evaluates the function and its first and second derivatives at a point given in bohr.
      *
-     * @param x the x coordinate of a point, in bohr
-     * @param y the y coordinate of the point, in bohr
-     * @param z the z coordinate of the point, in bohr
-     * @param into receives, in this order: the value, then the derivatives with respect to x, y and z, then those with respect to xx, yy, zz, xy, xz and yz
-     * @throws IllegalArgumentException if {@code into} has fewer than {@link #DERIVATIVES} places
+     * @param into receives the value, then d/dx, d/dy, d/dz, then d2/dx2, d2/dy2, d2/dz2, d2/dxdy, d2/dxdz, d2/dydz
+     * @throws IllegalArgumentException if {@code into} is shorter than {@link #DERIVATIVES}
      */
     public void derivativesAt(double x, double y, double z, double[] into)
     {
@@ -169,12 +166,9 @@ public final class ContractedGaussian
     }
 
     /**
-     * Finds one coordinate's part of a primitive: {@code d^l exp(-a d^2)} and its first two derivatives.
+     * Computes {@code d^l exp(-a d^2)} and its first two derivatives in d, with d in bohr.
      *
-     * @param d the distance from the centre along the axis, in bohr
-     * @param l the power of the distance
-     * @param a the exponent
-     * @param into receives the value, the first derivative and the second
+     * @param into receives the value, first derivative and second derivative
      */
     private static void along(double d, int l, double a, double[] into)
     {
@@ -184,11 +178,7 @@ public final class ContractedGaussian
         into[2] = (l * (l - 1) * power(d, l - 2) - 2.0 * a * (2 * l + 1) * power(d, l) + 4.0 * a * a * power(d, l + 2)) * decay;
     }
 
-    /**
-     * @param base a number
-     * @param exponent a whole number, which is negative only where the term it belongs to is multiplied by zero
-     * @return the base to that power, or zero for a negative power
-     */
+    /** Returns {@code base^exponent}, or zero for a negative exponent, whose term is multiplied by zero anyway. */
     private static double power(double base, int exponent)
     {
         return exponent < 0 ? 0.0 : Math.pow(base, exponent);

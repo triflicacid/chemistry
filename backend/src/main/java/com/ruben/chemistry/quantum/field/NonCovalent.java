@@ -9,22 +9,20 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 /**
- * The two fields a plot of non-covalent interactions is made of.
+ * The reduced density gradient and signed density used for non-covalent interaction plots.
  *
- * <p>The reduced density gradient {@code s = |∇ρ| / (2 (3π²)^(1/3) ρ^(4/3))} is small wherever the density neither rises nor falls steeply for its
- * size, which is true at a bond critical point and in the space where two molecules touch. Where it is small, the sign of the middle eigenvalue
- * of the density's Hessian says what kind of contact it is: negative where the density is drawn together along the contact, as in a hydrogen
- * bond, and positive where it is pushed apart, as in a clash or inside a ring.
+ * <p>{@code s = |∇ρ| / (2 (3π²)^(1/3) ρ^(4/3))} is small at bond critical points and where molecules touch; the sign of the Hessian's middle
+ * eigenvalue separates attractive contacts (negative, e.g. hydrogen bonds) from repulsive ones (positive, e.g. clashes, ring interiors).
  */
 public final class NonCovalent
 {
-    /** The value the reduced density gradient is given where there is no density to speak of, which is more than any surface is drawn at. */
+    /** Reduced gradient assigned where there is no density; above any plotted isovalue. */
     public static final float FAR = 100.0f;
 
-    /** The density, in electrons per cubic bohr, below which a point is taken to be in empty space. */
+    /** Density (electrons per cubic bohr) below which a point is treated as empty space. */
     private static final double EMPTY = 1.0e-10;
 
-    /** The factor that makes the reduced density gradient dimensionless: {@code 1 / (2 (3π²)^(1/3))}. */
+    /** Makes the reduced gradient dimensionless: {@code 1 / (2 (3π²)^(1/3))}. */
     private static final double SCALE = 1.0 / (2.0 * Math.cbrt(3.0 * Math.PI * Math.PI));
 
     private NonCovalent()
@@ -32,20 +30,20 @@ public final class NonCovalent
     }
 
     /**
-     * Both fields of a grid.
+     * Both fields on a grid, each with x fastest, then y, then z.
      *
-     * @param reducedGradient the reduced density gradient at each point, which is {@link #FAR} where there is no density, running along x fastest, then y, then z
-     * @param signedDensity the density at each point, in electrons per cubic bohr, with the sign of the middle eigenvalue of its Hessian
+     * @param reducedGradient reduced density gradient, {@link #FAR} where there is no density
+     * @param signedDensity density in electrons per cubic bohr, signed by the Hessian's middle eigenvalue
      */
     public record Fields(float[] reducedGradient, float[] signedDensity)
     {
     }
 
     /**
-     * @param orbitals the calculation, whose density matrix holds all the electrons
-     * @param grid the points to evaluate it at, in ångström
-     * @param check called once for each slice of the grid, and able to stop the evaluation by throwing
-     * @return the reduced density gradient and the signed density at each point
+     * Evaluates both fields at each grid point.
+     *
+     * @param grid points in ångström
+     * @param check called once per grid slice; may abort by throwing
      */
     public static Fields evaluate(MolecularOrbitals orbitals, FieldGrid grid, Runnable check)
     {
@@ -85,7 +83,7 @@ public final class NonCovalent
                         }
                     }
 
-                    // the density matrix applied to the values and to the three slopes, which is all the second derivatives of the density need
+                    // density matrix times the values and the three slopes; enough for the density's second derivatives
                     for (int part = 0; part < 4; part++)
                     {
                         for (int mu = 0; mu < n; mu++)
@@ -110,17 +108,17 @@ public final class NonCovalent
     }
 
     /**
-     * @param chi the value and derivatives of every basis function at the point, in the order {@link ContractedGaussian#derivativesAt} gives them
-     * @param applied the density matrix times the values of the functions, then times each of their three slopes
-     * @param n how many basis functions there are
-     * @return the reduced density gradient and the signed density at the point
+     * The reduced gradient and signed density at a point.
+     *
+     * @param chi basis function values and derivatives, in the order of {@link ContractedGaussian#derivativesAt}
+     * @param applied density matrix times the function values, then times each of the three slopes
      */
     private static double[] fieldsAt(double[][] chi, double[][] applied, int n)
     {
         double rho = 0.0;
         double[] slope = new double[3];
         double[][] hessian = new double[3][3];
-        // the second derivatives of a basis function are paired with the density matrix applied to the values
+        // second derivatives of the basis functions pair with the density matrix applied to the values
         int[][] pairs = {{0, 0, 4}, {1, 1, 5}, {2, 2, 6}, {0, 1, 7}, {0, 2, 8}, {1, 2, 9}};
         for (int mu = 0; mu < n; mu++)
         {
@@ -148,15 +146,7 @@ public final class NonCovalent
         return new double[]{reduced, rho * Math.signum(middle)};
     }
 
-    /**
-     * @param xx the second derivative along x
-     * @param yy the second derivative along y
-     * @param zz the second derivative along z
-     * @param xy the mixed derivative in x and y
-     * @param xz the mixed derivative in x and z
-     * @param yz the mixed derivative in y and z
-     * @return the middle one of the three eigenvalues of that symmetric matrix
-     */
+    /** The middle eigenvalue of the symmetric matrix with the given second and mixed derivatives. */
     static double middleEigenvalue(double xx, double yy, double zz, double xy, double xz, double yz)
     {
         double offDiagonal = xy * xy + xz * xz + yz * yz;
@@ -169,7 +159,7 @@ public final class NonCovalent
         }
 
         double spread = Math.sqrt(((xx - mean) * (xx - mean) + (yy - mean) * (yy - mean) + (zz - mean) * (zz - mean) + 2.0 * offDiagonal) / 6.0);
-        // the determinant of (matrix - mean) / spread, whose eigenvalues are 2 cos(angle + 2πk/3)
+        // determinant of (matrix - mean) / spread has eigenvalues 2 cos(angle + 2πk/3)
         double bxx = (xx - mean) / spread;
         double byy = (yy - mean) / spread;
         double bzz = (zz - mean) / spread;
@@ -180,7 +170,7 @@ public final class NonCovalent
         double angle = Math.acos(Math.clamp(determinant / 2.0, -1.0, 1.0)) / 3.0;
         double largest = mean + spread * 2.0 * Math.cos(angle);
         double smallest = mean + spread * 2.0 * Math.cos(angle + 2.0 * Math.PI / 3.0);
-        // the three add up to the trace, so the one that is neither of the other two is what is left
+        // eigenvalues sum to the trace, so the middle one is the remainder
         return 3.0 * mean - largest - smallest;
     }
 }

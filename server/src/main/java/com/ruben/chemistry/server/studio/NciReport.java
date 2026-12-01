@@ -4,20 +4,15 @@ import com.ruben.chemistry.quantum.field.FieldGrid;
 import com.ruben.chemistry.quantum.field.NonCovalent;
 
 /**
- * The two fields a plot of non-covalent interactions is drawn from, on one grid.
+ * The reduced density gradient and signed density for a non-covalent interaction plot, on one grid.
  *
- * @param type always {@code nci.result}
- * @param sessionId the session this describes
- * @param version the version of the session whose geometry it was calculated from
  * @param status {@code complete} or {@code failed}
- * @param fragment an atom of the molecule it is of, as the client asked, or {@code null} for the whole session
- * @param grid where the points are, in the session's frame, in ångström, or {@code null} if there is no field
- * @param gradient every point's reduced density gradient, which has no unit, as a little-endian 32-bit float in base64, running along x
- *     fastest, then y, then z; or {@code null} if there is no field
- * @param signed every point's electron density in electrons per cubic bohr, negative where the middle eigenvalue of its Hessian is, in the same
- *     form; or {@code null} if there is no field
- * @param elapsedMs how long the calculation took, in milliseconds
- * @param message why there is no field, or {@code null} if there is one
+ * @param fragment an atom of the molecule, or {@code null} for the whole session
+ * @param grid in ångström, or {@code null} if there is no field
+ * @param gradient reduced density gradient (dimensionless) as base64 little-endian float32, x fastest then y then z; {@code null} if there is no field
+ * @param signed density in e/bohr³, signed by the middle Hessian eigenvalue, same encoding; {@code null} if there is no field
+ * @param elapsedMs milliseconds
+ * @param message why there is no field, or {@code null}
  */
 public record NciReport(
         String type,
@@ -34,37 +29,20 @@ public record NciReport(
     /** The type this message is sent as. */
     public static final String TYPE = "nci.result";
 
-    /**
-     * @param session the session the geometry is of
-     * @param version the version of the geometry
-     * @param fragment the molecule it is of, as an atom of it, or {@code null} for the whole session
-     * @param grid where the values are
-     * @param fields the two fields at each point of the grid
-     * @return the fields, with no time taken yet: see {@link #elapsed}
-     */
+    /** A complete report with zero elapsed time. */
     public static NciReport of(StudioSession session, long version, String fragment, FieldGrid grid, NonCovalent.Fields fields)
     {
         return new NciReport(TYPE, session.sessionId(), version, "complete", fragment, grid, FieldEncoding.encode(fields.reducedGradient()),
                 FieldEncoding.encode(fields.signedDensity()), 0, null);
     }
 
-    /**
-     * @param milliseconds how long the calculation took
-     * @return the same report with that time
-     */
+    /** This report with the given elapsed time. */
     public NciReport elapsed(long milliseconds)
     {
         return new NciReport(type, sessionId, version, status, fragment, grid, gradient, signed, milliseconds, message);
     }
 
-    /**
-     * @param session the session the geometry is of
-     * @param version the version of the geometry
-     * @param fragment the molecule that was asked for, as an atom of it, or {@code null} for the whole session
-     * @param elapsedMs how long it was tried for, in milliseconds
-     * @param message why
-     * @return a report that says so and nothing else
-     */
+    /** A failed report carrying only the reason. */
     public static NciReport failed(StudioSession session, long version, String fragment, long elapsedMs, String message)
     {
         return new NciReport(TYPE, session.sessionId(), version, "failed", fragment, null, null, null, elapsedMs, message);
