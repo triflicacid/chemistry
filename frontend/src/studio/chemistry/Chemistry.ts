@@ -77,33 +77,21 @@ export class Chemistry {
     rings.forEach((ring) => this.byId.set(ring.id, ring));
   }
 
-  /**
-   * Finds a ring.
-   *
-   * @param id a ring identifier
-   * @returns the ring, or undefined if there is none
-   */
+  /** Finds a ring by identifier, or undefined if there is none. */
   ring(id: string): StudioRing | undefined {
     return this.byId.get(id);
   }
 
   /**
-   * Finds the rings an atom or bond is part of.
+   * Finds the rings an atom or bond is part of, in the order the metadata lists them.
    *
    * @param kind whether `id` names an atom or a bond
-   * @param id the atom or bond identifier
-   * @returns the rings, in the order the metadata lists them
    */
   ringsOf(kind: "atom" | "bond", id: string): StudioRing[] {
     return this.rings.filter((ring) => (kind === "atom" ? ring.atoms : ring.bonds).includes(id));
   }
 
-  /**
-   * Finds the rings that share a pi system with a ring.
-   *
-   * @param ring the ring
-   * @returns every other ring fused into the same system
-   */
+  /** Finds every other ring fused into the same pi system as a ring. */
   fusedWith(ring: StudioRing): StudioRing[] {
     return ring.info.system === null ? [] : this.rings.filter((other) => other !== ring && other.info.system === ring.info.system);
   }

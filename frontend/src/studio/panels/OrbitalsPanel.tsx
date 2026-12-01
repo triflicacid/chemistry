@@ -72,12 +72,7 @@ export interface OrbitalsPanelProps {
   models: Models;
 }
 
-/**
- * The molecular orbitals of the structure, as an energy-level diagram where choosing a level draws that orbital in the scene.
- * They can be of everything together, of one molecule, or of every molecule on its own, side by side, where choosing a level
- * draws the same place in each, the HOMO of every molecule at once. Any kind of Hartree-Fock calculation can be asked for, and
- * an unrestricted one has a set of orbitals for each spin.
- */
+/** The molecular orbitals as an energy-level diagram, for everything together or per molecule, with a set for each spin when unrestricted. */
 export function OrbitalsPanel({ state, models }: OrbitalsPanelProps) {
   const { orbitals, orbitalsSince, requestOrbitals, fields, fieldsAsked } = useSessionContext();
   const { selected, count, colouring, isovalue, opacity, display, levelBy, share, combine, style } = useObservable(models.orbital);
@@ -486,22 +481,13 @@ export function OrbitalsPanel({ state, models }: OrbitalsPanelProps) {
   );
 }
 
-/**
- * @param count how many orbitals are drawn each side of the gap, or null for every one up to {@link MAX_SHOWN}
- * @returns words that name the orbitals of the frontier
- */
+/** Names the frontier orbitals drawn; a null `count` means every one up to {@link MAX_SHOWN}. */
 function frontierName(count: number | null): string {
   const each = Math.min(count ?? MAX_SHOWN, MAX_SHOWN);
   return each === 1 ? "the HOMO and the LUMO" : `the HOMO to HOMO−${each - 1} and the LUMO to LUMO+${each - 1}`;
 }
 
-/**
- * @param channels the sets of orbitals
- * @param drawn how many orbitals are drawn for the choice, all together
- * @param spin the set the choice is in
- * @param count how many orbitals were asked for in each set, or null for every one
- * @returns how many orbitals that is, and of how many molecules, when it is not simply one
- */
+/** Says how many orbitals, of how many molecules, a choice draws, when that is not simply one; `count` is null for every orbital. */
 function describeTargets(channels: readonly OrbitalChannel[], drawn: number, spin: string, count: number | null): string {
   const molecules = new Set(channels.filter((channel) => channel.spin === spin).map((channel) => channel.fragment));
   if (drawn === 0) {
@@ -510,10 +496,7 @@ function describeTargets(channels: readonly OrbitalChannel[], drawn: number, spi
   return molecules.size > 1 || count !== 1 ? ` · ${drawn} ${drawn === 1 ? "orbital" : "orbitals"}${molecules.size > 1 ? ` of ${molecules.size} molecules` : ""}` : "";
 }
 
-/**
- * @param channels the sets of orbitals
- * @returns the gap between the highest orbital that holds electrons and the lowest that holds none, for each set that has both
- */
+/** The HOMO–LUMO gap of each set that has both, in electronvolts. */
 function gapNote(channels: readonly OrbitalChannel[]): string {
   const gaps = channels.map((channel, i) => {
     const homo = channel.homo;
@@ -642,10 +625,7 @@ interface FrontierGapsProps {
   nameOfMolecule: (atom: string | null) => string | null;
 }
 
-/**
- * What it costs to move an electron from the HOMO of each molecule to the LUMO of each other: the smallest gap is the pair most
- * likely to give and take electrons, which is the donor on the row and the acceptor in the column.
- */
+/** The energy of moving an electron from each molecule's HOMO to each other's LUMO; the smallest gap is the likeliest donor (row) and acceptor (column). */
 function FrontierGaps({ channels, nameOfMolecule }: FrontierGapsProps) {
   const all = frontiers(channels);
   if (all.length < 2) {
@@ -696,10 +676,7 @@ interface DensityOfStatesProps {
   nameOfMolecule: (atom: string | null) => string | null;
 }
 
-/**
- * The orbital energies smoothed into a curve for each molecule, the orbitals that hold electrons in a strong line and those that
- * hold none faintly, so that clusters of levels and the gap between them show. How wide each orbital's bell is can be changed.
- */
+/** The orbital energies smoothed into a curve per molecule, filled orbitals strong and empty ones faint. */
 function DensityOfStates({ channels, nameOfMolecule }: DensityOfStatesProps) {
   const [width, setWidth] = useState(DEFAULT_WIDTH);
   const molecules = [...new Set(channels.map((channel) => channel.fragment))];
@@ -763,11 +740,7 @@ interface EnclosedShareProps {
   onIsovalue: (isovalue: number) => void;
 }
 
-/**
- * How much of each orbital lies inside its surface, for every isovalue the slider can be put at: the share of the squared amplitude
- * on the grid that is at least that value. A marker shows where the slider is, and dragging it moves the slider, so that the
- * isovalue can be chosen for how much of the orbital the surface holds.
- */
+/** The share of each orbital's squared amplitude on the grid that is at least each isovalue; dragging the marker sets the isovalue. */
 function EnclosedShare({ shown, isovalue, onIsovalue }: EnclosedShareProps) {
   const lines = shown.slice(0, MOST_LINES);
   const series: ChartSeries[] = lines.map(({ label, field }, i) => ({
@@ -814,11 +787,7 @@ interface LocalisationProps {
   onSelect: (choice: OrbitalChoice) => void;
 }
 
-/**
- * How many atoms each orbital is spread over, for the orbitals near the gap: one where it is on a single atom and more the more
- * it is shared, so that localised orbitals and delocalised ones, such as the pi system of a ring, tell themselves apart. Clicking a
- * bar draws that orbital.
- */
+/** How many atoms each orbital near the gap is spread over, telling localised orbitals from delocalised ones such as a ring's pi system. */
 function Localisation({ channels, selected, count, state, nameOfMolecule, onSelect }: LocalisationProps) {
   const { bars, choices, picked } = localisationBars(
     channels,
@@ -861,10 +830,7 @@ interface SpinSplittingProps {
   nameOfMolecule: (atom: string | null) => string | null;
 }
 
-/**
- * How much higher each spin-up orbital is than the matching spin-down one, for the orbitals near the gap, in each molecule that has a set
- * for each spin. It is zero for a closed-shell molecule, and grows with how strongly the unpaired electrons polarise the others.
- */
+/** How much higher each spin-up orbital is than its spin-down match near the gap; zero for a closed shell. */
 function SpinSplitting({ channels, nameOfMolecule }: SpinSplittingProps) {
   const molecules = [...new Set(channels.map((channel) => channel.fragment))];
   const bars: Bar[] = molecules.flatMap((fragment, m) => {
@@ -906,11 +872,7 @@ interface InteractionSectionProps {
   nameOfMolecule: (atom: string | null) => string | null;
 }
 
-/**
- * The orbital interaction diagram: the orbitals of everything together in the middle and those of each molecule on its own at the sides, with
- * lines from each of the whole's to the molecule orbitals it is made of. It is asked for with a button, since it needs the whole and every molecule
- * calculated.
- */
+/** The orbital interaction diagram: the whole's orbitals in the middle, each molecule's at the sides, joined by the molecule orbitals each is made of. */
 function InteractionSection({ state, kind, spins: chosen, everything, nameOfMolecule }: InteractionSectionProps) {
   const { interaction, interactionSince, requestInteraction } = useSessionContext();
   const [spin, setSpin] = useState<"restricted" | "alpha" | "beta">("restricted");
@@ -962,10 +924,7 @@ interface OrbitalSitesProps {
   nameOfMolecule: (atom: string | null) => string | null;
 }
 
-/**
- * Where an orbital is, as a bar for each atom with how much of the orbital is on it, which does not depend on the isovalue. Where several orbitals
- * are drawn, which one is shown can be changed, and clicking a bar selects that atom in the scene.
- */
+/** A bar per atom with the share of an orbital on it, independent of the isovalue. */
 function OrbitalSites({ targets, channels, state, models, nameOfMolecule }: OrbitalSitesProps) {
   const [which, setWhich] = useState(0);
   const target = targets[Math.min(which, targets.length - 1)];
@@ -1021,10 +980,7 @@ interface CharacterProps {
   nameOfMolecule: (atom: string | null) => string | null;
 }
 
-/**
- * What each orbital that is drawn is made of: how much is in s functions, in p functions and in d and higher, all atoms together. An
- * orbital that is mostly p on a ring is a pi orbital, and one that is mostly s is a bonding orbital of the core.
- */
+/** The s, p and d-or-higher share of each drawn orbital, summed over atoms; mostly p on a ring is a pi orbital, mostly s a core bonding orbital. */
 function Character({ targets, channels, nameOfMolecule }: CharacterProps) {
   const bars: Bar[] = targets.flatMap((target) => {
     const channel = channels.find((each) => each.fragment === target.fragment && each.spin === target.spin);

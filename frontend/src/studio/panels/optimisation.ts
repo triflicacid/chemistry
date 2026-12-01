@@ -11,11 +11,7 @@ export interface Described {
   detail: string | null;
 }
 
-/**
- * Says in words how an optimisation went. The strains are the toolbar's own, so the improvement can be checked there.
- *
- * @param outcome how the optimisation ended
- */
+/** Says in words how an optimisation went. */
 export function describeOutcome(outcome: OptimisationOutcome): Described {
   const { status, strainBefore: before, strainAfter: after } = outcome;
 

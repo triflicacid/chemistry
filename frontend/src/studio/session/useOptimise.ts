@@ -15,13 +15,7 @@ export interface Optimisation {
   cancelOptimise: () => Promise<void>;
 }
 
-/**
- * Runs optimisations on the server and keeps how they are going and how the last ended.
- *
- * @param link the connection
- * @param serially runs the optimisation's request in turn with the edits
- * @param events where the connection is told what to do when the session changes or the connection drops
- */
+/** Keeps the optimisation's progress and outcome on the server; `serially` runs its request in turn with the edits. */
 export function useOptimise({ socketRef, held, adopt, note }: SessionLink, { serially }: Pick<Edits, "serially">, events: RefObject<SocketEvents>): Optimisation {
   const [optimising, setOptimising] = useState<Optimising | null>(null);
   const [outcome, setOutcome] = useState<OptimisationOutcome | null>(null);

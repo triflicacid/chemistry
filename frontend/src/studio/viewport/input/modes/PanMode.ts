@@ -2,11 +2,8 @@ import {MOUSE, TOUCH} from "three";
 import {SelectMode} from "./SelectMode";
 import type {ModeHost} from "./ToolMode";
 
-/** Move the view and camera. */
+/** Moves the view and camera. */
 export class PanMode extends SelectMode {
-  /**
-   * @param host the view the mode is for
-   */
   constructor(host: ModeHost) {
     super(host, "pan");
   }
@@ -19,7 +16,7 @@ export class PanMode extends SelectMode {
     const { stage, cameraHud } = this.host;
     this.remap(true);
     stage.canvas.style.cursor = "grab";
-    // the spheres are the camera's controls, so they are there while the view is what is being worked on
+    // the spheres are the camera's controls, so they show while the view is the thing being worked on
     cameraHud.visible = true;
     stage.requestRender();
   }
@@ -60,7 +57,7 @@ export class PanMode extends SelectMode {
 
   private remap(wanted: boolean): void {
     const { controls, lookAround } = this.host.stage;
-    // looking around is the left button turning the camera, as it does in the other tools, so the buttons are theirs
+    // when looking around, the left button turns the camera as in the other tools, so the buttons are not swapped
     const panning = wanted && !lookAround;
     controls.mouseButtons.LEFT = panning ? MOUSE.PAN : MOUSE.ROTATE;
     controls.mouseButtons.RIGHT = panning ? MOUSE.ROTATE : MOUSE.PAN;

@@ -9,7 +9,7 @@ const NAMES = ["singlet", "doublet", "triplet", "quartet", "quintet", "sextet", 
 /** The highest multiplicity offered (a septet). */
 export const MOST_MULTIPLICITY = NAMES.length;
 
-/** The name of a multiplicity, such as "triplet". */
+/** The multiplicity name, such as "triplet". */
 export function spinName(multiplicity: number): string {
   return NAMES[multiplicity - 1] ?? `${multiplicity}-fold`;
 }
@@ -38,11 +38,7 @@ export interface SpinChoice {
   reason: string | null;
 }
 
-/**
- * Every spin from singlet to septet, lowest first.
- *
- * @param electrons null if not yet known, in which case no spin is ruled out by count
- */
+/** Every spin from singlet to septet, lowest first; a null `electrons` rules none out by count. */
 export function spinChoices(electrons: number | null, kind: OrbitalKind): SpinChoice[] {
   return NAMES.map((name, at) => {
     const multiplicity = at + 1;

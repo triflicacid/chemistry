@@ -16,13 +16,13 @@ import type {RingLayout} from "../../geometry/ring";
 const COLOUR = 0x1f9d8b;
 const HOVER_COLOUR = 0xd4a017;
 
-/** How big a ghost atom is, in angstroms. */
+/** Ghost atom radius in angstroms. */
 const GHOST_RADIUS = 0.3;
 
-/** How thick a ghost bond is, in angstroms. */
+/** Ghost bond radius in angstroms. */
 const BOND_RADIUS = 0.08;
 
-/** The way a cylinder of three.js points before it is turned. */
+/** The axis a three.js cylinder points along before it is rotated. */
 const ALONG = new Vector3(0, 1, 0);
 
 /** What a place on the ring is. */
@@ -31,7 +31,7 @@ export type Ghost =
   | "next"
   /** Where an atom will be able to go later. */
   | "later"
-  /** Where there is an atom already, which needs no ghost. */
+  /** Where an atom already exists, so no ghost is drawn. */
   | "taken";
 
 /** How one ghost is drawn. */
@@ -62,23 +62,18 @@ export class RingGuide {
   };
   private readonly turn = new Quaternion();
 
-  /**
-   * @param stage the stage the guide is drawn on
-   */
   constructor(private readonly stage: Stage) {
     this.root.visible = false;
   }
 
   /**
-   * Draws the ring.
+   * Draws the ring inside the molecule's group so it moves with the molecule.
    *
-   * @param parent what to draw it in, which is the molecule, so that it turns and moves with it
    * @param layout the ring, in the molecule's own frame
-   * @param ghosts what each of the ring's places is
-   * @param hovered the place the pointer is over, or null for none
+   * @param hovered the hovered place, or null
    */
   show(parent: Object3D, layout: RingLayout, ghosts: readonly Ghost[], hovered: number | null): void {
-    // rebuilding the molecule clears what it holds, so the guide is put back in whenever it is drawn
+    // rebuilding the molecule clears its group, so the guide is re-attached on every draw
     if (this.root.parent !== parent) {
       parent.add(this.root);
     }
@@ -96,7 +91,7 @@ export class RingGuide {
       ghost.shell.position.copy(vertex);
     });
 
-    // each side of the polygon is a bond, except one between two atoms that are there already
+    // each side is a bond unless both its atoms already exist
     for (let place = 0; place < size; place++) {
       const after = (place + 1) % size;
       const bond = this.bondAt(place);
@@ -104,7 +99,7 @@ export class RingGuide {
       const to = ghosts[after] ?? "taken";
       bond.visible = from !== "taken" || to !== "taken";
 
-      // the bond the next atom would make is more solid then the others
+      // the bond the next atom would make is more solid than the others
       const making = (from === "taken" && to === "next") || (from === "next" && to === "taken");
       bond.material = this.bodies[making ? "next" : "later"];
 
@@ -128,9 +123,7 @@ export class RingGuide {
     this.stage.requestRender();
   }
 
-  /**
-   * @param through whether to draw it over everything
-   */
+  /** Sets whether the ring draws over everything. */
   seeThrough(through: boolean): void {
     for (const material of [...Object.values(this.bodies), ...Object.values(this.shells)]) {
       material.depthTest = !through;

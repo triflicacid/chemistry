@@ -5,9 +5,9 @@ import type {SessionLink} from "./useSocket";
 export const CAMERA_SAVE_MS = 500;
 
 /**
- * Keeps the camera with the molecule, once it has been left alone for a while.
+ * Saves the camera with the molecule once it has been still for a while.
  *
- * @returns what to call with the camera each time it moves
+ * @returns a function to call with the camera each time it moves
  */
 export function useCameraSave({ socketRef, held, adopt }: SessionLink): (camera: SessionCamera) => void {
   const cameraTimer = useRef<number | null>(null);

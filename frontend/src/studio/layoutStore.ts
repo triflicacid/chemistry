@@ -1,7 +1,6 @@
-/** localStorage key. */
 const LAYOUT_KEY = "studio.layout";
 
-/** How wide or tall each panel is, in pixels, and which of them are collapsed. */
+/** Panel sizes in pixels and which panels are collapsed. */
 export interface LayoutState {
   outliner: number;
   inspector: number;
@@ -20,23 +19,22 @@ export const DEFAULT_LAYOUT: LayoutState = {
   analysisCollapsed: true,
 };
 
-/** The range each panel may be dragged to, so that the viewport keeps most of the space. */
+/** The pixel range each panel may be dragged to. */
 const LIMITS = {
   outliner: { least: 180, most: 480 },
   inspector: { least: 220, most: 520 },
   analysis: { least: 96, most: 480 },
 } as const;
 
-/** Which panels can be sized and collapsed. */
 export type Panel = keyof typeof LIMITS;
 
-/** Holds a size inside the range its panel allows. */
+/** Rounds a size and clamps it to the panel's range. */
 export function clamp(panel: Panel, size: number): number {
   const { least, most } = LIMITS[panel];
   return Math.min(most, Math.max(least, Math.round(size)));
 }
 
-/** Remembers how the user arranged the workspace. */
+/** Persists the workspace layout in localStorage. */
 export class LayoutStore {
   private layoutState = LayoutStore.readLayout();
 
@@ -53,7 +51,7 @@ export class LayoutStore {
     }
   }
 
-  /** Reads back what was stored, filling in anything missing or out of range from the defaults. */
+  /** Reads the stored layout, defaulting anything missing or invalid. */
   private static readLayout(): LayoutState {
     let stored: unknown;
     try {

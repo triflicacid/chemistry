@@ -102,11 +102,7 @@ export class Stage {
     this.resizer.observe(options.sizedBy);
   }
 
-  /**
-   * Lets surfaces reflect a studio-like room.
-   *
-   * @param on whether surfaces reflect it
-   */
+  /** Lets surfaces reflect a studio-like room. */
   setEnvironment(on: boolean): void {
     if (on && !this.environment) {
       const generator = new PMREMGenerator(this.renderer);
@@ -134,12 +130,7 @@ export class Stage {
     return this.renderer.domElement;
   }
 
-  /**
-   * Points the camera at a sphere from the default angle, far enough back to fit it, and orbits its centre.
-   *
-   * @param centre the middle of what to show
-   * @param radius how far from `centre` the things to show reach
-   */
+  /** Points the camera at a sphere from the default angle, far enough back to fit it, and orbits its centre. */
   frame(centre: Vector3, radius: number): void {
     const distance = (1.1 * radius) / Math.sin((this.camera.fov * Math.PI) / 360);
     const yaw = (DEFAULT_YAW * Math.PI) / 180;
@@ -163,12 +154,10 @@ export class Stage {
   }
 
   /**
-   * Puts the camera somewhere, looking at a point, which it then orbits, rolled as asked.
+   * Puts the camera somewhere, looking at a point it then orbits, rolled as asked.
    *
-   * @param position where the camera goes
-   * @param target the point it looks at
    * @param fov the camera's vertical field of view, in degrees
-   * @param roll how far to roll it from level, in radians
+   * @param roll from level, in radians
    */
   place(position: Vector3, target: Vector3, fov: number, roll: number): void {
     this.camera.position.copy(position);
@@ -186,11 +175,7 @@ export class Stage {
     this.requestRender();
   }
 
-  /**
-   * Moves the point the view orbits, carrying the camera with it so that the view keeps its angle.
-   *
-   * @param to the new orbit point
-   */
+  /** Moves the point the view orbits, carrying the camera with it so that the view keeps its angle. */
   pivotOn(to: Vector3): void {
     this.camera.position.add(to.clone().sub(this.controls.target));
     this.controls.target.copy(to);
@@ -202,7 +187,7 @@ export class Stage {
   /**
    * Turns the camera to look at its orbit point from along a direction, from as far away as it is now.
    *
-   * @param from the direction from the orbit point to where the camera goes, such as +x to look at it from the right
+   * @param from the direction from the orbit point to the camera, such as +x to look at it from the right
    */
   lookFrom(from: Vector3): void {
     // looking along an axis is asking for that view, not for it as it was tilted
@@ -215,13 +200,9 @@ export class Stage {
   }
 
   /**
-   * Rolls the camera about the direction it looks in, which turns the picture in the screen's plane about the middle of
-   * the view and moves nothing in the scene. A positive angle turns the picture counterclockwise.
-   * <p>
-   * It is the camera's own up that is turned, so it still rolls when the camera looks along the scene's up. Orbiting
-   * afterwards keeps the roll, turning about the tilted up.
-   *
-   * @param angle how far to roll, in radians
+   * Rolls the camera about the direction it looks in, turning the picture about the middle of the view; a positive
+   * angle in radians turns it counterclockwise.
+   * The camera's own up is turned, so it still rolls when looking along the scene's up, and orbiting keeps the roll.
    */
   roll(angle: number): void {
     const forward = this.controls.target.clone().sub(this.camera.position);
@@ -241,11 +222,8 @@ export class Stage {
   }
 
   /**
-   * Says which way is up. The orbit controls work out, once, when they are made, how to turn the scene so that up is
-   * +y, which they orbit about, and do not look at the camera's up again. Without telling them, orbiting after a roll
-   * would still turn about the old up and the picture would swing.
-   *
-   * @param up which way is up on the screen, as a unit vector in the scene
+   * Sets the camera's up (a unit vector in the scene) and tells the orbit controls, which work it out only once at
+   * construction; otherwise orbiting after a roll would swing about the old up.
    */
   private orient(up: Vector3): void {
     this.camera.up.copy(up);
@@ -254,12 +232,7 @@ export class Stage {
     held._quatInverse.copy(held._quat).invert();
   }
 
-  /**
-   * Converts the position of a pointer event to where it falls on the canvas.
-   *
-   * @param event any event that carries client coordinates
-   * @returns the point in normalised device coordinates, from -1 to 1 with y up
-   */
+  /** Converts a pointer event's position to normalised device coordinates on the canvas, from -1 to 1 with y up. */
   pointer(event: { clientX: number; clientY: number }): Vector2 {
     const box = this.canvas.getBoundingClientRect();
     return new Vector2(((event.clientX - box.left) / box.width) * 2 - 1, -((event.clientY - box.top) / box.height) * 2 + 1);
@@ -276,32 +249,22 @@ export class Stage {
   }
 
   /**
-   * Adds something to draw over the scene each time it is drawn, such as a corner widget.
+   * Adds something to draw over the scene each time it is drawn, such as a corner widget; returns a function that removes it.
    *
-   * @param draw draws it, given the renderer, the camera the scene was just drawn with, and whether this is for a picture
-   *     being saved, in which case something that is only there to be used, such as a dial, is left out
-   * @returns how to take it away again
+   * @param draw receives the renderer, the camera, and whether this is for a picture being saved, when controls that are only there to be used are left out
    */
   addOverlay(draw: (renderer: WebGLRenderer, camera: PerspectiveCamera, capturing: boolean) => void): () => void {
     this.overlays.add(draw);
     return () => this.overlays.delete(draw);
   }
 
-  /**
-   * Draws the scene now, then whatever has been added to draw over it.
-   *
-   * @param capturing whether this is the drawing a picture is read from
-   */
+  /** Draws the scene now, then whatever has been added to draw over it; `capturing` is whether a picture is read from it. */
   render(capturing = false): void {
     this.renderer.render(this.scene, this.camera);
     this.overlays.forEach((draw) => draw(this.renderer, this.camera, capturing));
   }
 
-  /**
-   * Draws the scene now and reads the canvas back as an image, exactly as the camera sees it.
-   *
-   * @returns a PNG data URL, with the background transparent wherever nothing is drawn
-   */
+  /** Draws the scene now and reads the canvas back as a PNG data URL, transparent wherever nothing is drawn. */
   capture(): string {
     // the drawing buffer is cleared once the page has shown it, so it is read in the same task that draws it
     this.render(true);

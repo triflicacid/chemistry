@@ -21,7 +21,7 @@ export const RESTING: Look = { colour: 0x808080, opacity: 0.35 };
 export const HOVERED: Look = { colour: 0x0969da, opacity: 0.8 };
 export const ACTIVE: Look = { colour: 0x0969da, opacity: 0.95 };
 
-/** One dial of the camera's controls, which is drawn in a square of its own. */
+/** One dial of the camera's controls, drawn in a square of its own. */
 export abstract class HudDial {
   /** What the dial is drawn from. */
   readonly scene = new Scene();
@@ -29,17 +29,13 @@ export abstract class HudDial {
   private readonly materials: MeshBasicMaterial[] = [];
   private readonly geometries: { dispose(): void }[] = [];
 
-  /** Brings it into line with the camera, which is drawn from whatever the camera is doing now. */
+  /** Brings the dial into line with the camera. */
   update(_camera: PerspectiveCamera): void {}
 
-  /**
-   * Sets each part's colour for what is hovered and active.
-   *
-   * @param look how a handle is drawn
-   */
+  /** Sets each part's colour for what is hovered and active. */
   abstract paint(look: (handle: HudHandle) => Look): void;
 
-  /** Frees what it is drawn from. */
+  /** Frees the dial's resources. */
   dispose(): void {
     this.geometries.forEach((geometry) => geometry.dispose());
     this.materials.forEach((material) => material.dispose());
@@ -51,25 +47,24 @@ export abstract class HudDial {
     return material;
   }
 
-  /** Gives something a geometry that is freed with the rest. */
+  /** Registers a geometry to be freed with the rest. */
   protected owned<T extends { dispose(): void }>(geometry: T): T {
     this.geometries.push(geometry);
     return geometry;
   }
 
   /**
-   * Puts an arrowhead at each of some angles round a sphere, pointing away from it.
+   * Puts outward-pointing arrowheads round a sphere.
    *
-   * @param material what to make them of
-   * @param angles where each goes, counterclockwise from the right
-   * @param at how far from the centre each is
+   * @param angles in radians, counterclockwise from the right
+   * @param at distance from the centre
    */
   protected arrowheads(material: MeshBasicMaterial, angles: number[], at = ARROW_AT): void {
     const head = this.owned(new ShapeGeometry(new Shape().moveTo(0, 7).lineTo(-6, -5).lineTo(6, -5).closePath()));
     for (const angle of angles) {
       const arrow = new Mesh(head, material);
       arrow.position.set(at * Math.cos(angle), at * Math.sin(angle), 0);
-      // the tip is along +y until it is turned, so a quarter turn back points it away from the centre
+      // the tip points along +y unturned, so a quarter turn back points it outward
       arrow.rotation.z = angle - Math.PI / 2;
       arrow.renderOrder = 10;
       this.scene.add(arrow);

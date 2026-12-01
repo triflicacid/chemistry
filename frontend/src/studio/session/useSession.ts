@@ -43,20 +43,11 @@ export interface Session extends Orbitals, Esp, Nci, Basins, ScalarFields, Plane
   optimising: Optimising | null;
   /** How the latest optimisation ended, or null if there has been none in this session. */
   outcome: OptimisationOutcome | null;
-  /**
-   * How strained the geometry is, as the server last said. It describes the version in `version`, which is out of date
-   * once the session has moved on; the server sends a fresh one shortly after every change.
-   */
+  /** Strain of the geometry as the server last said, for the version in `version`; out of date once the session moves on. */
   geometry: GeometryResult | null;
-  /**
-   * The partial charge of every atom, as the server last said, once it has been asked. It describes the version in
-   * `version`, which is out of date once the session has moved on.
-   */
+  /** Partial charges as the server last said, for the version in `version`; out of date once the session moves on. */
   charges: ChargesResult | null;
-  /**
-   * The forces the other molecules put on each atom, as the server last said, once it has been asked. They describe the
-   * version in `version`, which is out of date once the session has moved on.
-   */
+  /** Forces the other molecules put on each atom as the server last said, for the version in `version`; out of date once the session moves on. */
   forces: ForcesResult | null;
   /** When the calculation of the forces under way was asked for, as `Date.now` says, or null if there is none. */
   calculatingForcesSince: number | null;
@@ -75,7 +66,6 @@ export interface Session extends Orbitals, Esp, Nci, Basins, ScalarFields, Plane
   /**
    * Asks the server for the partial charges of the session as it is now, which arrive as `charges`.
    *
-   * @param model the name of the model to assign them with
    * @param multiplicity null for the lowest the electron count allows
    */
   requestCharges: (model: string, multiplicity: number | null, automatic?: boolean) => void;
@@ -126,18 +116,11 @@ export interface Session extends Orbitals, Esp, Nci, Basins, ScalarFields, Plane
   dropMolecule: (pose: Pose) => Promise<EditResult>;
   /** Abandons a drag of the molecule, putting it back at the pose it was picked up at. */
   cancelMoleculeDrag: (from: Pose) => Promise<EditResult>;
-  /**
-   * Says where the camera is, to be kept with the molecule so that opening it again shows the same view. Sends once the
-   * camera has been left alone for {@link CAMERA_SAVE_MS}, with the latest. It is not an edit, so it cannot be undone and
-   * the version does not change, but the first one may store the molecule, which is how a reload finds the view.
-   */
+  /** Says where the camera is; sent once it has been still for {@link CAMERA_SAVE_MS}. Not an edit, so it is not undoable and leaves the version unchanged. */
   saveCamera: (camera: SessionCamera) => void;
   /** Locks or unlocks atoms, so that they refuse or accept edits. A lock is saved with the molecule but is not an edit, so it cannot be undone. */
   lockAtoms: (ids: string[], locked: boolean) => Promise<EditResult>;
-  /**
-   * Relaxes the geometry on the server, holding locked atoms where they are. Resolves once the server has started,
-   * not when it has finished: the result is applied as one edit that can be undone, and reported in the activity log.
-   */
+  /** Relaxes the geometry, holding locked atoms; resolves once the server has started, not finished. */
   optimise: () => Promise<EditResult>;
   /** Asks the server to stop the optimisation under way, which then ends without changing the structure. */
   cancelOptimise: () => Promise<void>;
@@ -147,21 +130,13 @@ export interface Session extends Orbitals, Esp, Nci, Basins, ScalarFields, Plane
   redo: () => Promise<EditResult>;
   /** Lists the edits made, or null if they could not be listed. */
   history: () => Promise<{ entries: HistoryEntry[]; position: number } | null>;
-  /**
-   * Moves to a point in the history, by having that many edits in effect.
-   *
-   * @param position how many edits to have in effect
-   * @param discard whether to forget the edits after it, rather than keep them to redo
-   */
+  /** Moves to a point in the history by having `position` edits in effect; `discard` forgets the edits after it instead of keeping them to redo. */
   goTo: (position: number, discard: boolean) => Promise<EditResult>;
   /** Forgets every edit, leaving the structure as it is. */
   clearHistory: () => Promise<EditResult>;
 }
 
-/**
- * Opens whatever the URL asks for and offers everything that can be done to it, by composing the hooks that each own one
- * part: the connection, the edits, the drags, the optimisation and the camera.
- */
+/** Composes the hooks that each own one part: the connection, edits, drags, optimisation and camera. */
 export function useSession(client?: ChemistryApi): Session {
   // a client built fresh each render would change the effect's dependencies every render,
   // which would close the socket and open another one on every keystroke

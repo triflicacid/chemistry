@@ -2,16 +2,13 @@ import {asStyle, type Style} from "../../render/bonds";
 import {asFinish, type Finish} from "../../render/finish";
 import {Observable} from "./observable";
 
-/** localStorage key. */
 const RENDER_KEY = "studio.render";
 
 export const MIN_BRIGHTNESS = 0.3;
 export const MAX_BRIGHTNESS = 2;
 export const DEFAULT_BRIGHTNESS = 1;
 
-/** How the molecule is drawn. */
 export interface RenderState {
-  /** How atoms and bonds are drawn. */
   style: Style;
   finish: Finish;
   /** A multiple of the scene's usual lighting. */
@@ -20,41 +17,29 @@ export interface RenderState {
   open: boolean;
 }
 
-/**
- * @param brightness a multiple of the usual lighting
- * @returns the nearest brightness the scene can have
- */
+/** Clamps a brightness to the range the scene supports; non-finite becomes the default. */
 export function clampBrightness(brightness: number): number {
   return Number.isFinite(brightness) ? Math.min(MAX_BRIGHTNESS, Math.max(MIN_BRIGHTNESS, brightness)) : DEFAULT_BRIGHTNESS;
 }
 
-/** How the molecule is drawn, remembered between visits. */
+/** How the molecule is drawn, persisted in localStorage. */
 export class RenderModel extends Observable<RenderState> {
   constructor() {
     super(RenderModel.read());
   }
 
-  /**
-   * @param style the style
-   */
   styleWith(style: Style): void {
     if (this.get().style !== style) {
       this.change({ ...this.get(), style });
     }
   }
 
-  /**
-   * @param finish matte or glossy
-   */
   finishWith(finish: Finish): void {
     if (this.get().finish !== finish) {
       this.change({ ...this.get(), finish });
     }
   }
 
-  /**
-   * @param brightness a multiple of the usual lighting
-   */
   brightnessTo(brightness: number): void {
     const next = clampBrightness(brightness);
     if (this.get().brightness !== next) {
@@ -62,11 +47,6 @@ export class RenderModel extends Observable<RenderState> {
     }
   }
 
-  /**
-   * Opens or closes the Render options section.
-   *
-   * @param open whether it is open
-   */
   openTo(open: boolean): void {
     if (this.get().open !== open) {
       this.change({ ...this.get(), open });
@@ -82,7 +62,7 @@ export class RenderModel extends Observable<RenderState> {
     }
   }
 
-  /** Reads back what was stored, filling in anything missing or unusable from the defaults. */
+  /** Reads the stored state, defaulting anything missing or unusable. */
   private static read(): RenderState {
     const defaults: RenderState = { style: "ball_and_stick", finish: "matte", brightness: DEFAULT_BRIGHTNESS, open: false };
     let stored: unknown;

@@ -59,11 +59,7 @@ export interface PiCloud3D {
   below: Vec3;
 }
 
-/**
- * One conjugated pi system, as the two pictures chemistry draws of one: the p orbital standing on
- * each atom, and the cloud they overlap into. A system is aromatic when its bonds can be assigned
- * as alternating single and double bonds, not by its electron count; see SystemInfo.
- */
+/** One conjugated pi system, as the p orbital on each atom and the cloud they overlap into; see SystemInfo. */
 export interface Conjugation3D {
   /** One orbital per atom of the system, in the molecule's own order. */
   orbitals: PiOrbital3D[];

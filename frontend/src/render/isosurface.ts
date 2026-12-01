@@ -31,13 +31,10 @@ const CORNER: readonly (readonly [number, number, number])[] = [
 ];
 
 /**
- * Finds the surface where a field passes through a level, with the field higher inside it, by marching cubes.
+ * Finds the surface where a field passes through a level, by marching cubes; the field is higher inside it.
  *
- * @param values the field at each point of the grid, running along x fastest, then y, then z
- * @param shape where the grid is
- * @param level the value the surface is at
- * @returns the surface, with normals that point out of the part of the field that is above the level; empty if the field never
- *     reaches the level
+ * @param values the field at each grid point, x fastest, then y, then z
+ * @returns the surface, with normals pointing out of the region above the level; empty if the field never reaches it
  */
 export function isosurface(values: Float32Array, shape: GridShape, level: number): Surface {
   const { nx, ny, nz, origin, spacing } = shape;
@@ -108,13 +105,10 @@ export function isosurface(values: Float32Array, shape: GridShape, level: number
 }
 
 /**
- * Adds a triangle, turned if need be so that the way it faces agrees with the way its vertices' normals point.
+ * Adds a triangle, flipped if need be so that it faces the way its vertices' normals point.
  *
- * @param positions where to add the vertices
- * @param normals where to add their normals, normalised
- * @param p one corner, with its position and then its normal
- * @param q another
- * @param r the third
+ * @param normals where to add the normals, normalised
+ * @param p a corner, as its position and then its normal
  */
 function emit(
   positions: number[],

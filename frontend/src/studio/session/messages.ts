@@ -1,10 +1,6 @@
 import type {Vec3} from "../../api/types/structure";
 
-/**
- * The version of the session protocol this client is written for. It goes in every message, and the server refuses
- * a message that names another, so it is raised whenever a message changes in a way an older server or client would
- * misread. The server raises its own to match.
- */
+/** The protocol version this client speaks; the server refuses a message that names another, so raise it (with the server's) when a message changes incompatibly. */
 export const PROTOCOL_VERSION = 35;
 
 /** A message the server sent. Every one carries a type; a reply carries the sequence it answers. */
@@ -139,11 +135,7 @@ export interface PatchAck extends ServerEnvelope {
   saved_molecule_id: string | null;
 }
 
-/**
- * A change that a handle drags: a bond's length, its torsion between two atoms bonded one to each end, or the angle at
- * an atom between two of its neighbours. The value is where the drag has got to, not how far it has come, so a report
- * can be sent again without effect.
- */
+/** A handle drag: a bond's length, its torsion, or the angle at an atom; the value is the absolute position of the drag, so a report can be repeated harmlessly. */
 export type BondEdit =
   | {
       kind: "length";
@@ -230,10 +222,7 @@ export interface TransformAck extends ServerEnvelope {
   saved_molecule_id: string | null;
 }
 
-/**
- * The answer to a mutation made on a version the session has moved on from. The client adopts
- * the enclosed state and does not send the refused change again.
- */
+/** The answer to a mutation made on a stale version; the client adopts the enclosed state and does not resend. */
 export interface SessionConflict extends ServerEnvelope {
   type: "conflict";
   /** The version the session is at now. */
@@ -385,10 +374,7 @@ export interface ScfStep {
   error: number;
 }
 
-/**
- * The partial charge of every atom, sent on the server's own initiative once it has worked them out after a request. It
- * describes the geometry at `version`, so it is out of date once the session has moved on from that.
- */
+/** The partial charge of every atom for the geometry at `version`, out of date once the session moves on. */
 export interface ChargesResult extends ServerEnvelope {
   type: "charges.result";
   session_id: string;
@@ -410,10 +396,7 @@ export interface ChargesResult extends ServerEnvelope {
   message: string | null;
 }
 
-/**
- * How the calculation of the charges is getting on, sent on the server's own initiative while it runs, and dropped if the
- * session moves on first.
- */
+/** How the charge calculation is getting on; dropped if the session moves on first. */
 export interface ChargesProgress extends ServerEnvelope {
   type: "charges.progress";
   session_id: string;
@@ -467,11 +450,7 @@ export interface PairEnergy {
   energy: number;
 }
 
-/**
- * The forces the electron-density force field puts on the atoms of a session from the other molecules in it, sent on the
- * server's own initiative after a request. They describe the geometry at `version`, so they are out of date once the
- * session has moved on from that.
- */
+/** The forces the electron-density force field puts on a session's atoms from its other molecules, for the geometry at `version`. */
 export interface ForcesResult extends ServerEnvelope {
   type: "forces.result";
   session_id: string;
@@ -539,10 +518,7 @@ export interface ScanBond {
   minimum_energy: number;
 }
 
-/**
- * How the energy between a session's molecules changes as one is moved along each of their closest hydrogen bonds, sent on
- * the server's own initiative after a request. It describes the geometry at `version`.
- */
+/** The energy between a session's molecules as one moves along each closest hydrogen bond, for the geometry at `version`. */
 export interface ScanResult extends ServerEnvelope {
   type: "scan.result";
   session_id: string;
@@ -603,10 +579,7 @@ export interface OrbitalChannel {
   levels: OrbitalLevel[];
 }
 
-/**
- * The molecular orbitals of a session, or of some of its molecules each on its own, from Hartree-Fock calculations, sent on the server's own
- * initiative after a request. They describe the geometry at `version`, so they are out of date once the session has moved on.
- */
+/** The molecular orbitals of a session, or of some molecules each on its own, for the geometry at `version`. */
 export interface OrbitalsResult extends ServerEnvelope {
   type: "orbitals.result";
   session_id: string;

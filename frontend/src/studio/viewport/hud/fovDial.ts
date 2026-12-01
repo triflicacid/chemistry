@@ -3,27 +3,26 @@ import {CircleGeometry, Mesh, MeshBasicMaterial, type PerspectiveCamera, PlaneGe
 import {MAX_FOV, MIN_FOV} from "../../models/CameraModel";
 import {HudDial, type HudHandle, type HudPoint, type Look, RESTING} from "./dial";
 
-/** Where the camera dot is, from the centre, with the cone opening upwards from it. */
+/** The camera dot's offset from the centre; the cone opens upwards from it. */
 const APEX: HudPoint = { x: 0, y: -18 };
 
-/** How far the cone reaches from the camera dot, in CSS pixels. */
+/** Cone length from the camera dot, in CSS pixels. */
 const CONE_REACH = 58;
 
-/** How high the slider's track is, from the centre, in CSS pixels. */
+/** The slider track's y offset from the centre, in CSS pixels. */
 const SLIDER_Y = -42;
 
-/** How far the slider's track runs either side of the centre, in CSS pixels. */
+/** Half the slider track's length, in CSS pixels. */
 const SLIDER_HALF = 40;
 
 /** The radius of the slider's handle, in CSS pixels. */
 const SLIDER_HANDLE = 6;
 
 /**
- * Where the slider's handle is for a field of view. The scale is logarithmic, so that a step of the handle changes the view
- * by about as much wherever it is.
+ * The slider handle's offset for a field of view; logarithmic, so a step changes the view by about the same anywhere.
  *
- * @param fov the vertical field of view, in degrees
- * @returns how far right of the centre the handle is, in CSS pixels
+ * @param fov vertical field of view, in degrees
+ * @returns CSS pixels right of the centre
  */
 export function sliderOffsetOfFov(fov: number): number {
   const clamped = Math.max(MIN_FOV, Math.min(MAX_FOV, fov));
@@ -32,20 +31,17 @@ export function sliderOffsetOfFov(fov: number): number {
 }
 
 /**
- * The field of view the slider's handle gives at a place; the inverse of {@link sliderOffsetOfFov}.
+ * The field of view for a slider offset; the inverse of {@link sliderOffsetOfFov}.
  *
- * @param dx how far right of the centre the pointer is, in CSS pixels
- * @returns the field of view in degrees, kept between the least and greatest the camera allows
+ * @param dx CSS pixels right of the centre
+ * @returns degrees, clamped to the camera's range
  */
 export function fovOfSliderOffset(dx: number): number {
   const fraction = (Math.max(-SLIDER_HALF, Math.min(SLIDER_HALF, dx)) / SLIDER_HALF + 1) / 2;
   return MIN_FOV * Math.pow(MAX_FOV / MIN_FOV, fraction);
 }
 
-/**
- * A camera dot, a cone opening upwards from it as wide as the field of view, and a slider below that sets the width. Either
- * the cone or the slider can be dragged.
- */
+/** A camera dot, a cone opening upwards from it as wide as the field of view, and a slider below that sets the width; both can be dragged. */
 export class FovDial extends HudDial {
   private readonly coneFill = this.material();
   private readonly coneEdges = this.material();
@@ -56,9 +52,9 @@ export class FovDial extends HudDial {
   private readonly coneArc: Mesh = new Mesh(new CircleGeometry(1, 3), this.coneEdges);
   private readonly coneSides = [new Mesh(new PlaneGeometry(1.5, CONE_REACH), this.coneEdges), new Mesh(new PlaneGeometry(1.5, CONE_REACH), this.coneEdges)];
   private readonly handleMark = new Mesh(new CircleGeometry(SLIDER_HANDLE, 16), this.sliderHandle);
-  /** The field of view the cone is built for, or null if it has not been built. */
+  /** The field of view the cone is built for; null before it is built. */
   private coneBuiltFor: number | null = null;
-  /** The field of view last drawn, which says how wide the cone is to be pressed on. */
+  /** The field of view last drawn, which sets the cone's width for hit tests. */
   private fov = 50;
 
   constructor() {
@@ -83,11 +79,11 @@ export class FovDial extends HudDial {
   }
 
   /**
-   * What a press is on, if it is on the dial.
+   * What a press on the dial takes hold of.
    *
-   * @param dx how far the press is right of the dial's centre, in pixels
-   * @param dy how far it is above the dial's centre, in pixels
-   * @returns {@code "fov"} on the slider's track or handle, {@code "cone"} on the cone, otherwise null
+   * @param dx right of the dial's centre, in pixels
+   * @param dy above the dial's centre, in pixels
+   * @returns `"fov"` on the slider, `"cone"` on the cone, otherwise null
    */
   hit(dx: number, dy: number): HudHandle | null {
     if (Math.abs(dy - SLIDER_Y) <= SLIDER_HANDLE + 3 && Math.abs(dx) <= SLIDER_HALF + SLIDER_HANDLE + 2) {
@@ -96,7 +92,7 @@ export class FovDial extends HudDial {
     return this.onCone(dx, dy) ? "cone" : null;
   }
 
-  /** Whether a press is on the cone, which includes a little beyond its edges so that a thin one can be taken hold of. */
+  /** Whether a press is on the cone, with slack beyond its edges so a thin cone can be grabbed. */
   private onCone(dx: number, dy: number): boolean {
     const x = dx - APEX.x;
     const y = dy - APEX.y;
@@ -110,11 +106,10 @@ export class FovDial extends HudDial {
   }
 
   /**
-   * The field of view that makes the cone's edge pass through a point: the farther the point is from the cone's middle
-   * line, the wider the cone.
+   * The field of view whose cone edge passes through a point: the farther from the middle line, the wider.
    *
-   * @param point where the pointer is, from the dial's centre
-   * @returns the field of view in degrees, kept between the least and greatest the camera allows
+   * @param point from the dial's centre
+   * @returns degrees, clamped to the camera's range
    */
   fovOfCone(point: HudPoint): number {
     const angle = Math.atan2(Math.abs(point.x - APEX.x), point.y - APEX.y);
@@ -138,7 +133,7 @@ export class FovDial extends HudDial {
     this.coneArc.geometry.dispose();
     this.coneArc.geometry = new RingGeometry(CONE_REACH - 1.5, CONE_REACH, 48, 1, start, half * 2);
 
-    // each side is a strip along y, turned from pointing up to pointing along its edge of the cone
+    // each side is a strip along y, turned from pointing up to along its cone edge
     [-1, 1].forEach((side, i) => {
       const turn = side * half;
       const mesh = this.coneSides[i] as Mesh;

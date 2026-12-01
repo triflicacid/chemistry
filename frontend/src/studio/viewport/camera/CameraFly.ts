@@ -2,13 +2,13 @@ import type {Stage} from "../../../render/stage";
 import {isTyping} from "../../keys/typing";
 import type {CameraRig} from "./CameraRig";
 
-/** How far the camera flies in a second at full speed, as a fraction of how far it is from what it looks at. */
+/** Fraction of the camera's distance to its target covered per second at full speed. */
 const SPEED = 0.8;
 
-/** How much faster Shift makes keyboard flight. */
+/** Speed multiplier while Shift is held. */
 const FAST = 3;
 
-/** The keys that fly the camera, and which way each goes: right, up and forward. */
+/** The keys that fly the camera, as right, up and forward. */
 const KEY_AXES: Record<string, readonly [number, number, number]> = {
   d: [1, 0, 0],
   a: [-1, 0, 0],
@@ -27,10 +27,6 @@ export class CameraFly {
   private last = 0;
   private on = false;
 
-  /**
-   * @param stage the stage whose camera flies
-   * @param rig moves the camera
-   */
   constructor(
     private readonly stage: Stage,
     private readonly rig: CameraRig,
@@ -53,18 +49,18 @@ export class CameraFly {
   }
 
   /**
-   * Holds the stick out, which flies the camera until it is let go.
+   * Holds the stick out, flying the camera until it is let go.
    *
-   * @param x how far to the right, from -1 to 1
-   * @param y how far forward, from -1 to 1
-   * @param lift how far up, from -1 to 1
+   * @param x right, from -1 to 1
+   * @param y forward, from -1 to 1
+   * @param lift up, from -1 to 1
    */
   setStick(x: number, y: number, lift = 0): void {
     this.stick = { x, y, lift };
     this.run();
   }
 
-  /** Lets go of every key and the stick, which stops the camera. */
+  /** Releases every key and the stick, stopping the camera. */
   readonly stop = (): void => {
     this.keys.clear();
     this.stick = { x: 0, y: 0, lift: 0 };

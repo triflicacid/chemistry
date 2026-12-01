@@ -16,12 +16,7 @@ const NEGATIVE = new Color(NEGATIVE_COLOUR);
 const NEUTRAL = new Color(NEUTRAL_COLOUR);
 const POSITIVE = new Color(POSITIVE_COLOUR);
 
-/**
- * How far from zero a scale should reach to show these values.
- *
- * @param values what the scale is for
- * @returns the largest magnitude, or {@link MIN_LIMIT} if none is larger
- */
+/** How far from zero a scale should reach to show these values: their largest magnitude, or {@link MIN_LIMIT} if none is larger. */
 export function symmetricLimit(values: Iterable<number>): number {
   let limit = MIN_LIMIT;
   for (const value of values) {
@@ -33,11 +28,9 @@ export function symmetricLimit(values: Iterable<number>): number {
 }
 
 /**
- * Colours a value on a scale that is red below zero, near white at zero and blue above it.
+ * Colours a value on a scale that is red below zero, near white at zero and blue above it, as a CSS hex string.
  *
- * @param value what to colour
- * @param limit the magnitude at which the colour is as strong as it gets; larger magnitudes are drawn the same
- * @returns the colour, as a CSS hex string
+ * @param limit the magnitude at which the colour is as strong as it gets; larger magnitudes look the same
  */
 export function diverging(value: number, limit: number): string {
   const amount = limit > 0 && Number.isFinite(value) ? Math.max(-1, Math.min(1, value / limit)) : 0;
@@ -45,9 +38,7 @@ export function diverging(value: number, limit: number): string {
   return `#${colour.getHexString()}`;
 }
 
-/**
- * @returns a CSS gradient that runs from the negative colour through the neutral one to the positive, to draw a legend with
- */
+/** A CSS gradient from the negative colour through the neutral one to the positive, for a legend. */
 export function divergingGradient(): string {
   return `linear-gradient(to right, ${NEGATIVE_COLOUR}, ${NEUTRAL_COLOUR}, ${POSITIVE_COLOUR})`;
 }

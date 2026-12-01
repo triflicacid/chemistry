@@ -54,16 +54,16 @@ export interface ViewportProps {
   models: Models;
 }
 
-/** What each density is called in a label. */
+/** Display names for the field shown on a surface, used in labels. */
 const FIELD_NAMES = { none: "", density: "density", esp: "density", nci: "density", homoMap: "density", lumoMap: "density", frontierMap: "density", concentrationMap: "density", elf: "ELF", laplacian: "−∇²ρ", spin: "spin density", intermolecular: "interaction density", deformation: "Δρ", potential: "potential", homo: "orbital", lumo: "orbital", frontier: "orbital" };
 
 /** No orbitals. */
 const NO_ORBITALS: DrawnOrbital[] = [];
 
-/** The colour of a surface of the electron density that is not coloured by anything. */
+/** Colour of an uncoloured electron-density surface. */
 const DENSITY_COLOUR = "#4aa3a0";
 
-/** The canvas, which fills whatever space the workspace leaves it, and the molecule drawn on it. */
+/** The canvas, filling the space the workspace leaves it, with the molecule drawn on it. */
 export function Viewport({ phase, state, geometry, models }: ViewportProps) {
   const {
     openSmiles,

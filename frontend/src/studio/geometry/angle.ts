@@ -10,26 +10,17 @@ export interface AnglePair {
   to: string;
 }
 
-/**
- * Chooses the two atoms to measure an angle between when the user has not.
- *
- * @param index the session's atoms and bonds
- * @param centre the atom the angle is at
- * @returns the two heaviest atoms bonded to it, or null if it has fewer than two, which leaves no angle
- */
+/** Chooses the two atoms to measure an angle between when the user has not: the two heaviest atoms bonded to `centre`, or null if it has fewer than two. */
 export function defaultPair(index: StateIndex, centre: string): AnglePair | null {
   const [from, to] = heaviestFirst(index, index.neighboursOf(centre));
   return from !== undefined && to !== undefined ? { from, to } : null;
 }
 
 /**
- * Settles which two atoms an angle is measured between, given what the user chose.
+ * Settles which two atoms an angle at `centre` is measured between: the user's choices where they still stand and differ,
+ * otherwise the heaviest neighbours; null if the atom has fewer than two neighbours.
  *
- * @param index the session's atoms and bonds
- * @param centre the atom the angle is at
- * @param chosen what the user chose, either of which may be absent or no longer bonded to the atom
- * @returns the user's choices where they still stand and differ, and the heaviest neighbours where they do not, or null
- *          if the atom has fewer than two neighbours
+ * @param chosen either may be absent or no longer bonded to the atom
  */
 export function choosePair(index: StateIndex, centre: string, chosen: { from?: string; to?: string }): AnglePair | null {
   const neighbours = heaviestFirst(index, index.neighboursOf(centre));
@@ -38,14 +29,7 @@ export function choosePair(index: StateIndex, centre: string, chosen: { from?: s
   return from !== undefined && to !== undefined ? { from, to } : null;
 }
 
-/**
- * Measures an angle.
- *
- * @param from a point
- * @param centre the point the angle is at
- * @param to another point
- * @returns the angle at `centre` between the two directions, in degrees from 0 to 180
- */
+/** Measures the angle at `centre` between two points, in degrees from 0 to 180. */
 export function angleAt(from: Vec3, centre: Vec3, to: Vec3): number {
   const a = { x: from.x - centre.x, y: from.y - centre.y, z: from.z - centre.z };
   const b = { x: to.x - centre.x, y: to.y - centre.y, z: to.z - centre.z };
@@ -54,12 +38,11 @@ export function angleAt(from: Vec3, centre: Vec3, to: Vec3): number {
 }
 
 /**
- * Works out the axis an angle opens and closes about: the unit vector at right angles to the plane of its two arms.
- * Where the arms are in a line there is no plane, and any vector at right angles to them will do.
+ * The unit axis an angle opens and closes about: `from` crossed with `to`, so turning `to` away from `from` is a right-handed turn.
+ * Where the arms are collinear any vector at right angles to them will do.
  *
  * @param from the direction of one arm, from the atom the angle is at
  * @param to the direction of the other
- * @returns the unit vector `from` crossed with `to`, which turning `to` away from `from` is a right-handed turn about
  */
 export function planeNormal(from: Vec3, to: Vec3): Vec3 {
   const cross = { x: from.y * to.z - from.z * to.y, y: from.z * to.x - from.x * to.z, z: from.x * to.y - from.y * to.x };
@@ -79,9 +62,6 @@ export function planeNormal(from: Vec3, to: Vec3): Vec3 {
 /**
  * Finds the side of an angle that changing it leaves where it is.
  *
- * @param index the session's atoms and bonds
- * @param centre the atom the angle is at
- * @param pair the two atoms the angle is measured between
  * @param hold which atom stays where it is: `first` is the pair's `from`, `second` its `to`
  * @returns the atoms and bonds of the held arm's side and the arm's atom, or null if neither is held or the arm is in a ring
  */
@@ -103,13 +83,9 @@ export function heldArm(index: StateIndex, centre: string, pair: AnglePair, hold
 }
 
 /**
- * Finds the atoms that changing an angle would move, so that a handle is not offered when one of them is locked.
+ * Finds the atoms that changing an angle would move, or null if a bond that would have to swing is in a ring.
  *
- * @param index the session's atoms and bonds
- * @param centre the atom the angle is at
- * @param pair the two atoms the angle is measured between
  * @param hold which atom stays where it is: `first` is the pair's `from`, `second` its `to`
- * @returns the atoms that would move, or null if a bond that would have to swing is in a ring
  */
 export function angleMovers(index: StateIndex, centre: string, pair: AnglePair, hold: Hold): Set<string> | null {
   const moved = new Set<string>();

@@ -2,10 +2,7 @@ import type { SessionAtom, SessionBond, SessionFragment, SessionState } from "..
 import type { Item, ItemSet } from "../models/items";
 import type { StudioRing } from "../chemistry/Chemistry";
 
-/**
- * Looks things up in a session state: which molecule an atom is in, what an atom is bonded to,
- * what to call an atom.
- */
+/** Looks things up in a session state: which molecule an atom is in, what it is bonded to, and its name. */
 export class StateIndex {
   readonly atoms = new Map<string, SessionAtom>();
   readonly bonds = new Map<string, SessionBond>();
@@ -16,10 +13,7 @@ export class StateIndex {
   private readonly bondsAt = new Map<string, SessionBond[]>();
   private readonly bondsIn = new Map<string, SessionBond[]>();
 
-  /**
-   * @param state the session's state
-   * @param rings the molecule's rings, which are known only once the server has read its chemistry
-   */
+  /** `rings` are known only once the server has read the molecule's chemistry. */
   constructor(readonly state: SessionState, rings: readonly StudioRing[] = []) {
     rings.forEach((ring) => this.rings.set(ring.id, ring));
     state.atoms.forEach((atom, index) => {
@@ -42,61 +36,33 @@ export class StateIndex {
     }
   }
 
-  /**
-   * Names an atom by its element and its place in the molecule, as `O1`, `H2`, `H3`.
-   *
-   * @param id an atom identifier
-   * @returns the name, or `?` for an unknown atom
-   */
+  /** Names an atom by its element and its place in the molecule, as `O1`, `H2`; `?` for an unknown atom. */
   label(id: string): string {
     return this.labels.get(id) ?? "?";
   }
 
-  /**
-   * Names a bond by the atoms it joins.
-   *
-   * @param bond the bond
-   * @returns the name, such as `C1-O2` for a single bond or `C1=O2` for a double one
-   */
+  /** Names a bond by the atoms it joins, such as `C1-O2` for a single bond or `C1=O2` for a double one. */
   bondLabel(bond: SessionBond): string {
     return `${this.label(bond.first)}${bondSymbol(bond.order)}${this.label(bond.second)}`;
   }
 
-  /**
-   * Finds the bonds on an atom.
-   *
-   * @param id an atom identifier
-   * @returns the bonds that have the atom at either end
-   */
+  /** Finds the bonds that have an atom at either end. */
   bondsOf(id: string): readonly SessionBond[] {
     return this.bondsAt.get(id) ?? [];
   }
 
-  /**
-   * Finds the atoms bonded to an atom.
-   *
-   * @param id an atom identifier
-   * @returns the atom at the other end of each of its bonds
-   */
+  /** Finds the atom at the other end of each of an atom's bonds. */
   neighboursOf(id: string): string[] {
     return this.bondsOf(id).map((bond) => (bond.first === id ? bond.second : bond.first));
   }
 
-  /**
-   * Finds the bonds inside a molecule.
-   *
-   * @param key a fragment key
-   * @returns the bonds joining the molecule's atoms
-   */
+  /** Finds the bonds joining a molecule's atoms. */
   bondsInFragment(key: string): readonly SessionBond[] {
     return this.bondsIn.get(key) ?? [];
   }
 
   /**
-   * Finds the molecule an atom or bond is in.
-   *
-   * @param item the item; a molecule is in itself
-   * @returns the fragment key, or null if the item is not in this state
+   * Finds the fragment key of the molecule an atom or bond is in (a molecule is in itself), or null if the item is not in this state.
    */
   fragmentOf(item: Item): string | null {
     switch (item.kind) {
@@ -115,12 +81,7 @@ export class StateIndex {
     }
   }
 
-  /**
-   * Whether the state still has what an item names.
-   *
-   * @param item the item
-   * @returns true if it does
-   */
+  /** Whether the state still has what an item names. */
   has(item: Item): boolean {
     switch (item.kind) {
       case "atom":
@@ -134,12 +95,7 @@ export class StateIndex {
     }
   }
 
-  /**
-   * Works out which atoms and bonds some items stand for. A molecule stands for everything in it.
-   *
-   * @param items the items, which may be of any kind
-   * @returns every atom and bond they cover, without repeats
-   */
+  /** Works out every atom and bond some items stand for, without repeats; a molecule stands for everything in it. */
   members(items: Iterable<Item>): ItemSet {
     const covered = { atoms: new Set<string>(), bonds: new Set<string>() };
     for (const item of items) {
@@ -159,12 +115,7 @@ export class StateIndex {
     return covered;
   }
 
-  /**
-   * Counts the elements of a molecule, carbon and hydrogen first, as a molecular formula.
-   *
-   * @param key a fragment key
-   * @returns the formula, such as `C2H6O`, or an empty string for an unknown molecule
-   */
+  /** Counts the elements of a molecule, carbon and hydrogen first, as a molecular formula such as `C2H6O`; empty for an unknown molecule. */
   formula(key: string): string {
     const counts = new Map<string, number>();
     this.fragments.get(key)?.atoms.forEach((id) => {
@@ -182,12 +133,7 @@ export class StateIndex {
   }
 }
 
-/**
- * The symbol a bond order is written with in SMILES.
- *
- * @param order the bond's order
- * @returns `-`, `=`, `#`, `$` or `:`
- */
+/** The symbol a bond order is written with in SMILES: `-`, `=`, `#`, `$` or `:`. */
 export function bondSymbol(order: SessionBond["order"]): string {
   switch (order) {
     case "DOUBLE":

@@ -46,12 +46,7 @@ export class FormulaView {
     }
   }
 
-  /**
-   * Makes the units of the fragmented formulae respond to the pointer.
-   *
-   * @param handlers the handler called on hover and click
-   * @returns how to stop listening
-   */
+  /** Makes the units of the fragmented formulae respond to the pointer; returns a function that stops listening. */
   listen(handlers: FormulaHandlers): () => void {
     const stops = this.fragmented.map((shown) => {
       const unitAt = (offset: number) => shown.units.find((unit) => offset >= unit.span.start && offset < unit.span.end);
@@ -75,7 +70,7 @@ export class FormulaView {
     }
   }
 
-  /** Chooses the formulae worth showing */
+  /** Chooses the formulae worth showing. */
   private static rows(formula: FormulaInfo, fragmentCount: number): Row[] {
     const rows: Row[] = [];
     const add = (label: string, text: string, units: UnitInfo[] | null = null): void => {
@@ -87,7 +82,7 @@ export class FormulaView {
     add("Molecular", formula.molecular);
     add("Empirical", formula.empirical);
 
-    // a condensed formula of a ring falls back to a ring-closure marker, which is notation for SMILES and not for a formula
+    // a ring's condensed formula falls back to a SMILES ring-closure marker ("%"), which is not a formula
     if (fragmentCount === 1 && !formula.condensed.includes("%")) {
       add("Condensed", formula.condensed);
     }

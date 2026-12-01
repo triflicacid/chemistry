@@ -2,14 +2,11 @@ import {internalTarget} from "./measurementTarget";
 import {SelectMode} from "./SelectMode";
 import type {ModeHost, ModeOptions} from "./ToolMode";
 
-/** Turning things: atoms and bonds. */
+/** Turns the whole molecule, or the bonds and angles inside it. */
 export class RotateMode extends SelectMode {
-  /** What the handles on the molecule last did. */
+  /** What the molecule handles last did. */
   private handleMode: "rotate" | null = null;
 
-  /**
-   * @param host the view the mode is for
-   */
   constructor(host: ModeHost) {
     super(host, "rotate");
   }
@@ -28,7 +25,7 @@ export class RotateMode extends SelectMode {
     const turning = options.rotateTarget === "molecule";
 
     this.host.setMeasured(false);
-    // turning the whole molecule shows it by its handles, so only what is hovered is tinted, and nothing is labelled
+    // turning the whole molecule shows it by its handles, so only the hovered item is tinted and nothing is labelled
     this.host.setPlain(turning);
 
     const handleMode = turning && options.selection.some((item) => item.kind === "molecule") ? "rotate" : null;

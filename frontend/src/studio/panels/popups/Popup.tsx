@@ -2,14 +2,14 @@ import {type ReactNode, useEffect, useState} from "react";
 
 export type Severity = "good" | "neutral" | "warn" | "bad";
 
-/** How long a popup that fades stays before it has gone. */
+/** How long, in milliseconds, a fading popup stays before it has gone. */
 const LINGER_MS = 5_000;
 
 export interface PopupProps {
   severity: Severity;
-  /** Whether the popup goes of its own accord, rather than staying until it is dismissed. */
+  /** Whether the popup goes of its own accord. */
   fades: boolean;
-  /** How long a popup that fades takes to go. */
+  /** How long, in milliseconds, a fading popup takes to go. */
   lingerMs?: number;
   children: ReactNode;
 }

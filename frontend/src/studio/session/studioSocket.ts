@@ -154,11 +154,7 @@ export class StudioSocket {
     this.socket = null;
   }
 
-  /**
-   * Subscribes to a type of message, or to {@link ANY} for all of them.
-   *
-   * @returns a function that unsubscribes
-   */
+  /** Subscribes to a type of message, or to {@link ANY} for all; returns the unsubscribe function. */
   on<T extends ServerEnvelope>(type: string, listener: (message: T) => void): () => void {
     const held = listener as (message: ServerEnvelope) => void;
     const forType = this.listeners.get(type) ?? new Set();
@@ -167,9 +163,7 @@ export class StudioSocket {
     return () => forType.delete(held);
   }
 
-  /**
-   * @returns the sequence number it was sent with
-   */
+  /** Sends a message and returns the sequence number it carries. */
   send(type: string, payload: Record<string, unknown> = {}): number {
     if (!this.socket || !this.isOpen) {
       throw new StudioError("CLOSED", "The connection is not open");
@@ -184,8 +178,7 @@ export class StudioSocket {
   /**
    * Sends a message and resolves with its reply, or rejects with the server's error.
    *
-   * @param replyTypes the type of reply that settles the request, or several if more than one
-   *   answer is a success, as with a mutation that may be answered with a conflict
+   * @param replyTypes the reply types that settle the request, when more than one is a success, as a mutation that may be answered with a conflict
    */
   request<T extends ServerEnvelope>(
     type: string,
@@ -236,14 +229,7 @@ export class StudioSocket {
     );
   }
 
-  /**
-   * Replaces a session's structure with the molecule a SMILES describes.
-   *
-   * @param sessionId the session to rebuild
-   * @param baseVersion the version the caller was looking at; a session that has moved on answers with a conflict
-   * @param smiles the molecule to rebuild on
-   * @returns the new state, or a conflict carrying the state the session is actually in
-   */
+  /** Replaces a session's structure with the molecule a SMILES describes; a stale `baseVersion` answers with a conflict. */
   submitSmiles(sessionId: string, baseVersion: number, smiles: string): Promise<SessionState | SessionConflict> {
     return this.request<SessionState | SessionConflict>(
       "smiles.submit",
@@ -252,15 +238,7 @@ export class StudioSocket {
     );
   }
 
-  /**
-   * Moves atoms.
-   *
-   * @param sessionId the session to edit
-   * @param baseVersion the version the caller was looking at; a session that has moved on answers with a conflict
-   * @param atoms the atoms to move, each with where to put it
-   * @param commit whether this ends the edit it belongs to, and so is something to undo
-   * @returns the acknowledgement, or a conflict carrying the state the session is actually in
-   */
+  /** Moves atoms; a `commit` of false leaves the move out of the undo history. */
   patchAtoms(
     sessionId: string,
     baseVersion: number,
@@ -275,15 +253,10 @@ export class StudioSocket {
   }
 
   /**
-   * Gives a bond a length. The server works out which atoms move, and answers with where they went.
+   * Gives a bond a length in ångströms; the server decides which atoms move.
    *
-   * @param sessionId the session to edit
-   * @param baseVersion the version the caller was looking at; a session that has moved on answers with a conflict
-   * @param bond the bond to change
-   * @param length the length to give it, in angstroms
    * @param hold the atom of the bond to leave where it is, or null to hold neither
-   * @param commit whether this ends the edit it belongs to; one that does not is part of a drag
-   * @returns the acknowledgement, or a conflict carrying the state the session is actually in
+   * @param commit false while the change is part of a drag
    */
   setBondLength(sessionId: string, baseVersion: number, bond: string, length: number, hold: string | null, commit = true): Promise<BondEditAck | SessionConflict> {
     return this.request<BondEditAck | SessionConflict>(
@@ -294,18 +267,12 @@ export class StudioSocket {
   }
 
   /**
-   * Gives a bond a torsion, by turning one side of it. The server works out which atoms move, and answers with where
-   * they went.
+   * Gives a bond a torsion in degrees by turning one side of it.
    *
-   * @param sessionId the session to edit
-   * @param baseVersion the version the caller was looking at; a session that has moved on answers with a conflict
-   * @param bond the bond to turn about
    * @param from the atom bonded to the bond's first atom that the torsion is measured from
    * @param to the atom bonded to the bond's second atom that the torsion is measured to
-   * @param angle the torsion to give it, in degrees
    * @param hold the atom of the bond whose side stays where it is, or null to hold neither
-   * @param commit whether this ends the edit it belongs to; one that does not is part of a drag
-   * @returns the acknowledgement, or a conflict carrying the state the session is actually in
+   * @param commit false while the change is part of a drag
    */
   setBondTorsion(sessionId: string, baseVersion: number, bond: string, from: string, to: string, angle: number, hold: string | null, commit = true): Promise<BondEditAck | SessionConflict> {
     return this.request<BondEditAck | SessionConflict>(
@@ -316,17 +283,10 @@ export class StudioSocket {
   }
 
   /**
-   * Gives an atom's two bonds an angle, by swinging one of them and everything beyond it.
+   * Gives an atom's two bonds an angle in degrees by swinging one of them and everything beyond it.
    *
-   * @param sessionId the session to edit
-   * @param baseVersion the version the caller was looking at; a session that has moved on answers with a conflict
-   * @param centre the atom the angle is at
-   * @param from one atom bonded to the centre
-   * @param to another atom bonded to the centre
-   * @param angle the angle to give it, in degrees
    * @param hold `from` or `to`, whose side stays where it is, or null to hold neither
-   * @param commit whether this ends the edit it belongs to; one that does not is part of a drag
-   * @returns the acknowledgement, or a conflict carrying the state the session is actually in
+   * @param commit false while the change is part of a drag
    */
   setAngle(sessionId: string, baseVersion: number, centre: string, from: string, to: string, angle: number, hold: string | null, commit = true): Promise<BondEditAck | SessionConflict> {
     return this.request<BondEditAck | SessionConflict>(
@@ -336,26 +296,15 @@ export class StudioSocket {
     );
   }
 
-  /**
-   * Updates an atom's properties (non-geometric.)
-   *
-   * @param sessionId the session to edit
-   * @param baseVersion the version the caller was looking at; a session that has moved on answers with a conflict
-   * @param atom the atom to change
-   * @param change the fields to change; the others stay as they are
-   * @returns the acknowledgement with the new state, or a conflict carrying the state the session is actually in
-   */
+  /** Updates an atom's non-geometric properties; fields left out stay as they are. */
   setAtom(sessionId: string, baseVersion: number, atom: string, change: AtomChange): Promise<GraphEditAck | SessionConflict> {
     return this.graphEdit("atom.set", sessionId, baseVersion, { atom, ...change });
   }
 
   /**
-   * @param sessionId the session to edit
-   * @param baseVersion the version the caller was looking at
-   * @param element the new atom's element symbol
+   * Adds an atom.
+   *
    * @param placement the atom to attach it to, or where to put it free, in the molecule's own frame
-   * @param order the order of the bond to the atom it is attached to
-   * @returns the acknowledgement, naming the atom and bond it added, or a conflict
    */
   addAtom(sessionId: string, baseVersion: number, element: string, placement: AtomPlacement, order: BondOrder): Promise<GraphEditAck | SessionConflict> {
     return this.graphEdit("atom.add", sessionId, baseVersion, { element, order, ...placement });
@@ -364,58 +313,28 @@ export class StudioSocket {
   /**
    * Deletes atoms and the bonds they are in.
    *
-   * @param sessionId the session to edit
-   * @param baseVersion the version the caller was looking at
-   * @param atoms the atoms to delete
    * @param hydrogens whether to delete too each hydrogen bonded only to a deleted atom
    */
   deleteAtoms(sessionId: string, baseVersion: number, atoms: string[], hydrogens: boolean): Promise<GraphEditAck | SessionConflict> {
     return this.graphEdit("atom.delete", sessionId, baseVersion, { atoms, hydrogens });
   }
 
-  /**
-   * Gives atoms the hydrogens that fill their valence.
-   *
-   * @param sessionId the session to edit
-   * @param baseVersion the version the caller was looking at
-   * @param atoms the atoms to fill; those whose valence the server does not know are left alone
-   */
+  /** Gives atoms the hydrogens that fill their valence; atoms whose valence the server does not know are left alone. */
   fillValences(sessionId: string, baseVersion: number, atoms: string[]): Promise<GraphEditAck | SessionConflict> {
     return this.graphEdit("atom.fill", sessionId, baseVersion, { atoms });
   }
 
-  /**
-   * Bonds two atoms where they are.
-   *
-   * @param sessionId the session to edit
-   * @param baseVersion the version the caller was looking at
-   * @param first one atom
-   * @param second the other
-   * @param order the bond's order
-   */
+  /** Bonds two atoms where they are. */
   addBond(sessionId: string, baseVersion: number, first: string, second: string, order: BondOrder): Promise<GraphEditAck | SessionConflict> {
     return this.graphEdit("bond.add", sessionId, baseVersion, { first, second, order });
   }
 
-  /**
-   * Deletes bonds, leaving their atoms.
-   *
-   * @param sessionId the session to edit
-   * @param baseVersion the version the caller was looking at
-   * @param bonds the bonds to delete
-   */
+  /** Deletes bonds, leaving their atoms. */
   deleteBonds(sessionId: string, baseVersion: number, bonds: string[]): Promise<GraphEditAck | SessionConflict> {
     return this.graphEdit("bond.delete", sessionId, baseVersion, { bonds });
   }
 
-  /**
-   * Gives bonds an order, all in one edit.
-   *
-   * @param sessionId the session to edit
-   * @param baseVersion the version the caller was looking at
-   * @param bonds the bonds to change; one that has the order already is left alone
-   * @param order their new order
-   */
+  /** Gives bonds an order, all in one edit; a bond that has it already is left alone. */
   setBondOrder(sessionId: string, baseVersion: number, bonds: string[], order: BondOrder): Promise<GraphEditAck | SessionConflict> {
     return this.graphEdit("bond.order", sessionId, baseVersion, { bonds, order });
   }
@@ -424,22 +343,16 @@ export class StudioSocket {
    * Makes an edit of the graph.
    *
    * @param type the edit's message type; the answer is this followed by `.ack`
-   * @param sessionId the session to edit
-   * @param baseVersion the version the caller was looking at
-   * @param fields the rest of the message
    */
   private graphEdit(type: "atom.set" | "atom.add" | "atom.delete" | "atom.fill" | "bond.add" | "bond.delete" | "bond.order", sessionId: string, baseVersion: number, fields: Record<string, unknown>): Promise<GraphEditAck | SessionConflict> {
     return this.request<GraphEditAck | SessionConflict>(type, { session_id: sessionId, base_version: baseVersion, ...fields }, [`${type}.ack`, "conflict"]);
   }
 
   /**
-   * Puts the molecule somewhere in the scene, as a whole.
+   * Puts the molecule somewhere in the scene as a whole.
    *
-   * @param sessionId the session to edit
-   * @param baseVersion the version the caller was looking at; a session that has moved on answers with a conflict
-   * @param pose where the molecule goes, in full and not as a change to where it is
-   * @param commit whether this ends the edit it belongs to; a transform that does not is part of a drag
-   * @returns the acknowledgement, or a conflict carrying the state the session is actually in
+   * @param pose the full pose, not a change to the current one
+   * @param commit false while the transform is part of a drag
    */
   transformMolecule(sessionId: string, baseVersion: number, pose: Pose, commit = true): Promise<TransformAck | SessionConflict> {
     return this.request<TransformAck | SessionConflict>(
@@ -449,14 +362,7 @@ export class StudioSocket {
     );
   }
 
-  /**
-   * Tells the server where the camera is, which it keeps with the molecule. The camera is not an edit, so this names no
-   * version, cannot conflict, and changes nothing there is to undo.
-   *
-   * @param sessionId the session the camera is for
-   * @param camera where the camera is and how it looks
-   * @returns the acknowledgement, which names the stored molecule holding the camera
-   */
+  /** Tells the server where the camera is; not an edit, so it names no version, cannot conflict and is not undoable. */
   setCamera(sessionId: string, camera: SessionCamera): Promise<CameraAck> {
     return this.request<CameraAck>(
       "camera.set",
@@ -465,15 +371,7 @@ export class StudioSocket {
     );
   }
 
-  /**
-   * Locks or unlocks atoms.
-   *
-   * @param sessionId the session to edit
-   * @param baseVersion the version the caller was looking at; a session that has moved on answers with a conflict
-   * @param atoms the atoms to lock or unlock
-   * @param locked true to lock them, false to unlock them
-   * @returns the acknowledgement, or a conflict carrying the state the session is actually in
-   */
+  /** Locks or unlocks atoms. */
   lockAtoms(sessionId: string, baseVersion: number, atoms: string[], locked: boolean): Promise<LockAck | SessionConflict> {
     return this.request<LockAck | SessionConflict>(
       "atom.lock",
@@ -482,14 +380,7 @@ export class StudioSocket {
     );
   }
 
-  /**
-   * Starts relaxing the geometry. The answer says only that it has begun: listen for `optimise.progress` and
-   * `optimise.result` for the rest.
-   *
-   * @param sessionId the session to optimise
-   * @param baseVersion the version the caller was looking at; a session that has moved on answers with a conflict
-   * @returns the start, or a conflict carrying the state the session is actually in
-   */
+  /** Starts relaxing the geometry; the reply only says it began, and `optimise.progress` and `optimise.result` follow. */
   optimise(sessionId: string, baseVersion: number): Promise<OptimiseStarted | SessionConflict> {
     return this.request<OptimiseStarted | SessionConflict>(
       "optimise.start",
@@ -499,47 +390,30 @@ export class StudioSocket {
   }
 
   /**
-   * Asks for the partial charge of every atom of a session. The answer says only that the request was understood: listen
-   * for `charges.progress` while they are worked out and `charges.result` for the charges, which the server sends once the
-   * session has been left alone and drops if it moves on first.
+   * Asks for every atom's partial charge; the reply only acknowledges, then `charges.progress` and `charges.result` follow, the latter dropped if the session moves on.
    *
-   * @param sessionId the session whose atoms to calculate charges for
-   * @param model the name of the model to assign them with, such as `rhf`; the server's own choice if omitted
+   * @param model the model name, such as `rhf`; the server's choice if omitted
    * @param multiplicity null or omitted for the lowest the electron count allows
    */
   requestCharges(sessionId: string, model?: string, multiplicity?: number | null): Promise<ChargesRequestAck> {
     return this.request<ChargesRequestAck>("charges.request", { session_id: sessionId, ...(model ? { model } : {}), ...(multiplicity ? { multiplicity } : {}) }, "charges.request.ack");
   }
 
-  /**
-   * Asks for the force on every atom of a session from the other molecules in it. The answer says only that the request
-   * was understood: listen for `forces.result` for the forces, which the server sends once the session has been left alone
-   * and drops if it moves on first.
-   *
-   * @param sessionId the session whose atoms to calculate forces for
-   */
+  /** Asks for the force on every atom from the other molecules; the reply only acknowledges, then `forces.result` follows. */
   requestForces(sessionId: string): Promise<ForcesRequestAck> {
     return this.request<ForcesRequestAck>("forces.request", { session_id: sessionId }, "forces.request.ack");
   }
 
-  /**
-   * Asks for the interaction energy of two of a session's molecules along a hydrogen bond between them. The answer says only
-   * that the request was understood: listen for `scan.result` for the scan, which the server sends once the session has been
-   * left alone and drops if it moves on first.
-   *
-   * @param sessionId the session whose molecules to scan
-   */
+  /** Asks for the interaction energy of two molecules along a hydrogen bond; the reply only acknowledges, then `scan.result` follows. */
   requestScan(sessionId: string): Promise<ScanRequestAck> {
     return this.request<ScanRequestAck>("scan.request", { session_id: sessionId }, "scan.request.ack");
   }
 
   /**
-   * Asks for the energy levels of a session's molecular orbitals. The answer says only that the request was understood:
-   * listen for `orbitals.result`, which the server sends once the session has been left alone and drops if it moves on first.
+   * Asks for the orbital energy levels; the reply only acknowledges, then `orbitals.result` follows.
    *
-   * @param sessionId the session whose orbitals to calculate
-   * @param model the kind of Hartree-Fock calculation: `rhf`, `uhf` or `rohf`, or `mulliken` for the server's own choice
-   * @param fragments the molecules to calculate each on its own, as an atom of each; empty for the whole session as one
+   * @param model `rhf`, `uhf` or `rohf`, or `mulliken` for the server's choice
+   * @param fragments an atom of each molecule to calculate on its own; empty for the whole session as one
    * @param spins multiplicity by an atom of each molecule, with the whole session under the empty string
    */
   requestOrbitals(sessionId: string, model: string, fragments: readonly string[], spins: Readonly<Record<string, number>>): Promise<OrbitalsRequestAck> {
@@ -547,14 +421,9 @@ export class StudioSocket {
   }
 
   /**
-   * Asks for the values of some orbitals on grids round the molecules they are of. The answer says only that the request was
-   * understood: listen for `field.result`, once for each orbital asked for, which the server sends once the session has been
-   * left alone and drops if it moves on first.
+   * Asks for orbital values on grids round their molecules; the reply only acknowledges, then one `field.result` follows per orbital.
    *
-   * @param sessionId the session whose orbitals to evaluate
-   * @param model the kind of calculation, as for {@link requestOrbitals}
-   * @param targets the orbitals: which molecule (an atom of it, or null for the whole session), which set and which orbital
-   * @param spins as for {@link requestOrbitals}
+   * @param targets the molecule (an atom of it, or null for the whole session), set and orbital of each
    */
   requestOrbital(sessionId: string, model: string, targets: readonly OrbitalTarget[], spins: Readonly<Record<string, number>>): Promise<FieldRequestAck> {
     return this.request<FieldRequestAck>(
@@ -564,15 +433,7 @@ export class StudioSocket {
     );
   }
 
-  /**
-   * Asks for how the orbitals of everything in a session together are made of those of its molecules on their own. The answer
-   * says only that the request was understood: listen for `interaction.result`, which the server sends once the session has
-   * been left alone and drops if it moves on first.
-   *
-   * @param sessionId the session whose orbitals to relate
-   * @param model the kind of Hartree-Fock calculation, as for {@link requestOrbitals}
-   * @param spins as for {@link requestOrbitals}
-   */
+  /** Asks how the whole's orbitals are made of its molecules' orbitals; the reply only acknowledges, then `interaction.result` follows. */
   requestInteraction(sessionId: string, model: string, spins: Readonly<Record<string, number>>): Promise<InteractionRequestAck> {
     return this.request<InteractionRequestAck>("interaction.request", { session_id: sessionId, model, multiplicities: spins }, "interaction.request.ack");
   }
@@ -646,11 +507,7 @@ export class StudioSocket {
     );
   }
 
-  /**
-   * Asks for a session's optimisation to stop, after which it ends with a `cancelled` result.
-   *
-   * @param sessionId the session whose optimisation to stop
-   */
+  /** Asks for a session's optimisation to stop, after which it ends with a `cancelled` result. */
   cancelOptimise(sessionId: string): Promise<OptimiseCancelAck> {
     return this.request<OptimiseCancelAck>("optimise.cancel", { session_id: sessionId }, "optimise.cancel.ack");
   }
@@ -659,8 +516,6 @@ export class StudioSocket {
    * Takes back or makes again an edit.
    *
    * @param direction which way to step through the session's history
-   * @param sessionId the session to step through
-   * @param baseVersion the version the caller was looking at
    * @returns the atoms the step moved, or a conflict carrying the state the session is actually in
    */
   step(direction: "undo" | "redo", sessionId: string, baseVersion: number): Promise<EditApplied | SessionConflict> {
@@ -671,12 +526,7 @@ export class StudioSocket {
     );
   }
 
-  /**
-   * Lists a session's edits.
-   *
-   * @param sessionId the session to list the edits of
-   * @param baseVersion the version the caller was looking at
-   */
+  /** Lists a session's edits. */
   history(sessionId: string, baseVersion: number): Promise<EditHistory | SessionConflict> {
     return this.request<EditHistory | SessionConflict>(
       "history.list",
@@ -688,11 +538,8 @@ export class StudioSocket {
   /**
    * Moves a session to a point in its history.
    *
-   * @param sessionId the session to move
-   * @param baseVersion the version the caller was looking at
    * @param position how many edits to have in effect
    * @param discard whether to forget the edits after that point instead of keeping them to redo
-   * @returns the atoms that moved, or a conflict carrying the state the session is actually in
    */
   rewind(sessionId: string, baseVersion: number, position: number, discard: boolean): Promise<EditApplied | SessionConflict> {
     return this.request<EditApplied | SessionConflict>(
@@ -702,12 +549,7 @@ export class StudioSocket {
     );
   }
 
-  /**
-   * Forgets every edit in a session's history, leaving the atoms where they are.
-   *
-   * @param sessionId the session to clear the history of
-   * @param baseVersion the version the caller was looking at
-   */
+  /** Forgets every edit in a session's history, leaving the atoms where they are. */
   clearHistory(sessionId: string, baseVersion: number): Promise<EditApplied | SessionConflict> {
     return this.request<EditApplied | SessionConflict>(
       "history.clear",
@@ -822,10 +664,7 @@ export class StudioSocket {
   }
 }
 
-/**
- * @param server the protocol the server says it speaks
- * @returns the error to report, which says which side is out of date
- */
+/** The error to report for a protocol mismatch, saying which side is out of date. */
 function mismatch(server: number): StudioError {
   const advice =
     server < PROTOCOL_VERSION

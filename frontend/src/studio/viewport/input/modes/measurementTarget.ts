@@ -5,30 +5,17 @@ import {defaultReference} from "../../../geometry/torsion";
 import type {MeasurementTarget} from "../../handles/BondHandleController";
 import type {ModeOptions} from "./ToolMode";
 
-/**
- * @param selection what is selected
- * @returns the one thing selected, or undefined if there is not exactly one
- */
+/** The one item selected; undefined unless exactly one is. */
 function single(selection: readonly Item[]): Item | undefined {
   return selection.length === 1 ? selection[0] : undefined;
 }
 
-/**
- * @param moving the atoms a handle would move
- * @param locked the atoms that cannot be moved
- * @returns whether one of them is locked
- */
+/** Whether any of the atoms a handle would move is locked. */
 function anyLocked(moving: Iterable<string>, locked: ReadonlySet<string>): boolean {
   return [...moving].some((id) => locked.has(id));
 }
 
-/**
- * The handle the move tool offers on a selected bond.
- *
- * @param options the selection and settings
- * @param locked the atoms that cannot be moved
- * @returns the handle, or null for none
- */
+/** The length handle the move tool offers on a selected bond; null for none. */
 export function lengthTarget(options: ModeOptions, locked: ReadonlySet<string>): MeasurementTarget | null {
   const item = single(options.selection);
   const bond = item?.kind === "bond" ? options.index?.bonds.get(item.id) : undefined;
@@ -43,13 +30,7 @@ export function lengthTarget(options: ModeOptions, locked: ReadonlySet<string>):
   return { mode: "length", bond: bond.id, hold: options.hold };
 }
 
-/**
- * The handle the rotate tool offers on what is inside a molecule.
- *
- * @param options the selection and settings
- * @param locked the atoms that cannot be moved
- * @returns the handle, or null for none
- */
+/** The handle the rotate tool offers on what is inside a molecule; null for none. */
 export function internalTarget(options: ModeOptions, locked: ReadonlySet<string>): MeasurementTarget | null {
   const { index, hold, torsion, angle } = options;
   const item = single(options.selection);
@@ -73,7 +54,7 @@ export function internalTarget(options: ModeOptions, locked: ReadonlySet<string>
     return null;
   }
 
-  // the Inspector says which atoms it measures from when it is showing this bond, and the heaviest neighbours are the default
+  // the Inspector's reference atoms apply when it shows this bond; otherwise the heaviest neighbours are the default
   const measured = torsion?.bond === bond.id ? torsion : defaultReference(index, bond);
   return measured ? { mode: "turn", bond: bond.id, hold, from: measured.first, to: measured.second } : null;
 }

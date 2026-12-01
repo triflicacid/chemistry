@@ -32,25 +32,12 @@ export class Primitives {
   /** How shiny the surfaces this kit makes are. */
   finish: Finish = "matte";
 
-  /**
-   * Makes the material an atom or a bond is drawn with.
-   *
-   * @param colour its colour
-   * @returns a new opaque material with this kit's current finish
-   */
+  /** Makes the opaque material an atom or a bond is drawn with, in this kit's current finish. */
   solid(colour: ColorRepresentation): MeshStandardMaterial {
     return new MeshStandardMaterial({ color: colour, roughness: roughnessOf(this.finish) });
   }
 
-  /**
-   * Makes a cylinder that runs from one point to another.
-   *
-   * @param a one end of the cylinder's axis
-   * @param b the other end
-   * @param radius the radius of the cylinder
-   * @param material what to draw it with
-   * @returns a mesh sharing this kit's cylinder geometry, scaled and turned to fit
-   */
+  /** Makes a cylinder from `a` to `b`, sharing this kit's cylinder geometry, scaled and turned to fit. */
   cylinder(a: Vector3, b: Vector3, radius: number, material: MeshStandardMaterial | MeshBasicMaterial): Mesh {
     const mesh = new Mesh(this.cylinderGeometry, material);
     const along = b.clone().sub(a);
@@ -64,13 +51,9 @@ export class Primitives {
   }
 
   /**
-   * Makes an arrow that runs from one point to another, with its head at the second.
+   * Makes an arrow from `from` to `to`, with its head at `to`; a short arrow is all head.
    *
-   * @param from where the shaft starts
-   * @param to where the tip of the head is
-   * @param radius the radius of the shaft, which the head is twice as wide as
-   * @param material what to draw it with
-   * @returns the shaft and the head; a short arrow is all head
+   * @param radius the radius of the shaft; the head is twice as wide
    */
   arrow(from: Vector3, to: Vector3, radius: number, material: MeshStandardMaterial | MeshBasicMaterial): Group {
     const group = new Group();

@@ -74,17 +74,16 @@ export function DisplayTools({ axes, onAxes, grid, onGrid, gridPlane, onGridPlan
 export interface ActionToolsProps {
   tools: ToolModel;
   state: ToolState;
-  /** Whether a grid is shown, which snapping needs. */
+  /** Whether a grid is shown. */
   gridShown: boolean;
   moleculeSelected: boolean;
   /** Whether the selection has a locked atom in it. */
   blocked: boolean;
-  /** Whether dragging the left button looks around from where the camera is, rather than orbiting or panning. */
+  /** Whether dragging the left button looks around instead of orbiting or panning. */
   look: boolean;
   onLook: (on: boolean) => void;
   picking: PickScope;
   onPickScope: () => void;
-  /** What the edit tool's buttons do to the selection. */
   structure: StructureActions;
   onFrame: () => void;
   onCentre: () => void;

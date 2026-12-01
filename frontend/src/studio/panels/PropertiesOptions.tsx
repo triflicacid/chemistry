@@ -105,10 +105,7 @@ const PAIR_NAMES = { bond: "bonds", "lone pair": "lone pairs", "multicentre bond
 /** How often the running timer is redrawn. */
 const TICK_MS = 100;
 
-/**
- * What is shown on the molecule beyond its shape. Each property is a group of its own: one row with its switch, a line saying how its
- * calculation is getting on and what its colours mean, and its settings, which are folded away until asked for.
- */
+/** The properties shown on the molecule beyond its shape, each a switch row with a status line and collapsible settings. */
 export function PropertiesOptions({ models }: { models: Models }) {
   const { properties } = models;
   const { colourBy, chargeModel, polarLabels, polarThreshold, forceArrows, forceScale, netForces, surface, densityColour, deformationDisplay, elfDisplay, sliceField, sliceAxis, slicePosition, sliceContours, surfaceIsovalue, nciLevel, elfLevel, surfaceOpacity, open, expanded } =
@@ -480,10 +477,7 @@ function SliceSummary({ field, models }: { field: SliceField; models: Models }) 
   );
 }
 
-/**
- * Which of the orbitals a slice plane takes where it takes one at a time, or, for a sum, which side of the gap, since the filled and the empty
- * are not summed together.
- */
+/** Which orbital a slice plane takes when taking one at a time, or, for a sum, which side of the gap; filled and empty are not summed together. */
 function SliceOrbital({ models, field }: { models: Models; field: SliceField & ("homo" | "lumo" | "frontier") }) {
   const { orbitals, state } = useSessionContext();
   const { count, combine, sliceOrbital } = useObservable(models.orbital);
@@ -521,10 +515,7 @@ function SliceOrbital({ models, field }: { models: Models; field: SliceField & (
   );
 }
 
-/**
- * One property: a row with its switch, a line under it for how its calculation is getting on and what its colours mean, and its
- * settings behind a twisty.
- */
+/** One property: a switch row, a status line and its settings behind a twisty. */
 function Group({ title, open, onToggle, control, summary, details }: { title: string; open: boolean; onToggle: () => void; control: ReactNode; summary: ReactNode; details: ReactNode }) {
   return (
     <div className="prop-group">
@@ -781,18 +772,12 @@ function Took({ milliseconds }: { milliseconds: number }) {
   return <span className="legend-took"> ({seconds(milliseconds)})</span>;
 }
 
-/**
- * @param milliseconds a length of time
- * @returns it in seconds to a tenth
- */
+/** Writes milliseconds as seconds to a tenth. */
 export function seconds(milliseconds: number): string {
   return `${(milliseconds / 1000).toFixed(1)} s`;
 }
 
-/**
- * @param progress what the server last said of the calculation, or null if it has not
- * @returns words that say what it is doing
- */
+/** Words for what the calculation is doing; `progress` is null before the server has reported. */
 export function describeProgress(progress: ChargesProgress | null): string {
   if (!progress || progress.stage === "starting") {
     return "starting…";
@@ -806,10 +791,7 @@ export function describeProgress(progress: ChargesProgress | null): string {
   return `iteration ${progress.iteration} · error ${progress.error.toExponential(1)} · ${progress.energy.toFixed(4)} Eh`;
 }
 
-/**
- * @param convention what the server says the charges mean
- * @returns words the user can be shown
- */
+/** Words for the charge convention. */
 function describeConvention(convention: string | null): string {
   switch (convention) {
     case "MULLIKEN":

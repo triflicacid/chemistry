@@ -10,7 +10,7 @@ import type {StudioViewListener} from "../StudioViewListener";
 import {minus} from "../vec";
 import {MeasurementHandles} from "./MeasurementHandles";
 
-/** A handle on a bond or an atom, and which atom stays where it is. */
+/** A bond or atom handle and which atom stays where it is. */
 export type MeasurementTarget =
   | {
       /** An arrow along the bond that slides to change its length. */
@@ -19,7 +19,7 @@ export type MeasurementTarget =
       hold: Hold;
     }
   | {
-      /** A ring about the bond that turns to change its torsion between `from`, on its first atom, and `to`, on its second. */
+      /** A ring about the bond that turns its torsion between `from`, on its first atom, and `to`, on its second. */
       mode: "turn";
       bond: string;
       hold: Hold;
@@ -27,7 +27,7 @@ export type MeasurementTarget =
       to: string;
     }
   | {
-      /** A ring about an atom that turns to change the angle between two of its bonds. */
+      /** A ring about an atom that turns the angle between two of its bonds. */
       mode: "angle";
       centre: string;
       hold: Hold;
@@ -35,18 +35,12 @@ export type MeasurementTarget =
       to: string;
     };
 
-/** The handle on a bond or an atom that changes what is measured there. */
+/** The handle on a bond or atom that changes what is measured there. */
 export class BondHandleController {
   private readonly handles: MeasurementHandles;
-  /** The handle being offered, or null for none. */
+  /** The handle being offered; null for none. */
   private target: MeasurementTarget | null = null;
 
-  /**
-   * @param stage the stage the handle is drawn on
-   * @param scene the molecule the handle measures
-   * @param lock keeps the camera's own controls off while the handle is held
-   * @param emit tells every listener something
-   */
   constructor(
     stage: Stage,
     private readonly scene: MoleculeScene,
@@ -77,17 +71,13 @@ export class BondHandleController {
     this.handles.cancel();
   }
 
-  /**
-   * Offers a handle, or takes it away.
-   *
-   * @param target what the handle does and to which bond, or null for none
-   */
+  /** Offers a handle, or takes it away if `target` is null. */
   set(target: MeasurementTarget | null): void {
     this.target = target;
     this.place();
   }
 
-  /** Brings the handle to where what it changes is now, or takes it away. A handle being dragged is left alone. */
+  /** Moves the handle to what it now changes, or takes it away; a handle being dragged is left alone. */
   place(): void {
     const handle = this.target;
     const scene = this.scene;
@@ -105,7 +95,7 @@ export class BondHandleController {
         return;
       }
 
-      // the ring is at the atom, and turns about the line at right angles to the plane of the two bonds
+      // the ring is at the atom, turning about the normal to the plane of the two bonds
       const normal = planeNormal(minus(from.at, centre.at), minus(to.at, centre.at));
       const axis = new Vector3(normal.x, normal.y, normal.z).applyQuaternion(scene.content.quaternion);
       this.handles.show("angle", scene.worldOf(centre), axis, angleAt(from.at, centre.at, to.at), 1);
@@ -123,7 +113,7 @@ export class BondHandleController {
     const a = scene.worldOf(first);
     const b = scene.worldOf(second);
     if (handle.mode === "length") {
-      // the arrow sits on the atom that moves, which for neither held is the second
+      // the arrow sits on the atom that moves; with neither held, the second
       const onFirst = handle.hold === "second";
       this.handles.show("length", onFirst ? a : b, b.clone().sub(a), a.distanceTo(b), onFirst ? -1 : 1);
       return;
@@ -138,7 +128,7 @@ export class BondHandleController {
     this.handles.show("turn", a.clone().add(b).multiplyScalar(0.5), b.clone().sub(a), torsion(from.at, first.at, second.at, to.at), 1);
   }
 
-  /** Releases what the handle drew. */
+  /** Frees the handle's resources. */
   dispose(): void {
     this.handles.dispose();
   }
@@ -146,8 +136,8 @@ export class BondHandleController {
   /**
    * Tells the listeners where the handle has got to.
    *
-   * @param value the length, torsion or angle the handle has put what it changes at
-   * @param done whether the handle has just been let go
+   * @param value the length (angstroms), or the torsion or angle (degrees)
+   * @param done whether the handle was just released
    */
   private changed(value: number, done: boolean): void {
     const handle = this.target;

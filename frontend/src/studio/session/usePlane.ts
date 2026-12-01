@@ -12,12 +12,10 @@ export interface Plane {
   /**
    * Asks for the potential on a plane across the session, abandoning any such request still being worked out.
    *
-   * @param model the kind of Hartree-Fock calculation
-   * @param fragment an atom of the molecule to calculate, or null for the whole session
-   * @param multiplicity the spin multiplicity to calculate it at, or null for the lowest the electron count allows
+   * @param fragment an atom of the molecule, or null for the whole session
+   * @param multiplicity null for the lowest the electron count allows
    * @param axis the axis the plane is at right angles to
-   * @param position how far along the box in that axis the plane is, from 0 to 1
-   * @param automatic whether it is asked only because the session or the plane changed, so that an answer that says what the last did is not warned of again
+   * @param position fraction along the box in `axis`, from 0 to 1
    */
   requestPlane: (model: string, fragment: string | null, multiplicity: number | null, axis: "x" | "y" | "z", position: number, automatic?: boolean) => void;
 }

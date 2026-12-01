@@ -115,7 +115,7 @@ export class App implements PanelHost {
     return this.addPanel().load(smiles);
   }
 
-  /** @param mode the drawing it opens on, the one last switched to by default */
+  /** `mode` is the drawing it opens on; the one last switched to by default. */
   private addPanel(mode: Mode = this.mode): MoleculePanel {
     const panel = new MoleculePanel(this, mode);
     this.panels.push(panel);

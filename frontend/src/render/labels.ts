@@ -5,15 +5,7 @@ import {NEGATIVE_COLOUR, POSITIVE_COLOUR} from "./scale";
 export class LabelFactory {
   private readonly textures = new Map<string, CanvasTexture>();
 
-  /**
-   * Makes a sprite showing `text`, outlined in white so that it reads against any background.
-   *
-   * @param text what the sprite says
-   * @param colour a CSS colour for the lettering
-   * @param height the sprite's height in scene units; its width follows from the text
-   * @param occluded whether atoms in front of the sprite hide it
-   * @returns a sprite that the caller positions and adds to the scene
-   */
+  /** Makes a sprite showing `text`, outlined in white so that it reads against any background; `height` is in scene units. */
   label(text: string, colour: string, height: number, occluded = false): Sprite {
     const texture = this.textureOf(text, colour);
     const image = texture.image as HTMLCanvasElement;
@@ -24,13 +16,11 @@ export class LabelFactory {
   }
 
   /**
-   * Makes a charge badge that sits at the upper right of an atom on screen, however the view is turned.
+   * Makes a charge badge at the upper right of an atom on screen, however the view is turned.
    *
    * @param parent the object the badge will be added to, whose transform maps `at` into the scene
-   * @param charge the formal charge, which is never zero
+   * @param charge the formal charge, never zero
    * @param at where the atom is, in `parent`'s space
-   * @param radius the radius the atom is drawn with
-   * @returns a sprite that the caller adds to `parent`
    */
   chargeBadge(parent: Object3D, charge: number, at: Vector3, radius: number): Sprite {
     const size = Math.abs(charge);
@@ -39,14 +29,11 @@ export class LabelFactory {
   }
 
   /**
-   * Makes a badge that says an atom is a little positive (δ+) or a little negative (δ−), which sits above the atom on
-   * screen, however the view is turned.
+   * Makes a badge above an atom on screen saying it is a little positive (δ+) or negative (δ−), however the view is turned.
    *
    * @param parent the object the badge will be added to, whose transform maps `at` into the scene
-   * @param positive whether the atom is the positive end of a polar bond, rather than the negative
+   * @param positive whether the atom is the positive end of a polar bond
    * @param at where the atom is, in `parent`'s space
-   * @param radius the radius the atom is drawn with
-   * @returns a sprite that the caller adds to `parent`
    */
   polarBadge(parent: Object3D, positive: boolean, at: Vector3, radius: number): Sprite {
     const sprite = this.label(positive ? "δ+" : "δ−", positive ? POSITIVE_COLOUR : NEGATIVE_COLOUR, 0.4, true);
@@ -56,12 +43,10 @@ export class LabelFactory {
   }
 
   /**
-   * Makes a padlock badge that sits at the lower right of an atom on screen, however the view is turned.
+   * Makes a padlock badge at the lower right of an atom on screen, however the view is turned.
    *
    * @param parent the object the badge will be added to, whose transform maps `at` into the scene
    * @param at where the atom is, in `parent`'s space
-   * @param radius the radius the atom is drawn with
-   * @returns a sprite that the caller adds to `parent`
    */
   lockBadge(parent: Object3D, at: Vector3, radius: number): Sprite {
     const texture = this.drawn("lock", 64, 72, drawPadlock);
@@ -72,14 +57,11 @@ export class LabelFactory {
   }
 
   /**
-   * Holds a sprite at a corner of an atom on screen, in front of the atom whichever way the camera looks at it.
+   * Holds a sprite at a corner of an atom on screen, in front of the atom whichever way the camera looks.
    *
-   * @param sprite the badge
    * @param parent the object the badge will be added to, whose transform maps `at` into the scene
    * @param at where the atom is, in `parent`'s space
-   * @param radius the radius the atom is drawn with
    * @param above whether the badge is at the upper right of the atom, rather than the lower right
-   * @returns the sprite
    */
   private cornerBadge(sprite: Sprite, parent: Object3D, at: Vector3, radius: number, above: boolean): Sprite {
     // anchoring the sprite's lower left at the atom's centre, then pulling the anchor back, puts it at the upper right on screen;
@@ -95,8 +77,6 @@ export class LabelFactory {
    * @param sprite the badge, whose anchor the caller has set
    * @param parent the object the badge will be added to, whose transform maps `at` into the scene
    * @param at where the atom is, in `parent`'s space
-   * @param radius the radius the atom is drawn with
-   * @returns the sprite
    */
   private follow(sprite: Sprite, parent: Object3D, at: Vector3, radius: number): Sprite {
     sprite.position.copy(at);
@@ -121,13 +101,11 @@ export class LabelFactory {
   }
 
   /**
-   * Makes a texture from a drawing, or finds the one already made for the same name.
+   * Makes a texture from a drawing, or finds the one already cached under the same name.
    *
-   * @param name what the drawing is, which is also what it is cached under
    * @param width the texture's width in pixels
    * @param height the texture's height in pixels
    * @param draw paints the drawing onto a context of that size
-   * @returns the texture, which the factory owns
    */
   private drawn(name: string, width: number, height: number, draw: (context: CanvasRenderingContext2D, width: number, height: number) => void): CanvasTexture {
     const key = `drawn|${name}`;
@@ -173,12 +151,10 @@ export class LabelFactory {
 }
 
 /**
- * Paints a closed padlock, as the Outliner's padlock is drawn: an arc shackle over a rounded body. A thin white
- * outline keeps it readable against any background.
+ * Paints a closed padlock, as the Outliner's padlock is drawn: an arc shackle over a rounded body, with a thin white outline.
  *
- * @param context what to paint on
- * @param width the width of the area, which leaves room for the outline around a drawing 12 units across
- * @param height the height of the area, which leaves room for the outline around a drawing 14 units high
+ * @param width the width of the area, leaving room for the outline around a drawing 12 units across
+ * @param height the height of the area, leaving room for the outline around a drawing 14 units high
  */
 function drawPadlock(context: CanvasRenderingContext2D, width: number, height: number): void {
   context.translate((width - 12 * PADLOCK_SCALE) / 2, (height - 14 * PADLOCK_SCALE) / 2);

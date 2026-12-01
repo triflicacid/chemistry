@@ -5,19 +5,16 @@ import type {Stage} from "../../../render/stage";
 import type {HydrogenBondMark} from "../../models/HydrogenBondModel";
 import type {MoleculeScene} from "./MoleculeScene";
 
-/** The colour of the bond. */
 const BOND_COLOUR = "#d6336c";
 
-/** How long each dash is, and the gap after it, in angstroms. */
+/** Dash length and the gap after it, in angstroms. */
 const DASH = 0.12;
 const GAP = 0.09;
 
-/** How thick the dashes are. */
+/** Dash thickness in angstroms. */
 const WIDTH = 0.025;
 
-/**
- * Draws a hydrogen bond as a dashed line between the hydrogen and the atom it is bonded to.
- */
+/** A hydrogen bond drawn as a dashed line between the hydrogen and its acceptor. */
 export class HydrogenBondGuide {
   /** The line and its note, or null while there are none. */
   private marks: Group | null = null;
@@ -28,16 +25,12 @@ export class HydrogenBondGuide {
     private readonly scene: MoleculeScene,
   ) {}
 
-  /** Forgets the line, which was taken away along with everything else drawn in the molecule's group. */
+  /** Drops the reference once the molecule's group has been cleared. */
   forget(): void {
     this.marks = null;
   }
 
-  /**
-   * Draws the bond afresh from where its atoms are now, taking away the one drawn before.
-   *
-   * @param mark the bond to draw, or null to draw none
-   */
+  /** Redraws the bond from the current atom positions; null draws none. */
   show(mark: HydrogenBondMark | null): void {
     const { content, atomById } = this.scene;
     if (this.marks) {
@@ -54,7 +47,7 @@ export class HydrogenBondGuide {
       const length = along.length();
       const direction = length > 1e-9 ? along.clone().divideScalar(length) : new Vector3(0, 1, 0);
 
-      // the line runs from the surface of one atom to the surface of the other, so that it is not lost inside them
+      // surface to surface, so the line is not hidden inside the atoms
       const from = this.scene.radiusOf(hydrogen);
       const to = length - this.scene.radiusOf(acceptor);
       const material = new MeshBasicMaterial({ color: BOND_COLOUR, depthTest: false });

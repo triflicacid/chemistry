@@ -37,11 +37,7 @@ export interface Socket extends SessionLink {
 }
 
 /**
- * Connects to the editing channel and opens whatever the URL asks for, keeping the state the
- * server sends. A molecule ID that no longer exists falls back to the SMILES beside it.
- *
- * @param api the client to store molecules with
- * @param events how the optimisation is told of what happens to the session
+ * Connects to the editing channel and opens what the URL asks for, keeping the state the server sends; a molecule ID that no longer exists falls back to the SMILES beside it.
  */
 export function useSocket(api: ChemistryApi, events: RefObject<SocketEvents>): Socket {
   const [phase, setPhase] = useState<SessionPhase>({ kind: "connecting" });

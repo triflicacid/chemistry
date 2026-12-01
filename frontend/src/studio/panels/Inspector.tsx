@@ -18,12 +18,7 @@ export interface InspectorProps {
   models: Models;
 }
 
-/**
- * The properties of whatever is selected. An atom's position, and where a molecule sits, can be edited.
- *
- * The active item decides what is shown. With nothing selected it shows the session; with a
- * mixture of kinds it says what the mixture is and does not guess at a pane.
- */
+/** The properties of the active item; a mixed selection is described rather than guessed at. */
 export function Inspector({ state, geometry, models }: InspectorProps) {
   const { selection, index } = models;
   const { items, active } = useObservable(selection);

@@ -14,68 +14,65 @@ import {CLICK_SLOP} from "../constants";
 import {MoveMode} from "./MoveMode";
 import type {ModeHost, ModeOptions} from "./ToolMode";
 
-/** How near the pointer must be to a ghost atom, in pixels, for a click to mean it. */
+/** Pointer distance to a ghost atom, in pixels, within which a click means it. */
 const GHOST_PICK_PX = 26;
 
-/** How soon after one turn of the wheel another is ignored. */
+/** Minimum gap between wheel turns that resize the ring, in milliseconds. */
 const WHEEL_MS = 90;
 
 /** A ring being grown from an atom. */
 interface Ring {
-  /** The atom the ring grows from, which is the first place on it. */
+  /** The atom the ring grows from, which is place 0. */
   source: string;
-  /** The way from the source to the middle of the ring, a unit vector in the ring's plane. */
+  /** Unit vector in the ring's plane from the source to the ring's middle. */
   towards: Vector3;
-  /** At right angles to the ring's plane. It is the view's until the first atom is placed, and after that the ring stays where it is. */
+  /** Unit vector perpendicular to the ring's plane; the view's until the first atom is placed, then fixed. */
   normal: Vector3;
   /** How many atoms the ring has. */
   size: number;
-  /** The atoms placed on the ring so far, in the order they were placed. */
+  /** The atoms placed so far, in order. */
   placed: string[];
-  /** The place on the ring each of them took, numbering the source 0. */
+  /** The place each placed atom took, numbering the source 0. */
   indices: number[];
-  /** Which way round the ring the atoms are being placed, or 0 until the first has been. */
+  /** Which way round the ring atoms are placed; 0 until the first is. */
   direction: 0 | 1 | -1;
   /** Whether an atom is being placed. */
   busy: boolean;
 }
 
-/** A press on an atom that may turn into a drag, which aims the ring at the pointer. */
+/** A press on an atom that may become a drag aiming the ring at the pointer. */
 interface Aim {
   source: string;
   from: ScreenPoint;
   dragging: boolean;
 }
 
-/** A mode for editing the structure: adding/removing bonds/atoms, etc. */
+/** Edits the structure: adds atoms, grows rings and selects. */
 export class EditMode extends MoveMode {
   /** What a click does. */
   private editClick: EditClick = "add";
   private ringSize = 6;
   private bondOrder: BondOrder = "SINGLE";
-  /** The ring being grown, or null while there is none. */
+  /** The ring being grown; null while none. */
   private ring: Ring | null = null;
-  /** The press that may turn into an aim, or null while there is none. */
+  /** The press that may become an aim; null while none. */
   private aim: Aim | null = null;
-  /** The place on the ring the pointer is over, or null for none. */
+  /** The ring place the pointer is over; null for none. */
   private ghostHover: number | null = null;
-  /** The atoms of the ring seen in the scene, so that one that is gone later can be told from one not drawn yet. */
+  /** The ring's atoms seen in the scene, to tell one since removed from one not drawn yet. */
   private seen = new Set<string>();
   private lastWheel = 0;
 
-  /**
-   * @param host the view the mode is for
-   */
   constructor(host: ModeHost) {
     super(host, "edit");
   }
 
-  // clicking quickly adds an atom or places one on the ring each time, and must not instead be taken for a request to centre the view
+  // rapid clicks each add or place an atom, so they must not be taken as a request to centre the view
   protected override get centresOnDoubleClick(): boolean {
     return this.editClick === "select";
   }
 
-  // otherwise a drag turns the camera, as it does with the select tool, or aims the ring
+  // otherwise a drag turns the camera, as with the select tool, or aims the ring
   protected override get grabs(): boolean {
     return this.editClick === "add";
   }
@@ -103,7 +100,7 @@ export class EditMode extends MoveMode {
   }
 
   override configure(options: ModeOptions): void {
-    // there is nowhere to switch snapping on here, so a setting made for the move tool is not in force
+    // snapping can't be switched on here, so a setting made for the move tool does not apply
     super.configure({ ...options, snap: false });
     this.editClick = options.editClick;
     this.ringSize = options.ringSize;
@@ -116,14 +113,14 @@ export class EditMode extends MoveMode {
     }
   }
 
-  // a constraint here belongs to one drag, so the move tool's setting is neither taken nor changed
+  // a constraint here belongs to one drag, so the move tool's setting is neither adopted nor changed
   protected override adoptConstraint(_wanted: Constraint): void {}
 
   protected override holdTo(asked: Constraint): void {
     this.constrainTo(asked);
   }
 
-  // there are no handles on the molecule, atoms or bonds
+  // this mode has no handles
   protected override arrange(_options: ModeOptions): void {}
 
   override keys(): Binding[] {
@@ -139,7 +136,7 @@ export class EditMode extends MoveMode {
     this.dropAim();
     if (this.editClick === "ring" && event.button === 0 && !(event.shiftKey || event.ctrlKey || event.metaKey)) {
       const pick = this.host.scene.pickAt(event);
-      // before an atom is placed, any atom can be where the ring grows from, and a drag from it turns the ring about it
+      // before an atom is placed any atom can be the source, and a drag from it turns the ring about it
       if (pick?.kind === "atom" && (this.ring === null || this.ring.placed.length === 0)) {
         this.aim = { source: pick.id, from: { x: event.clientX, y: event.clientY }, dragging: false };
         // the camera must not turn while the ring does
@@ -212,16 +209,12 @@ export class EditMode extends MoveMode {
     return this.editClick === "add" ? super.cursor(event) : this.resting();
   }
 
-  // the guide marks a drag in hand, and nothing else: a free drag is in the view's own plane, which is nothing to mark
+  // the guide marks a constrained drag only; a free drag is in the view plane, which needs no marking
   override guideWanted(): boolean {
     return this.dragging && this.constraint !== "free" && this.guideTarget() !== null;
   }
 
-  /**
-   * Puts the ring away, leaving any atoms placed on it.
-   *
-   * @returns whether there was a ring
-   */
+  /** Puts the ring away, leaving any atoms placed on it; returns whether there was one. */
   dismiss(): boolean {
     const had = this.ring !== null;
     this.ring = null;
@@ -247,7 +240,7 @@ export class EditMode extends MoveMode {
     }
   }
 
-  /** Puts the constraint of a drag down, so that the next one is free unless a key says otherwise. */
+  /** Resets the constraint after a drag, so the next is free unless a key says otherwise. */
   private letGo(): void {
     if (this.constraint !== "free") {
       this.constraint = "free";
@@ -255,7 +248,7 @@ export class EditMode extends MoveMode {
     }
   }
 
-  /** Lets go of a press that might have aimed the ring, giving the camera back. */
+  /** Drops a press that might have aimed the ring and returns the camera's controls. */
   private dropAim(): void {
     if (this.aim) {
       this.aim = null;
@@ -263,7 +256,7 @@ export class EditMode extends MoveMode {
     }
   }
 
-  /** The scroll wheel resizes the ring while no atom has been placed on it, and otherwise leaves the camera to zoom. */
+  /** Resizes the ring while no atom is placed on it; otherwise the wheel is left to zoom the camera. */
   private readonly onWheel = (event: WheelEvent): void => {
     const ring = this.ring;
     if (this.editClick !== "ring" || !ring || ring.placed.length > 0) {
@@ -303,17 +296,12 @@ export class EditMode extends MoveMode {
     if (place !== null) {
       await this.placeOn(ring, place);
     } else if (pick?.kind === "atom" && pick.id !== ring.source && ring.placed.length === 0) {
-      // another atom, with nothing placed yet, is where the ring grows from instead
+      // another atom, with nothing placed yet, becomes the source instead
       this.startRing(pick.id);
     }
   }
 
-  /**
-   * Adds an atom at one place on the ring, bonded to the one before it.
-   *
-   * @param ring the ring
-   * @param place which place on it, numbering the source 0
-   */
+  /** Adds an atom at `place` on the ring (the source is 0), bonded to the previous one. */
   private async placeOn(ring: Ring, place: number): Promise<void> {
     const made = this.layoutOf(ring);
     if (!made) {
@@ -323,7 +311,7 @@ export class EditMode extends MoveMode {
     ring.busy = true;
     const id = await this.host.place({ attach: ring.placed.at(-1) ?? ring.source, position: toVec3(made.vertices[place]!) });
     ring.busy = false;
-    // the ring may have been put away while the atom was being made, and an atom that was refused leaves it as it was
+    // the ring may have been put away meanwhile, and a refused atom leaves it as it was
     if (this.ring !== ring || id === null) {
       return;
     }
@@ -335,7 +323,7 @@ export class EditMode extends MoveMode {
       ring.direction = place === 1 ? 1 : -1;
     }
 
-    // the last atom closes the ring, which is then done with
+    // the last atom closes the ring, which finishes it
     if (ring.placed.length === ring.size - 1) {
       await this.host.join(id, ring.source);
       this.dismiss();
@@ -344,11 +332,7 @@ export class EditMode extends MoveMode {
     this.render();
   }
 
-  /**
-   * Starts drawing a ring on an atom, facing into the room its neighbours leave.
-   *
-   * @param source the atom
-   */
+  /** Starts a ring on `source`, facing into the room its neighbours leave. */
   private startRing(source: string): void {
     const { scene } = this.host;
     const node = scene.atomById.get(source);
@@ -367,11 +351,7 @@ export class EditMode extends MoveMode {
     this.render();
   }
 
-  /**
-   * Turns the ring about its source to face where the pointer is.
-   *
-   * @param event the pointer
-   */
+  /** Turns the ring about its source to face the pointer. */
   private turn(event: PointerEvent): void {
     const ring = this.ring;
     const node = ring && this.host.scene.atomById.get(ring.source);
@@ -389,12 +369,7 @@ export class EditMode extends MoveMode {
     }
   }
 
-  /**
-   * Gives a ring the size the tool is set to while nothing is placed on it, and puts it away if an atom of it has gone,
-   * which an undo or a deletion does.
-   *
-   * @param ring the ring
-   */
+  /** Sizes the ring to the tool's setting while nothing is placed on it, and puts it away if one of its atoms is gone, as an undo or deletion does. */
   private keepRing(ring: Ring): void {
     const { scene } = this.host;
     if (this.editClick !== "ring") {
@@ -428,19 +403,13 @@ export class EditMode extends MoveMode {
     this.host.ringGuide.show(this.host.scene.content, made, this.ghostsOf(ring), this.ghostHover);
   }
 
-  /**
-   * @param ring the ring
-   * @returns where it is, or null if the atom it grows from is not drawn
-   */
+  /** Where the ring is; null if its source is not drawn. */
   private layoutOf(ring: Ring): RingLayout | null {
     const node = this.host.scene.atomById.get(ring.source);
     return node ? ringLayout(node.at, ring.towards, ring.normal, ring.size, ringBondLength(this.bondOrder)) : null;
   }
 
-  /**
-   * @param ring the ring
-   * @returns what each of its places is
-   */
+  /** What each place on the ring is. */
   private ghostsOf(ring: Ring): Ghost[] {
     const ghosts: Ghost[] = [];
     for (let place = 0; place < ring.size; place++) {
@@ -449,11 +418,7 @@ export class EditMode extends MoveMode {
     return ghosts;
   }
 
-  /**
-   * @param ring the ring
-   * @param place a place on it
-   * @returns whether the next atom can go there
-   */
+  /** Whether the next atom can go at `place`. */
   private next(ring: Ring, place: number): boolean {
     if (ring.direction === 0) {
       return place === 1 || place === ring.size - 1;
@@ -461,11 +426,7 @@ export class EditMode extends MoveMode {
     return place === (ring.indices.at(-1)! + ring.direction + ring.size) % ring.size;
   }
 
-  /**
-   * @param event the pointer
-   * @param ring the ring
-   * @returns the place the next atom can go that is nearest the pointer and near enough to mean, or null
-   */
+  /** The open place nearest the pointer and within {@link GHOST_PICK_PX} of it; null if none. */
   private ghostAt(event: PointerEvent, ring: Ring): number | null {
     const made = this.layoutOf(ring);
     if (!made) {
@@ -488,7 +449,7 @@ export class EditMode extends MoveMode {
     return nearest;
   }
 
-  /** @returns the view's directions in the molecule's own frame: rightwards, upwards, and at right angles to the screen */
+  /** The view's rightwards, upwards and out-of-screen directions, in the molecule's own frame. */
   private viewAxes(): { right: Vector3; up: Vector3; normal: Vector3 } {
     const { stage, scene } = this.host;
     const turn = stage.camera.getWorldQuaternion(new Quaternion()).premultiply(scene.content.quaternion.clone().invert());
@@ -499,13 +460,7 @@ export class EditMode extends MoveMode {
     };
   }
 
-  /**
-   * Finds where a free atom goes for a click on empty space: where the pointer's ray meets the plane that faces the camera
-   * and passes through the middle of the molecule.
-   *
-   * @param event the click
-   * @returns the place, in the molecule's own frame
-   */
+  /** Where a free atom goes for a click on empty space: the pointer's ray meets the camera-facing plane through the middle of the molecule, in the molecule's own frame. */
   private freePosition(event: PointerEvent): Vec3 {
     const { stage, scene } = this.host;
     const ray = this.localRayOf(event);

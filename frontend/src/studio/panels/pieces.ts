@@ -1,10 +1,8 @@
 /**
- * Finds where one molecule's own text begins in the text of the whole, where molecules are written between dots.
+ * Finds where one molecule's text begins in the whole's text, where molecules are separated by dots.
  *
- * @param whole the whole's text
- * @param own the molecule's text, or null if it has none
- * @param earlier the text of each molecule before it, which says how many identical pieces to skip
- * @returns where it begins, or null if the whole does not hold it, as it does not once an edit has changed what was read
+ * @param earlier the text of each preceding molecule, which says how many identical pieces to skip
+ * @returns the start offset, or null if the whole does not hold it or `own` is null
  */
 export function startOf(whole: string, own: string | null, earlier: readonly (string | null)[]): number | null {
   if (own === null) {

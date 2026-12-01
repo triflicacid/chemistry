@@ -43,7 +43,7 @@ const MARGIN = { left: 56, right: 14, top: 10, bottom: 34 };
 const DOTTED = 14;
 
 /**
- * A line chart with one vertical axis, a crosshair and tooltip that follow the pointer, and optionally a marker to drag along the first line.
+ * A line chart with one vertical axis, a crosshair and tooltip that follow the pointer, and optionally a draggable marker on the first line.
  */
 export function LineChart({ label, series, xTitle, yTitle, formatX = defaultFormat, formatY = defaultFormat, logY = false, marker = null, onMarker, onMarkerEnd, reference = null, height = 180 }: LineChartProps) {
   const [box, width] = useWidth<HTMLDivElement>(480);
@@ -204,19 +204,12 @@ export function LineChart({ label, series, xTitle, yTitle, formatX = defaultForm
   );
 }
 
-/**
- * @param values numbers
- * @returns the least and greatest of them, which are the same if there is one
- */
+/** The least and greatest of the values, which are the same if there is one. */
 function extent(values: number[]): [number, number] {
   return [Math.min(...values), Math.max(...values)];
 }
 
-/**
- * @param low the bottom of a range of logarithms
- * @param high the top of it
- * @returns every whole number of them from just below the bottom to just above the top, which are the powers of ten to mark
- */
+/** Every whole number of logarithms from just below `low` to just above `high`, which are the powers of ten to mark. */
 function decades(low: number, high: number): number[] {
   const ticks: number[] = [];
   for (let power = Math.floor(low); power <= Math.ceil(high); power++) {
@@ -225,10 +218,7 @@ function decades(low: number, high: number): number[] {
   return ticks;
 }
 
-/**
- * @param value a number
- * @returns it to a few significant figures, in exponent form where it is very small or very large
- */
+/** A number to a few significant figures, in exponent form where very small or very large. */
 function defaultFormat(value: number): string {
   const size = Math.abs(value);
   return size !== 0 && (size < 0.001 || size >= 100000) ? value.toExponential(1) : String(Number(value.toPrecision(4)));

@@ -47,10 +47,8 @@ export function useDrags({ held }: SessionLink, { send, sendBond, sendPose }: Ed
   /**
    * Reports where something being dragged has got to.
    *
-   * @param key what is being dragged, so that a report about something else starts a new drag
-   * @param report where it is now
+   * @param key what is being dragged; a report with a different key starts a new drag
    * @param same whether two reports put it in the same place
-   * @param transmit sends a report to the session, as part of the drag
    */
   const reporting = useCallback(<T,>(key: string, report: T, same: (first: T, second: T) => boolean, transmit: (report: T) => void) => {
     let current = drag.current;

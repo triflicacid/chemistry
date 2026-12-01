@@ -5,7 +5,7 @@ import {Observable} from "./observable";
 export interface Selection {
   /** In the order they were selected. */
   readonly items: readonly Item[];
-  /** The item the Inspector shows and the molecule's handles will sit on: the one last selected, or null if none is. */
+  /** The last selected item, or null if none is. */
   readonly active: Item | null;
 }
 
@@ -17,15 +17,7 @@ export class SelectionModel extends Observable<Selection> {
     super(NOTHING);
   }
 
-  /**
-   * Selects an item, or deselects it if it is already selected.
-   *
-   * Clicking what is selected lets go of that item alone and keeps the rest. Clicking what is not
-   * selected replaces the selection with it, unless `additive`, which adds it instead.
-   *
-   * @param item the item that was clicked
-   * @param additive whether to add an unselected item to the selection rather than replace it
-   */
+  /** Selects an item, or deselects it if already selected; an unselected item replaces the selection unless `additive`. */
   select(item: Item, additive = false): void {
     const { items, active } = this.get();
 
@@ -39,11 +31,7 @@ export class SelectionModel extends Observable<Selection> {
     }
   }
 
-  /**
-   * Selects exactly these items, whatever was selected before.
-   *
-   * @param items what to select, in order; the last becomes the active one
-   */
+  /** Selects exactly these items; the last becomes active. */
   replace(items: readonly Item[]): void {
     if (items.length === 0) {
       this.clear();
@@ -52,11 +40,7 @@ export class SelectionModel extends Observable<Selection> {
     }
   }
 
-  /**
-   * Adds items to the selection, leaving what is selected as it is and skipping any that already are.
-   *
-   * @param items what to add, in order; the last one added becomes the active one
-   */
+  /** Adds the items not already selected; the last one added becomes active. */
   addAll(items: readonly Item[]): void {
     const { items: held, active } = this.get();
     const added = items.filter((item, at) => !held.some((each) => sameItem(each, item)) && items.findIndex((other) => sameItem(other, item)) === at);
@@ -72,11 +56,7 @@ export class SelectionModel extends Observable<Selection> {
     }
   }
 
-  /**
-   * Takes some items out of the selection.
-   *
-   * @param doomed says whether an item is to be taken out
-   */
+  /** Removes the items for which `doomed` is true. */
   remove(doomed: (item: Item) => boolean): void {
     const { items, active } = this.get();
     const kept = items.filter((item) => !doomed(item));
@@ -86,11 +66,7 @@ export class SelectionModel extends Observable<Selection> {
     this.set({ items: kept, active: active && !doomed(active) ? active : (kept[kept.length - 1] ?? null) });
   }
 
-  /**
-   * Drops what no longer exists, as when the session sends a state in which some atoms are gone.
-   *
-   * @param state anything that can say whether an item still exists
-   */
+  /** Drops the items that no longer exist. */
   prune(state: { has(item: Item): boolean }): void {
     const { items, active } = this.get();
     const kept = items.filter((item) => state.has(item));

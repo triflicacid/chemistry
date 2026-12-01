@@ -34,8 +34,8 @@ const SPACER = 2;
 const ROUND = 4;
 
 /**
- * Stacked horizontal bars, one for each interaction, whose parts that raise the energy run to the right of zero and those that
- * lower it run to the left, with a tick where they add up to. All the bars share one scale, so their sizes can be compared.
+ * Stacked horizontal bars, one per interaction: parts that raise the energy run right of zero, those that lower it
+ * left, with a tick at their sum. All bars share one scale.
  */
 export function BreakdownChart({ label, rows, unit }: BreakdownChartProps) {
   const [box, width] = useWidth<HTMLDivElement>(480);
@@ -117,12 +117,9 @@ export function BreakdownChart({ label, rows, unit }: BreakdownChartProps) {
 }
 
 /**
- * @param x where the bar starts
- * @param y where its top is
- * @param width how wide it is
- * @param height how tall it is
+ * A path for a rectangle that is square at the baseline and rounded at the outer end of the stack.
+ *
  * @param round which end is rounded: the right, the left, or neither
- * @returns a path for a rectangle that is square at the baseline and rounded at the outer end of the stack
  */
 function bar(x: number, y: number, width: number, height: number, round: "left" | "right" | "none"): string {
   const r = round === "none" ? 0 : Math.min(ROUND, width, height / 2);
@@ -135,10 +132,7 @@ function bar(x: number, y: number, width: number, height: number, round: "left" 
       : `M${x} ${y}H${right}V${bottom}H${x}Z`;
 }
 
-/**
- * @param value a number
- * @returns it with a sign, to a tenth
- */
+/** A number with a sign, to a tenth. */
 function signed(value: number): string {
   return `${value >= 0 ? "+" : "−"}${Math.abs(value).toFixed(1)}`;
 }

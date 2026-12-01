@@ -21,11 +21,7 @@ export class SmilesText {
 
   readonly element = document.createElement("code");
 
-  /**
-   * @param text the text shown
-   * @param className the stylesheet class to give it
-   * @param origin where `text` begins in the longer text it is part of, or 0 if it is the whole
-   */
+  /** `origin` is where `text` begins in the longer text it is part of, or 0 if it is the whole. */
   constructor(
     private readonly text: string,
     className = "smiles",
@@ -40,12 +36,7 @@ export class SmilesText {
     return this.text;
   }
 
-  /**
-   * Makes the text respond to the pointer, which marks it as something to click.
-   *
-   * @param handlers told the character the pointer is over, or null when it is over none, and which one is clicked
-   * @returns how to stop listening
-   */
+  /** Makes the text respond to the pointer and marks it clickable; returns a function that stops listening. */
   listen(handlers: TextHandlers): () => void {
     const move = (event: PointerEvent) => {
       const offset = this.offsetAt(event.clientX, event.clientY);
@@ -95,10 +86,7 @@ export class SmilesText {
     return null;
   }
 
-  /**
-   * @param span a range in the longer text's offsets
-   * @returns the part of it that is in this text, in this text's offsets, or null if none is
-   */
+  /** Converts a range in the longer text's offsets to this text's, or null if none of it is in this text. */
   private within(span: Span | null): Span | null {
     if (span === null) {
       return null;
@@ -125,10 +113,7 @@ export class SmilesText {
     return false;
   }
 
-  /**
-   * Highlights exactly the given none-overlapping ranges, each in its own colour.
-   * A colour cycles through the pallet, and a range of null is left out.
-   */
+  /** Highlights exactly the given non-overlapping ranges, each in a colour cycling through the palette; null ranges are skipped. */
   highlight(highlights: readonly Highlight[]): void {
     const ordered = highlights
       .map((entry) => ({ span: this.within(entry.span), colour: entry.colour }))

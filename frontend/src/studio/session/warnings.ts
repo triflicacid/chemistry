@@ -1,11 +1,8 @@
 import {useCallback, useEffect, useRef} from "react";
 
 /**
- * Says that something cannot be done. A result warns every time, since it answers something the user did, except one that answers a
- * request made on the user's behalf because the session changed, and says the same as the one before: what is asked for again with every
- * change to the structure, such as the forces of one molecule, would otherwise warn on every edit.
+ * Says that something cannot be done. A result warns every time, except an automatic one (asked only because the session changed) that repeats the previous reason.
  *
- * @param warn says it
  * @returns a function to tell each result to: the reason it was not done, or null if it was; and whether it answers an automatic request
  */
 export function useWarner(warn: (message: string) => void): (reason: string | null, automatic?: boolean) => void {
@@ -22,14 +19,11 @@ export function useWarner(warn: (message: string) => void): (reason: string | nu
 }
 
 /**
- * Asks for something whenever it is wanted and the session changes under it, and says which asks are automatic. An ask is automatic if
- * it is made only because the session changed, and not because it was just wanted, or what it is of was changed.
+ * Asks for something whenever it is wanted and the session changes, flagging asks made only because the session changed as automatic.
  *
- * @param wanted whether it is wanted
- * @param settings what it is of, as a string, which differs whenever what it is of does
- * @param version the version of the session, which changes with every edit to it
+ * @param settings what it is of, as a string that differs whenever that does
  * @param ask asks for it, told whether the ask is automatic
- * @param again what else makes it be asked for again, as a string, which does so automatically, as when a slice plane is slid along
+ * @param again what else makes it be asked for again, as a string; that counts as automatic, as when a slice plane is slid along
  */
 export function useAsk(wanted: boolean, settings: string, version: number | undefined, ask: (automatic: boolean) => void, again = ""): void {
   const before = useRef<string | null>(null);

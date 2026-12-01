@@ -28,12 +28,7 @@ export interface StructureActions {
   chooseOrder: (order: BondOrder) => void;
 }
 
-/**
- * Offers the edit tool's actions on the selection.
- *
- * @param models what is selected and which tool is in use
- * @returns the actions, and whether each can be done now
- */
+/** Offers the edit tool's actions on the selection, and whether each can be done now. */
 export function useStructureActions({ selection, hover, tools, index }: Models): StructureActions {
   const { addBond: bond, deleteAtoms, deleteBonds, fillValences, setBondOrder } = useSessionContext();
   const { items } = useObservable(selection);

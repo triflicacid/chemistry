@@ -20,21 +20,15 @@ export interface Charges {
   /** How the calculation under way is getting on, or null if the server has not said yet. */
   progress: ChargesProgress | null;
   /**
-   * Asks the server for the charges of the session as it is now. Several asks close together are answered once, and one
-   * that comes while another is under way abandons it.
+   * Asks for the charges of the session as it is now; asks close together are answered once, and a new one abandons one under way.
    *
-   * @param model the name of the model to assign them with
    * @param multiplicity null for the lowest the electron count allows
-   * @param automatic whether it is asked only because the session changed, so that an answer that says what the last did is not warned of again
+   * @param automatic whether it is asked only because the session changed
    */
   requestCharges: (model: string, multiplicity: number | null, automatic?: boolean) => void;
 }
 
-/**
- * Keeps the partial charges the server sends, how it is getting on with them, and asks for them.
- *
- * @param link the connection
- */
+/** Keeps the partial charges the server sends, how the calculation is getting on, and asks for them. */
 export function useCharges({ socketRef, held, note, warn }: SessionLink): Charges {
   const warnOnce = useWarner(warn);
   const [charges, setCharges] = useState<ChargesResult | null>(null);

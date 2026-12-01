@@ -144,10 +144,7 @@ export function BarChart({ label, bars, yTitle, formatY = defaultFormat, onSelec
   );
 }
 
-/**
- * @param value a number
- * @returns it to a few significant figures
- */
+/** A number to a few significant figures. */
 function defaultFormat(value: number): string {
   return String(Number(value.toPrecision(3)));
 }

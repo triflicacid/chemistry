@@ -59,13 +59,7 @@ export function libraryCell(text: string, className: string): HTMLElement {
   return span;
 }
 
-/**
- * A button on a row, which reports what it did by ticking until it is ready again.
- *
- * @param label the text on it
- * @param hint what it does, shown on hovering
- * @param run what it does
- */
+/** A row button that reports what it did by ticking until it is ready again; `hint` is shown on hovering. */
 export function libraryAction(label: string, hint: string, run: () => Promise<void> | void): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
@@ -106,7 +100,7 @@ export class LibraryDialog {
   private request = 0;
   private timer: number | undefined;
 
-  /** @param tabs the libraries to show, the first of them to begin on */
+  /** `tabs` are the libraries to show, beginning on the first. */
   constructor(tabList: LibraryTab[]) {
     const [first] = tabList;
     if (!first) {

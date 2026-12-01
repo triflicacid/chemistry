@@ -4,16 +4,15 @@ import {BALL_RADIUS, FLY_ARROW_AT, FLY_TRACK, LIFT_MARK_AT, LIFT_RANGE, LIFT_RIN
 import {HudDial, type HudHandle, type HudPoint, type Look} from "./dial";
 
 /**
- * A joystick for flying the camera: the ball is pulled out of the middle of a square track, and the camera moves for as
- * long as it is held out, to the right or left and forwards or back, faster the further it is pulled.
+ * A joystick for flying the camera: pulling the ball out of a square track moves it right/left and forward/back for as
+ * long as it is held, faster the further it is pulled.
  * <p>
- * A ring round the track lifts the camera: turned clockwise from the top it rises, counterclockwise it sinks, and again
- * faster the further it is turned.
+ * A ring round the track lifts the camera: clockwise from the top rises, counterclockwise sinks, faster the further it is turned.
  */
 export class FlyDial extends HudDial {
-  /** Where the ball is, from the centre, in pixels with y up, which the view sets as the stick is pulled. */
+  /** The ball's offset from the centre, in pixels with y up. */
   ball: HudPoint = { x: 0, y: 0 };
-  /** How far the ring is turned, from -1 to 1 with rising positive, which the view sets as it is turned. */
+  /** The ring's turn, from -1 to 1 with rising positive. */
   lift = 0;
 
   private readonly ballMark = new Group();
@@ -27,7 +26,7 @@ export class FlyDial extends HudDial {
 
   constructor() {
     super();
-    // a ring of four sides is a square corner to corner, so it is turned and made as wide as that takes
+    // a four-sided ring is a square corner to corner, so it is turned and widened to match
     const corner = Math.SQRT2;
     const track = new Mesh(this.owned(new RingGeometry((FLY_TRACK - 1) * corner, (FLY_TRACK + 1) * corner, 4)), this.track);
     track.rotation.z = Math.PI / 4;
@@ -35,7 +34,7 @@ export class FlyDial extends HudDial {
     this.arrowheads(this.arrows, [0, Math.PI / 2, Math.PI, -Math.PI / 2], FLY_ARROW_AT);
 
     this.scene.add(new Mesh(this.owned(new RingGeometry(LIFT_RING - 1, LIFT_RING + 1, 64)), this.ring));
-    // clockwise from the top rises, so the up mark is to the right of the top and the down mark to the left of it
+    // clockwise from the top rises: up mark right of the top, down mark left
     const triangle = this.owned(new ShapeGeometry(new Shape().moveTo(0, 6).lineTo(-5.5, -4).lineTo(5.5, -4).closePath()));
     const rises = Math.PI / 2 - LIFT_MARK_AT;
     const sinks = Math.PI / 2 + LIFT_MARK_AT;
@@ -56,15 +55,14 @@ export class FlyDial extends HudDial {
   }
 
   /**
-   * What a press is on, if it is on the ring, the track or its arrowheads.
+   * What a press on the ring, track or arrowheads takes hold of; null if off the dial.
    *
-   * @param dx how far the press is right of the track's centre, in pixels
-   * @param dy how far it is above the track's centre, in pixels
-   * @returns the handle, or null if the press is not on the dial
+   * @param dx right of the track's centre, in pixels
+   * @param dy above the track's centre, in pixels
    */
   hit(dx: number, dy: number): HudHandle | null {
     const distance = Math.hypot(dx, dy);
-    // the ring's band takes in the corners of the track, which it is outside of, and is looked at first
+    // the ring's band reaches past the track's corners, so it is tested first
     if (distance >= LIFT_RING - 3 && distance <= LIFT_RING + 4) {
       return "lift";
     }

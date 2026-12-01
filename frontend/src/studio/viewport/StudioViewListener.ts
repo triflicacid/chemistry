@@ -3,7 +3,7 @@ import type {CameraState} from "../models/CameraModel";
 import type {PartItem} from "../models/items";
 import type {Constraint} from "./handles/dragPlane";
 
-/** Where the pointer is, in pixels. */
+/** A pointer position in pixels. */
 export interface ScreenPoint {
   x: number;
   y: number;
@@ -18,40 +18,40 @@ export interface ScreenRect {
 }
 
 export interface StudioViewListener {
-  /** The pointer moved over `pick`, or over nothing if it is null. Not called while a button is held. */
+  /** The pointer moved over `pick`, or over nothing if null; not called while a button is held. */
   hover?(pick: PartItem | null, at: ScreenPoint): void;
-  /** A left click that was not a camera drag. `additive` is whether shift, control or command was held. */
+  /** A left click that was not a camera drag; `additive` is true when shift, control or command was held. */
   click?(pick: PartItem | null, additive: boolean): void;
-  /** An atom is requested to be placed at `placement`. */
+  /** Requests an atom at `placement`; resolves to its id, or null if none was placed. */
   place?(placement: AtomPlacement): Promise<string | null>;
-  /** The edit tool wants two atoms bonded, with the order it is set to. */
+  /** Requests a bond between two atoms, at the tool's current order. */
   bond?(first: string, second: string): Promise<void>;
-  /** The edit tool's ring has been given another size, by the scroll wheel. */
+  /** The edit tool's ring was resized by the scroll wheel. */
   ringSize?(size: number): void;
-  /** A rectangle is being dragged to select the atoms inside it, and is at `rect`, or has gone if it is null. */
+  /** The selection rectangle is at `rect`, or gone if null. */
   updateSelectionArea?(rect: ScreenRect | null): void;
-  /** The selection rectangle was released with `atoms` inside it. */
+  /** The selection rectangle was released over `atoms`. */
   releaseSelectionArea?(atoms: string[]): void;
-  /** An atom has been picked up by the move tool and has begun to move, along with the rest of the selection if it is in it. */
+  /** A drag of atom `id` began, carrying the rest of the selection if it is in it. */
   dragStart?(id: string): void;
-  /** The dragged atoms are at `moves`' positions. `done` is true for the last report, when the pointer is released. */
+  /** The dragged atoms are at `moves`; `done` is true for the last report, on release. */
   drag?(moves: AtomMove[], done: boolean): void;
-  /** A drag was abandoned, and the atoms put back at `moves`' positions, where they were picked up. */
+  /** A drag was abandoned; `moves` restore the atoms' starting positions. */
   dragCancel?(moves: AtomMove[]): void;
-  /** The move tool wants a drag held to `constraint`: a handle that translates was taken hold of, or its key was pressed. */
+  /** The move tool holds the drag to `constraint`, from a translating handle or its key. */
   constraint?(constraint: Constraint): void;
-  /** The move tool wants moving atoms to carry their hydrogens, or not: its key was pressed. */
+  /** Whether moving atoms carry their hydrogens, toggled by the move tool's key. */
   carryHydrogens?(carry: boolean): void;
-  /** A handle of the molecule's handles has been taken hold of, with the molecule at `from`. */
+  /** A molecule handle was grabbed while the molecule was at `from`. */
   moleculeDragStart?(from: Pose): void;
-  /** The molecule handles have put the molecule at `pose`. `done` is true for the last report, when the handle is let go. */
+  /** The molecule is at `pose`; `done` is true for the last report, on release. */
   moleculeDrag?(pose: Pose, done: boolean): void;
-  /** A drag of the molecule was abandoned, and it was put back at `from`, where it was picked up. */
+  /** A molecule drag was abandoned and it returned to `from`. */
   moleculeDragCancel?(from: Pose): void;
-  /** A bond's handle has put the bond at `edit`. `done` is true for the last report, when the handle is let go. */
+  /** The bond is at `edit`; `done` is true for the last report, on release. */
   bondDrag?(edit: BondEdit, done: boolean): void;
-  /** A drag of a bond's handle was abandoned, and the session is to put the bond back. */
+  /** A bond drag was abandoned; the bond is to be restored. */
   bondDragCancel?(): void;
-  /** The camera's state changed. `byUser` - whether a user change or initial load from server. */
+  /** The camera changed; `byUser` is false for the initial load from the server. */
   camera?(camera: CameraState, byUser: boolean): void;
 }

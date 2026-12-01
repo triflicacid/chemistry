@@ -9,19 +9,11 @@ export interface Forces {
   forces: ForcesResult | null;
   /** When the calculation under way was asked for, as {@link Date.now} says, or null if there is none. */
   calculatingSince: number | null;
-  /**
-   * Asks the server for the forces on the session as it is now. Several asks close together are answered once.
-   *
-   * @param automatic whether it is asked only because the session changed, so that an answer that says what the last did is not warned of again
-   */
+  /** Asks for the forces on the session as it is now; several asks close together are answered once. `automatic` marks an ask made only because the session changed. */
   requestForces: (automatic?: boolean) => void;
 }
 
-/**
- * Keeps the forces the server sends, and asks for them.
- *
- * @param link the connection
- */
+/** Keeps the forces the server sends, and asks for them. */
 export function useForces({ socketRef, held, note, warn }: SessionLink): Forces {
   const warnOnce = useWarner(warn);
   const automatically = useRef(false);

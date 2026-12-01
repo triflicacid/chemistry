@@ -11,20 +11,14 @@ export const BOND_HALO = 0.17;
 
 const HALO_OPACITY = 0.45;
 
-/**
- * Makes the material for a halo:.
- *
- * @param colour a CSS colour
- * @returns a material that does not write depth, so halos never occlude one another or the part inside
- */
+/** Makes a halo material in a CSS colour; it does not write depth, so halos never occlude one another or the part inside. */
 export function haloMaterial(colour: string): MeshBasicMaterial {
   return new MeshBasicMaterial({ color: colour, transparent: true, opacity: HALO_OPACITY, depthWrite: false });
 }
 
 /**
- * Makes every lit mesh in `object` see-through.
+ * Makes every lit mesh in `object` and its descendants see-through.
  *
- * @param object the object whose meshes are changed, together with its descendants
  * @param opacity how opaque to leave them; at 1 or more nothing is changed
  */
 export function fade(object: Object3D, opacity: number): void {

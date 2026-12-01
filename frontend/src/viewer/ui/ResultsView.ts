@@ -27,7 +27,7 @@ export class ResultsView {
   private formula: FormulaView | null = null;
   private readonly selection = new Selection();
 
-  /** @param edit applies a SMILES the user typed in place of the one shown; resolves to why it was refused, or null */
+  /** `edit` applies a SMILES the user typed in place of the one shown; it resolves to why it was refused, or null. */
   constructor(private readonly edit: (smiles: string) => Promise<string | null>) {
     this.element.className = "results";
   }

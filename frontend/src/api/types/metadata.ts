@@ -43,10 +43,7 @@ export interface RingInfo {
   size: number;
   /** How the ring's bonds are written, which is independent of whether the ring is aromatic. */
   notation: "aromatic" | "mixed" | "plain";
-  /**
-   * Index into MoleculeMetadata.systems of the pi system this ring belongs to, or null if its atoms
-   * cannot all join one. The ring is aromatic exactly when that system is.
-   */
+  /** Index into MoleculeMetadata.systems, or null if the ring's atoms cannot all join one pi system. */
   system: number | null;
   /** Atom indices. */
   atoms: number[];
@@ -58,12 +55,9 @@ export interface RingInfo {
 }
 
 /**
- * One conjugated pi system: a ring, or a set of rings fused into a single plane.
- *
- * A system is aromatic when its bonds can be assigned as alternating single and double bonds,
- * which is what `kekulisable` reports. An electron count is not what decides it: Huckel's 4n+2
- * governs a lone ring and no more, and pyrene holds 16 pi electrons while being as aromatic as
- * benzene. `pi_electrons` is still reported, and 4n is what makes a lone ring antiaromatic.
+ * One conjugated pi system: a ring, or rings fused into a single plane.
+ * It is aromatic when its bonds can be assigned alternating single and double bonds (`kekulisable`),
+ * not by electron count: Huckel's 4n+2 governs a lone ring only (pyrene has 16 pi electrons).
  */
 export interface SystemInfo {
   index: number;

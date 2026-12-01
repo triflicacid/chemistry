@@ -17,13 +17,7 @@ export interface Binding extends Trigger {
   run(event: KeyboardEvent): void;
 }
 
-/**
- * Whether a key press meets a trigger.
- *
- * @param trigger the trigger
- * @param event the key press
- * @returns true if the press is the trigger's
- */
+/** Whether a key press meets a trigger. */
 export function matches(trigger: Trigger, event: KeyboardEvent): boolean {
   const key = event.key.toLowerCase();
   const keys = typeof trigger.key === "string" ? [trigger.key] : trigger.key;
@@ -39,8 +33,6 @@ export function matches(trigger: Trigger, event: KeyboardEvent): boolean {
 /**
  * Runs every binding of a phase that a key press meets, in order.
  *
- * @param bindings the bindings
- * @param event the key press
  * @param capture which phase the press is being heard in
  */
 export function dispatchKey(bindings: readonly Binding[], event: KeyboardEvent, capture: boolean): void {

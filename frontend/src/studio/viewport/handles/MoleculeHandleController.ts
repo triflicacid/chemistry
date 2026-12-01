@@ -35,24 +35,21 @@ export interface MoleculeHandleHost {
 /** The handles on the molecule as a whole. */
 export class MoleculeHandleController {
   private readonly handles: MoleculeHandles;
-  /** What the handles do, or null while they are not shown. */
+  /** What the handles are doing; null while hidden. */
   private mode: MoleculeHandleMode | null = null;
   private pivot: Pivot = "anchor";
-  /** The atoms at the ends of the bond the molecule is turned about, or null while it is turned freely. */
+  /** The atoms at the ends of the bond the molecule turns about; null for a free turn. */
   private axis: { first: string; second: string } | null = null;
   private readonly pivotPoint = new Vector3();
-  /** The pose last drawn, so that an unchanged one is not drawn again. */
+  /** The pose last drawn, to skip redrawing an unchanged one. */
   private drawnPose: Pose | null = null;
-  /** The atoms the handles are carrying, each with where it was picked up, or null while they are not carrying any. */
+  /** The carried atoms with their positions at pick-up; null while none are carried. */
   private shifting: { node: AtomNode; original: Vector3 }[] | null = null;
 
-  /**
-   * @param host the view around the handles
-   */
   constructor(private readonly host: MoleculeHandleHost) {
     this.handles = new MoleculeHandles(host.stage, host.scene.content, host.lock, {
       grab: (held) => {
-        // the handles that translate hold a move to an axis or plane just as the keys do, so the keys and buttons follow
+        // translate handles hold a move to an axis or plane like the keys do, so the keys and buttons follow
         if (this.mode !== "rotate" && held) {
           host.emit((listener) => listener.constraint?.(held));
         }
@@ -98,7 +95,7 @@ export class MoleculeHandleController {
     return this.handles.dragging;
   }
 
-  /** The atoms a handle is carrying, which are where it has put them. */
+  /** The atoms a handle is carrying, at the positions it has put them. */
   get shifted(): string[] {
     return this.shifting?.map(({ node }) => node.atom.id) ?? [];
   }
@@ -117,8 +114,7 @@ export class MoleculeHandleController {
   /**
    * Chooses the point the handles sit on and the molecule turns about.
    *
-   * @param pivot the point the view orbits, the middle of its atoms, its own origin, or a point
-   * @param point where the point is, in the scene, when the pivot is a point
+   * @param point where the point is, in the scene; used when the pivot is "point"
    */
   setPivot(pivot: Pivot, point: Vec3): void {
     this.pivot = pivot;
@@ -127,10 +123,7 @@ export class MoleculeHandleController {
   }
 
   /**
-   * Puts the molecule where its pose says.
-   * No atom moves: the pose carries the group they are drawn in.
-   *
-   * @param pose where the molecule sits in the scene
+   * Puts the molecule where its pose says, without moving any atom: the pose carries the group they are drawn in.
    */
   applyPose(pose: Pose): void {
     const drawn = this.drawnPose;
@@ -158,7 +151,7 @@ export class MoleculeHandleController {
     stage.requestRender();
   }
 
-  /** Brings the handles into line with their mode, space, pivot and the molecule's pose. Handles being dragged are left alone. */
+  /** Brings the handles into line with mode, space, pivot and pose; handles being dragged are left alone. */
   sync(): void {
     const { scene } = this.host;
     if (this.mode === null || scene.atoms.length === 0) {
@@ -167,7 +160,7 @@ export class MoleculeHandleController {
     }
 
     if (this.mode === "atoms") {
-      // a selection with a locked atom in it cannot be moved, so there is nothing to put handles on
+      // a selection containing a locked atom cannot move, so there is nothing to put handles on
       const nodes = this.selectedNodes();
       if (nodes.length === 0 || this.host.blocked()) {
         this.handles.hide();
@@ -183,23 +176,19 @@ export class MoleculeHandleController {
     this.handles.show(this.mode, this.host.space(), this.pivotWorld(), this.axisWorld());
   }
 
-  /**
-   * Chooses the bond the molecule is turned about.
-   *
-   * @param bond the atoms at its ends, or null to turn the molecule freely about the pivot
-   */
+  /** Chooses the bond to turn about, as the atoms at its ends; null turns the molecule freely about the pivot. */
   setAxis(bond: { first: string; second: string } | null): void {
     this.axis = bond;
     this.sync();
   }
 
-  /** The direction in the scene of the bond the molecule is turned about, or null while it is turned freely. */
+  /** The scene direction of the bond turned about; null for a free turn. */
   private axisWorld(): Vector3 | null {
     const ends = this.axisEnds();
     return ends ? ends[1].clone().sub(ends[0]).normalize() : null;
   }
 
-  /** Where the two ends of the bond the molecule is turned about are in the scene, or null if there is none. */
+  /** The scene positions of the ends of the bond turned about; null if there is none. */
   private axisEnds(): [Vector3, Vector3] | null {
     const { scene } = this.host;
     const first = this.axis && scene.atomById.get(this.axis.first);
@@ -216,7 +205,7 @@ export class MoleculeHandleController {
     this.handles.dispose();
   }
 
-  /** The handles sit on the selected atoms in the atoms mode, so they follow when something else moves them. */
+  /** In the atoms mode the handles sit on the selected atoms, so they follow when something else moves them. */
   followAtoms(): void {
     if (this.mode === "atoms") {
       this.sync();
@@ -229,7 +218,7 @@ export class MoleculeHandleController {
     return [...scene.emphasis.selected.atoms].flatMap((id) => scene.atomById.get(id) ?? []);
   }
 
-  /** Where the pivot is in the scene: the middle of the bond the molecule is turned about, if there is one. */
+  /** The scene position of the pivot, which is the middle of the bond turned about if there is one. */
   private pivotWorld(): Vector3 {
     const { scene, rig } = this.host;
     const ends = this.axisEnds();
@@ -251,7 +240,7 @@ export class MoleculeHandleController {
     return box.getCenter(new Vector3());
   }
 
-  /** A handle has been taken hold of in the atoms mode: the selected atoms are picked up. */
+  /** Picks up the selected atoms when a handle is grabbed in the atoms mode. */
   private startShift(): void {
     const { scene } = this.host;
     const nodes = this.host.carry(scene.emphasis.selected.atoms).flatMap((id) => scene.atomById.get(id) ?? []);
@@ -264,12 +253,7 @@ export class MoleculeHandleController {
     this.host.emit((listener) => listener.dragStart?.(active ?? nodes[0]!.atom.id));
   }
 
-  /**
-   * Carries the picked-up atoms.
-   *
-   * @param offset how far from where they were picked up, in the molecule's own frame
-   * @param done whether the handle has just been let go
-   */
+  /** Carries the picked-up atoms by `offset` from pick-up, in the molecule's own frame; `done` is true when the handle was just let go. */
   private shiftAtoms(offset: Vector3, done: boolean): void {
     const carried = this.shifting;
     if (!carried) {

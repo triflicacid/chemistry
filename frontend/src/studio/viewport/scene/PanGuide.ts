@@ -19,21 +19,21 @@ import type {Stage} from "../../../render/stage";
 
 const COLOUR = 0x1f9d8b;
 
-/** How big the guide is, as a fraction of how far the camera is from what it looks at. */
+/** Guide size as a fraction of the camera's distance to its target. */
 const SCALE = 0.25;
 
-/** How tall the label is, as a fraction of how far the camera is. */
+/** Label height as a fraction of the camera's distance to its target. */
 const LABEL_HEIGHT = 0.04;
 
 const LABEL_WIDTH_PX = 512;
 const LABEL_HEIGHT_PX = 80;
 
-/* What debugging shows while the view is panned. */
+/** Debug overlay shown while the view is panned: orbit-point cross, drag plane and a trail with its length. */
 export class PanGuide {
   private readonly root = new Group();
-  /** The cross at the orbit point, which is shown whenever the guide is. */
+  /** The cross at the orbit point, shown whenever the guide is. */
   private readonly pivot = new Group();
-  /** The plane and its arrows, which turn to face the camera and are shown only while a pan is dragged. */
+  /** The plane and its arrows, facing the camera and shown only during a pan drag. */
   private readonly plane = new Group();
   private readonly trail = new Line(new BufferGeometry(), new LineBasicMaterial({ color: COLOUR, depthTest: false }));
   private readonly canvas = document.createElement("canvas");
@@ -41,12 +41,9 @@ export class PanGuide {
   private readonly label = new Sprite(new SpriteMaterial({ map: this.texture, depthTest: false, transparent: true }));
 
   private enabled = false;
-  /** Where the orbit point was when the drag began, or null while there is no drag. */
+  /** Orbit point at drag start, or null when not dragging. */
   private from: Vector3 | null = null;
 
-  /**
-   * @param stage the stage the guide is drawn on
-   */
   constructor(private readonly stage: Stage) {
     this.canvas.width = LABEL_WIDTH_PX;
     this.canvas.height = LABEL_HEIGHT_PX;
@@ -75,15 +72,11 @@ export class PanGuide {
     this.trail.visible = false;
     this.label.visible = false;
     this.root.add(this.pivot, this.plane);
-    // the trail and its label are in the scene's own units, so they are not scaled with the rest
+    // the trail and label use scene units, so they are not scaled with the root
     stage.scene.add(this.root, this.trail, this.label);
   }
 
-  /**
-   * Shows or hides the guide.
-   *
-   * @param wanted whether debugging is on and the view is being panned
-   */
+  /** Shows or hides the guide; wanted is true when debugging is on and the view is being panned. */
   show(wanted: boolean): void {
     this.enabled = wanted;
     if (!wanted) {
@@ -92,19 +85,19 @@ export class PanGuide {
     this.update();
   }
 
-  /** Starts a drag, which the guide marks from where the view's orbit point is now. */
+  /** Starts a drag from the current orbit point. */
   begin(): void {
     this.from = this.stage.controls.target.clone();
     this.update();
   }
 
-  /** Ends a drag, which takes away the plane and the trail. */
+  /** Ends the drag, removing the plane and trail. */
   end(): void {
     this.from = null;
     this.update();
   }
 
-  /** Puts the guide where the view's orbit point is, and the trail from where the drag began to there. */
+  /** Moves the guide to the orbit point and redraws the trail from the drag start. */
   update(): void {
     const { camera, controls } = this.stage;
     const dragging = this.enabled && this.from !== null;
@@ -132,7 +125,7 @@ export class PanGuide {
     this.stage.requestRender();
   }
 
-  /** Releases what the guide made. */
+  /** Releases the guide's geometry, materials and texture. */
   dispose(): void {
     this.stage.scene.remove(this.root, this.trail, this.label);
     this.root.traverse((object) => {
@@ -147,7 +140,7 @@ export class PanGuide {
     this.label.material.dispose();
   }
 
-  /** An arrow from the middle of the plane, across or up it. */
+  /** An arrow from the plane's centre along the given axis. */
   private arrow(direction: Vector3): ArrowHelper {
     const arrow = new ArrowHelper(direction, new Vector3(), 0.9, COLOUR, 0.2, 0.12);
     for (const part of [arrow.line, arrow.cone]) {
@@ -157,7 +150,7 @@ export class PanGuide {
     return arrow;
   }
 
-  /** Writes how far the view has been panned on the label. */
+  /** Writes the pan distance and its components on the label. */
   private paint(delta: Vector3): void {
     const context = this.canvas.getContext("2d") as CanvasRenderingContext2D;
     const text = `Δ ${delta.length().toFixed(2)} Å  (${[delta.x, delta.y, delta.z].map((n) => n.toFixed(2)).join(", ")})`;

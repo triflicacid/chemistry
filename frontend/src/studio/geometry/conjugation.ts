@@ -35,10 +35,8 @@ export interface SystemShape {
 /**
  * Stands a pi system's orbitals and cloud up on atoms where they are now.
  *
- * @param system the system
  * @param at where an atom is, by position in the atom list
  * @param neighbours the atoms bonded to an atom, by position in the atom list; hydrogens count, since they are sigma bonds
- * @returns the system's orbitals and cloud, in the form the shared overlay drawing takes
  */
 export function conjugationOf(
   system: SystemShape,

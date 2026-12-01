@@ -5,9 +5,6 @@ import type {ToolMode} from "./ToolMode";
 export class ActiveMode implements InteractionHandler {
   readonly swallows = false;
 
-  /**
-   * @param current the mode in use
-   */
   constructor(private current: ToolMode) {}
 
   /** The mode in use. */
@@ -15,11 +12,7 @@ export class ActiveMode implements InteractionHandler {
     return this.current;
   }
 
-  /**
-   * Puts the mode in use down and takes up another.
-   *
-   * @param next the mode to use; nothing happens if it is the one in use
-   */
+  /** Puts the mode in use down and takes up `next`; does nothing if it is already in use. */
   switchTo(next: ToolMode): void {
     if (next !== this.current) {
       this.current.exit();

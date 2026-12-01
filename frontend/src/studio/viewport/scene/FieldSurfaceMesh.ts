@@ -15,16 +15,13 @@ import type {MoleculeScene} from "./MoleculeScene";
 /** One surface of a field, with its colour. */
 export interface SurfacePart {
   surface: Surface;
-  /** The red, green and blue of each vertex, from 0 to 1, or null to draw the whole surface in {@link colour}. */
+  /** RGB per vertex, 0 to 1, or null to use {@link colour} for the whole surface. */
   colours: Float32Array | null;
-  /** The colour of a surface with none for each vertex. */
+  /** Colour used when there are no per-vertex colours. */
   colour: string;
 }
 
-/**
- * Draws surfaces of a scalar field, each in one colour or with a colour at each vertex: one for a density, two for a field with a positive
- * and a negative part. They sit in the molecule's group so that they move with it.
- */
+/** Surfaces of a scalar field, one for a density or two for positive and negative parts, kept in the molecule's group so they move with it. */
 export class FieldSurfaceMesh {
   private marks: Group | null = null;
   private readonly raycaster = new Raycaster();
@@ -34,16 +31,12 @@ export class FieldSurfaceMesh {
     private readonly scene: MoleculeScene,
   ) {}
 
-  /** Forgets the surfaces, which were taken away along with everything else drawn in the molecule's group. */
+  /** Drops the reference once the molecule's group has been cleared. */
   forget(): void {
     this.marks = null;
   }
 
-  /**
-   * @param event where the pointer is
-   * @returns where the pointer's ray first meets a surface, in the molecule's own frame, and how far from the camera that is, or null if there
-   *     are none or the ray misses them
-   */
+  /** Returns the first surface hit by the pointer's ray, in the molecule's frame, with its distance from the camera, or null on a miss or when nothing is drawn. */
   probe(event: { clientX: number; clientY: number }): { point: Vector3; distance: number } | null {
     if (!this.marks) {
       return null;
@@ -53,12 +46,7 @@ export class FieldSurfaceMesh {
     return hit ? { point: this.scene.content.worldToLocal(hit.point.clone()), distance: hit.distance } : null;
   }
 
-  /**
-   * Draws the surfaces afresh, taking away those drawn before.
-   *
-   * @param parts the surfaces, or none to draw none
-   * @param opacity how opaque they are
-   */
+  /** Redraws the surfaces with the given opacity (0 to 1). */
   show(parts: readonly SurfacePart[], opacity: number): void {
     const { content } = this.scene;
     if (this.marks) {

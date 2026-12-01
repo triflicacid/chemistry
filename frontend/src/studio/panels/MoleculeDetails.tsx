@@ -69,10 +69,7 @@ export function CopyButton({text, label}: { text: string; label: string }) {
   );
 }
 
-/**
- * @param fragment the molecule
- * @returns its formulae
- */
+/** A molecule's formulae. */
 function formulaOf(fragment: SessionFragment): FormulaInfo {
   const none = {text: "", units: []};
   return {

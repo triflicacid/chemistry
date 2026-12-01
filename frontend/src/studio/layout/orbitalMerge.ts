@@ -18,52 +18,39 @@ import {
 /** One surface of several orbitals merged, with its colour. */
 export interface MergedPart {
   surface: Surface;
-  /** The red, green and blue of each vertex, from 0 to 1, or null to draw the whole surface in {@link colour}. */
+  /** Red, green and blue of each vertex from 0 to 1, or null to draw the whole surface in {@link colour}. */
   colours: Float32Array | null;
-  /** The colour of a surface with none for each vertex. */
   colour: string;
-  /** How opaque it is. */
   opacity: number;
 }
 
 /** How the surface of the union of several orbitals is drawn. */
 export interface UnionOptions {
-  /** Whether each orbital's level is the isovalue or the amplitude that holds the share. */
   levelBy: LevelBy;
-  /** The value of an orbital at its surface where the level is chosen by isovalue. */
+  /** Orbital value at the surface when levelling by isovalue. */
   isovalue: number;
-  /** How much of each orbital its part of the surface holds, as a percentage, where the level is chosen by share. */
+  /** Percentage of each orbital the surface holds when levelling by share. */
   share: number;
-  /** What colours the surface: the sign of the orbital that is largest at each part, the orbital that is, what that orbital is made of, or its energy. */
   colouring: OrbitalColouring;
-  /** How opaque the surface is. */
   opacity: number;
 }
 
-/** How opaque the outer shell is next to the core. */
+/** Opacity of the outer shell relative to the core. */
 const OUTER_OPACITY = 0.55;
 
-/**
- * @param orbital an orbital to draw
- * @returns a string that is the same for orbitals that are in the same place with the same points and are both filled or both empty
- */
+/** A key shared by orbitals on the same grid that are both filled or both empty. */
 function groupKey(orbital: DrawnOrbital): string {
   return `${gridKey(orbital.field.shape)}|${orbital.occupied}`;
 }
 
-/**
- * @param shape where a grid is
- * @returns a string that is the same for grids that are in the same place with the same points
- */
+/** A key shared by grids in the same place with the same points. */
 function gridKey(shape: GridShape): string {
   return `${shape.nx},${shape.ny},${shape.nz},${shape.spacing},${shape.origin.x},${shape.origin.y},${shape.origin.z}`;
 }
 
 /**
- * @param orbitals the orbitals to draw
- * @returns the positions in that list of those that share a grid, for each grid, since orbitals can only be merged where their values are at the same
- *     points, and of those that are filled and those that are empty, which are not merged with one another, since the one is where electrons are
- *     and the other where they would go
+ * Groups orbital positions by shared grid, since only orbitals on the same points can merge; filled and empty are kept apart because one is
+ * where electrons are and the other where they would go.
  */
 function byGrid(orbitals: readonly DrawnOrbital[]): number[][] {
   const groups = new Map<string, number[]>();
@@ -75,16 +62,12 @@ function byGrid(orbitals: readonly DrawnOrbital[]): number[][] {
 }
 
 /**
- * Merges orbitals into one probability: the sum of their squared amplitudes, each as many times as it holds electrons, so that the filled
- * orbitals together are the electron density of those orbitals. It is drawn as two shells, one holding half of it and the other the share
- * asked for, which show where the electrons are most likely to be.
+ * Merges orbitals into one probability, the sum of squared amplitudes weighted by occupation, drawn as a core shell holding half and an outer
+ * shell holding the share.
  *
- * @param orbitals the orbitals to merge, which are merged in groups that share a grid
- * @param share how much of the whole the outer shell holds, as a percentage
- * @param opacity how opaque the core is, and the outer shell a part of that
- * @param colouring what colours the shells: the energy of the orbitals, the mean of the group; or the type or class of the one nearest the gap; and
- *     otherwise whether they are filled
- * @returns the shells
+ * @param share percentage of the whole the outer shell holds
+ * @param opacity of the core; the outer shell is a fraction of it
+ * @param colouring energy colours by the group's mean; type or class by the orbital nearest the gap; otherwise by filled or empty
  */
 export function mergeSummed(orbitals: readonly DrawnOrbital[], share: number, opacity: number, colouring: OrbitalColouring = "phase"): MergedPart[] {
   const parts: MergedPart[] = [];
@@ -123,14 +106,10 @@ export function mergeSummed(orbitals: readonly DrawnOrbital[], share: number, op
 }
 
 /**
- * Merges orbitals into one surface that is wherever any of them reaches its own level. Each is first divided by its own level, so that a
- * diffuse orbital counts as much as a compact one, and the surface is where the largest of them is one. Each part of it is coloured as the
- * orbital that is largest there, by its sign where the colouring is by phase, so that the lobes keep their blue and red, or by its type or energy or
- * what it is made of. Where lobes of opposite sign meet they are one surface with a blue part and a red part.
+ * Merges orbitals into one surface wherever any reaches its own level; each is divided by its level first so diffuse orbitals count as much as
+ * compact ones. Each part takes the colour of the orbital largest there, by sign for phase so opposite lobes keep their blue and red.
  *
- * @param orbitals the orbitals to merge, which are merged in groups that share a grid; the hue of each is by its place in this list
- * @param options how to choose the levels and colour the surface
- * @returns the surface of each group
+ * @param orbitals the hue of each is by its place in this list
  */
 export function mergeUnion(orbitals: readonly DrawnOrbital[], options: UnionOptions): MergedPart[] {
   const parts: MergedPart[] = [];
@@ -193,10 +172,7 @@ export function mergeUnion(orbitals: readonly DrawnOrbital[], options: UnionOpti
   return parts;
 }
 
-/**
- * @param hex a colour as `#rrggbb`
- * @returns its red, green and blue, each from 0 to 1
- */
+/** Splits `#rrggbb` into red, green and blue, each 0 to 1. */
 function hexToUnit(hex: string): [number, number, number] {
   return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255) as [number, number, number];
 }

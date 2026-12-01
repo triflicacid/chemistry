@@ -23,9 +23,6 @@ const TINT_INTENSITY = 0.55;
  * Tints some parts and returns every other part to its own colour.
  *
  * The tint is the lit material's emissive colour.
- *
- * @param parts every part of the drawing
- * @param tints the tint of each part that has one, by the part's object
  */
 export function applyTints(parts: readonly Part[], tints: ReadonlyMap<Object3D, Color>): void {
   for (const part of parts) {

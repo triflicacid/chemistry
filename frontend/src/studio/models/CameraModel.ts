@@ -1,7 +1,7 @@
 import type {Vec3} from "../../api/types/structure";
 import {Observable} from "./observable";
 
-/** The furthest the camera may look up or down, in degrees, short of straight along the scene's up, which has no yaw. */
+/** The furthest the camera may look up or down, in degrees; straight up or down has no yaw. */
 export const MAX_PITCH = 89;
 
 /** The nearest the camera may be to the point it looks at, in ångströms. */
@@ -11,43 +11,28 @@ export const MIN_DISTANCE = 0.1;
 export const MIN_FOV = 5;
 export const MAX_FOV = 120;
 
-/**
- * Where the camera is and how it looks. It orbits a point: its position is that point plus a distance along a direction
- * given by the yaw and pitch.
- */
+/** The camera orbits a target: its position is the target plus a distance along the direction given by yaw and pitch. */
 export interface CameraState {
-  /** Where the camera is, in the scene, in ångströms. */
+  /** In ångströms. */
   position: Vec3;
-  /** The point the camera looks at and orbits, in the scene, in ångströms. */
+  /** The point looked at and orbited, in ångströms. */
   target: Vec3;
-  /** How far round the scene's up the camera is from the +z axis, towards +x, in degrees. */
+  /** Rotation about the scene's up from the +z axis towards +x, in degrees. */
   yaw: number;
-  /** How far above the level of the point looked at the camera is, in degrees. */
+  /** Elevation above the level of the target, in degrees. */
   pitch: number;
-  /** How far the camera is from the point it looks at, in ångströms. */
+  /** From the target, in ångströms. */
   distance: number;
-  /** The camera's vertical field of view, in degrees. */
+  /** Vertical field of view, in degrees. */
   fov: number;
-  /**
-   * How far the picture is turned in the screen's plane about the way the camera looks, from level, in degrees: the
-   * angle from level up to the camera's up, so that a positive roll turns what is seen counterclockwise.
-   */
+  /** Counterclockwise turn of the picture about the view direction, in degrees. */
   roll: number;
 }
 
-/**
- * A change to the camera: any of these at once. Where it can be read two ways, a position wins over a yaw, pitch or
- * distance, and a target given alone leaves the camera where it is, so it turns to look at it.
- */
+/** Any of these at once; a position wins over yaw, pitch or distance, and a lone target leaves the camera in place and turns it. */
 export type CameraEdit = Partial<Pick<CameraState, "position" | "target" | "yaw" | "pitch" | "distance" | "fov" | "roll">>;
 
-/**
- * Works out the yaw, pitch and distance of a camera from where it is and what it looks at.
- *
- * @param position where the camera is
- * @param target what it looks at
- * @returns the three, with yaw and pitch in degrees; a camera on its target has no direction, so yaw and pitch are 0
- */
+/** Derives yaw and pitch (degrees) and distance from a camera position and target; yaw and pitch are 0 when they coincide. */
 export function orbitOf(position: Vec3, target: Vec3): Pick<CameraState, "yaw" | "pitch" | "distance"> {
   const x = position.x - target.x;
   const y = position.y - target.y;
@@ -63,15 +48,7 @@ export function orbitOf(position: Vec3, target: Vec3): Pick<CameraState, "yaw" |
   };
 }
 
-/**
- * Puts a camera at a yaw, pitch and distance from what it looks at. It is the inverse of {@link orbitOf}.
- *
- * @param target what the camera looks at
- * @param yaw how far round the scene's up, in degrees
- * @param pitch how far above the level of the target, in degrees
- * @param distance how far from the target
- * @returns where the camera goes
- */
+/** The inverse of {@link orbitOf}; yaw and pitch in degrees. */
 export function positionAt(target: Vec3, yaw: number, pitch: number, distance: number): Vec3 {
   const around = (yaw * Math.PI) / 180;
   const above = (pitch * Math.PI) / 180;
@@ -85,11 +62,8 @@ export function positionAt(target: Vec3, yaw: number, pitch: number, distance: n
 /**
  * Applies an edit to a camera.
  *
- * @param camera how the camera is
- * @param edit what to change
- * @returns the position, target, field of view and roll to give the camera, with the roll kept as it was unless the edit
- *     gives one and brought to between -180 and 180; or null if the edit would put the camera on its target or is not made
- *     of finite numbers
+ * @returns the new position, target, fov and roll (roll normalised to -180..180), or null if the edit would put the camera
+ *     on its target or contains non-finite numbers
  */
 export function edited(camera: CameraState, edit: CameraEdit): Pick<CameraState, "position" | "target" | "fov" | "roll"> | null {
   const target = edit.target ?? camera.target;
@@ -115,9 +89,7 @@ export function edited(camera: CameraState, edit: CameraEdit): Pick<CameraState,
   return { position, target, fov, roll };
 }
 
-/**
- * The camera, as the Inspector shows it. The viewport tells it where the camera is, and the Inspector asks it to change.
- */
+/** The camera as the Inspector shows it; null until a viewport reports. */
 export class CameraModel extends Observable<CameraState | null> {
   private handler: ((edit: CameraEdit) => void) | null = null;
 
@@ -125,21 +97,11 @@ export class CameraModel extends Observable<CameraState | null> {
     super(null);
   }
 
-  /**
-   * Says where the camera is now.
-   *
-   * @param camera how the camera is
-   */
   report(camera: CameraState): void {
     this.set(camera);
   }
 
-  /**
-   * Takes on the job of moving the camera when asked to.
-   *
-   * @param handler moves the camera
-   * @returns how to stop
-   */
+  /** Registers the camera mover; returns the function that unregisters it. */
   handle(handler: (edit: CameraEdit) => void): () => void {
     this.handler = handler;
     return () => {
@@ -149,11 +111,7 @@ export class CameraModel extends Observable<CameraState | null> {
     };
   }
 
-  /**
-   * Asks for the camera to be changed. Nothing happens if no viewport is there to do it.
-   *
-   * @param edit what to change
-   */
+  /** Does nothing if no viewport is handling edits. */
   edit(edit: CameraEdit): void {
     this.handler?.(edit);
   }

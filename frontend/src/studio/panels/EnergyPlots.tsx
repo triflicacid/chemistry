@@ -305,14 +305,7 @@ function ScanPlot({ state, models, debug }: PlotProps) {
   );
 }
 
-/**
- * @param bond the bond being scanned
- * @param shown the point the marker is at, if it is at one
- * @param counted whether the energies count the other molecules
- * @param current whether the scan still describes the session
- * @param label names an atom for the user
- * @returns the lowest energy, and the energy where the marker is
- */
+/** Summarises a scanned bond: its lowest energy and the energy at the marker. */
 function describeScan(bond: ScanBond, shown: ScanPoint | undefined, counted: boolean, current: boolean, label: (id: string | null) => string): string {
   const parts = [`${label(bond.donor)}–${label(bond.hydrogen)}···${label(bond.acceptor)}`];
   if (!counted) {

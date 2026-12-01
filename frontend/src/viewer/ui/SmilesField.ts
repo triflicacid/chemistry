@@ -10,9 +10,7 @@ export class SmilesField {
   private busy = false;
 
   /**
-   * @param display the text shown while not editing
-   * @param commit applies a new SMILES; resolves to why it was refused, or null if it was taken
-   * @param editing whether to start with the input open
+   * `commit` applies a new SMILES and resolves to why it was refused, or null if it was taken; `editing` starts with the input open.
    */
   constructor(
     private readonly display: SmilesText,

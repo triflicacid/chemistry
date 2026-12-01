@@ -144,11 +144,7 @@ export class MoleculePanel {
     return button;
   }
 
-  /**
-   * Leaves the viewer for Studio, naming the molecule shown so that Studio can load it.
-   *
-   * Studio is a separate page, so this is a navigation rather than a change to this one.
-   */
+  /** Leaves the viewer for Studio (a separate page, so a navigation), naming the molecule shown so that Studio can load it. */
   private openInStudio(): void {
     if (this.current) {
       window.location.href = `/studio/?molecule=${encodeURIComponent(this.current.id)}`;
@@ -243,10 +239,8 @@ export class MoleculePanel {
   }
 
   /**
-   * Shows the molecule a panel was left holding, drawing it from the server's own copy where that is still there
-   * and making it again from its SMILES where it is not. A failure is shown in the panel rather than thrown.
-   *
-   * @param state what the panel was last storing
+   * Shows the molecule a panel was left holding, from the server's own copy where it is still there and otherwise made
+   * again from its SMILES. A failure is shown in the panel rather than thrown.
    */
   async restore(state: PanelState): Promise<void> {
     this.results.showMessage(`Rendering ${state.smiles}...`);
@@ -272,7 +266,7 @@ export class MoleculePanel {
   }
 
   /**
-   * Replaces the molecule shown with one made from this SMILES. If it cannot be made, the panel is left as it was.
+   * Replaces the molecule shown with one made from this SMILES, leaving the panel as it was if that fails.
    *
    * @returns why the SMILES was refused, or null if it is now shown
    */
@@ -435,7 +429,7 @@ export class MoleculePanel {
 
   /**
    * Shows where the SMARTS pattern matches: in 2D, a drawing per match or one with every match; in 3D, the matches
-   * highlighted in the view itself, one at a time or all together, as chosen.
+   * highlighted in the view, one at a time or all together.
    */
   async updateMatches(): Promise<void> {
     const request = ++this.matchRequest;
@@ -505,8 +499,8 @@ export class MoleculePanel {
   }
 
   /**
-   * Highlights the matches in a 3D view. Unless they are merged, a button per match picks the one highlighted, and
-   * pressing the one that is highlighted takes the highlights off.
+   * Highlights the matches in a 3D view. Unless merged, a button per match picks the one highlighted, and pressing the
+   * highlighted one clears the highlights.
    */
   private showMatches3d(view: ThreeView, data: MatchData): void {
     const smiles = document.createElement("div");
@@ -740,7 +734,7 @@ export class MoleculePanel {
     return view;
   }
 
-  /** @param track whether this is the molecule's own drawing, which later switches of mode refetch from */
+  /** `track` is whether this is the molecule's own drawing, which later switches of mode refetch from. */
   private async present(
     rendering: Promise<{ view: SvgView | ThreeView; moleculeId: MoleculeId }>,
     id: MoleculeId,

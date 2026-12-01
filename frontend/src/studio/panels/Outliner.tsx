@@ -13,11 +13,9 @@ export interface OutlinerProps {
 }
 
 /**
- * Lists what the scene holds: its molecules, and their atoms and bonds when expanded, then its rings.
+ * Lists the scene's molecules, their atoms and bonds when expanded, and its rings.
  *
- * Molecules, atoms, bonds and rings are selectable and hoverable. The "Atoms", "Bonds" and "Rings" rows exist
- * only to open and close their lists. Whatever becomes active elsewhere is opened and scrolled to, and a ring
- * the Inspector points at is opened to and marked without being selected.
+ * The "Atoms", "Bonds" and "Rings" rows only open and close their lists.
  */
 export function Outliner({ state, models }: OutlinerProps) {
   const { selection, hover, index } = models;

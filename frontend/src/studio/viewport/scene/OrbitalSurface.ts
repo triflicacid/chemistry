@@ -33,44 +33,41 @@ export {CORE_SHELL, NEGATIVE_LOBE, OUTER_SHELL, POSITIVE_LOBE};
 
 /** How an orbital is drawn. */
 export interface OrbitalOptions {
-  /** The value of the orbital at its surface. */
+  /** The orbital's value at its surface. */
   isovalue: number;
-  /** How opaque the surface is. */
+  /** Surface opacity, 0 to 1. */
   opacity: number;
-  /** What colours the surfaces: the sign of each lobe, or what the orbital is made of whatever the sign. */
+  /** What colours the surfaces: the sign of each lobe, or what the orbital is made of regardless of sign. */
   colouring: OrbitalColouring;
-  /** Whether to also draw the box the values were worked out in. */
+  /** Whether to also draw the box the values were computed in. */
   debug: boolean;
-  /** Whether to draw the amplitude, as lobes with a sign, or the probability, as shells. */
+  /** Whether to draw the signed amplitude as lobes or the probability as shells. */
   display: OrbitalDisplay;
-  /** How the level of the lobes is chosen. */
+  /** How the lobe level is chosen. */
   levelBy: LevelBy;
-  /** How much of the orbital the surface holds, as a percentage, where the level is chosen by share, and always for the shells. */
+  /** Percentage of the orbital the surface holds; used when the level is chosen by share, and always for shells. */
   share: number;
   /** How several orbitals are shown when more than one is drawn. */
   combine: OrbitalCombine;
-  /** Whether the surfaces are drawn as solid skins or as outlines. */
+  /** Whether surfaces are solid skins or outlines. */
   style: OrbitalStyle;
 }
 
-/** The distance between the planes an outline is drawn at, in ångström, which are the same for every surface so that their lines line up. */
+/** Spacing in ångström between the outline planes, shared by every surface so their lines align. */
 const OUTLINE_SPACING = 0.5;
 
-/** What drawing an orbital made, which debugging reports. */
+/** What drawing an orbital produced, reported in debugging. */
 export interface OrbitalDrawn {
-  /** How many triangles each lobe has. */
+  /** Triangle count of the positive lobes. */
   positive: number;
+  /** Triangle count of the negative lobes. */
   negative: number;
 }
 
-/**
- * Draws a molecular orbital as two surfaces, the positive lobes in one colour and the negative in another, which is how an
- * orbital's phase is shown. The surfaces sit in the molecule's group so that they move with it.
- */
+/** A molecular orbital drawn as positive and negative lobe surfaces, kept in the molecule's group so they move with it. */
 export class OrbitalSurface {
-  /** The surfaces, or null while there are none. */
   private marks: Group | null = null;
-  /** Whether the surfaces being drawn are drawn as outlines. */
+  /** Whether the surfaces being drawn are outlines. */
   private outline = false;
 
   constructor(
@@ -78,18 +75,15 @@ export class OrbitalSurface {
     private readonly scene: MoleculeScene,
   ) {}
 
-  /** Forgets the surfaces, which were taken away along with everything else drawn in the molecule's group. */
+  /** Drops the reference once the molecule's group has been cleared. */
   forget(): void {
     this.marks = null;
   }
 
   /**
-   * Draws the orbital afresh, taking away the one drawn before.
+   * Redraws the orbitals, which have values on grids in the molecule's frame and may span several molecules; none draws none.
    *
-   * @param orbitals each orbital to draw, with its values on a grid in the molecule's own frame, which may be of several molecules, or
-   *     none to draw none
-   * @param options how to draw them
-   * @returns how many triangles the lobes have all together, or null if nothing was drawn
+   * @returns the total triangle counts of the lobes, or null if nothing was drawn
    */
   show(orbitals: readonly DrawnOrbital[], options: OrbitalOptions): OrbitalDrawn | null {
     const { content } = this.scene;
@@ -105,7 +99,7 @@ export class OrbitalSurface {
     if (orbitals.length > 0) {
       const marks = new Group();
       drawn = { positive: 0, negative: 0 };
-      // several orbitals can be merged into one surface, which is of no use for one
+      // merging only makes sense for more than one orbital
       const merged = orbitals.length > 1 && options.combine !== "separate";
       if (merged) {
         const parts = options.combine === "sum" ? mergeSummed(orbitals, options.share, options.opacity, options.colouring) : mergeUnion(orbitals, options);
@@ -127,9 +121,9 @@ export class OrbitalSurface {
 
       for (const { field, pi, occupied, fromGapEv, offset, spin } of merged ? [] : orbitals) {
         if (options.display === "probability") {
-          // the shells are of the amplitude without its sign, since the probability does not have one
+          // shells use the unsigned amplitude, since probability has no sign
           const amplitudes = field.values.map(Math.abs);
-          // by energy both shells are the colour of the orbital's energy, the outer one more transparent, in place of the usual orange
+          // by energy both shells take the energy colour (outer one more transparent) instead of the default orange
           const [core, outer] =
             options.colouring === "energy"
               ? [energyColour(occupied, fromGapEv), energyColour(occupied, fromGapEv)]
@@ -156,10 +150,9 @@ export class OrbitalSurface {
           continue;
         }
         const positive = isosurface(field.values, field.shape, level);
-        // the negative lobes are the positive ones of the field turned upside down
+        // the negative lobes are the positive ones of the inverted field
         const negative = isosurface(field.values.map((value) => -value), field.shape, level);
-        // by character both lobes are the one colour, since what colours the orbital is what it is made of and not which way it points
-        // by energy too, which is the same for both lobes, since the sign is not what is being shown
+        // by character or energy (or role) both lobes share one colour, since sign is not what is being shown
         const whole =
           options.colouring === "character"
             ? characterColour(pi)
@@ -186,11 +179,9 @@ export class OrbitalSurface {
   }
 
   /**
-   * @param surface the surface of one lobe
-   * @param colour what to colour it
-   * @param opacity how opaque
-   * @param colours the red, green and blue of each vertex, from 0 to 1, or none to draw it in the one colour
-   * @returns the mesh, or its lines where the surfaces are drawn as outlines
+   * Builds one lobe as a mesh, or as contour lines when drawn as outlines.
+   *
+   * @param colours RGB per vertex, 0 to 1, or null to use the single colour
    */
   private lobe(surface: Surface, colour: string, opacity: number, colours: Float32Array | null = null): Mesh | LineSegments {
     if (this.outline) {
@@ -200,7 +191,7 @@ export class OrbitalSurface {
       if (lines.colours) {
         geometry.setAttribute("color", new Float32BufferAttribute(lines.colours, 3));
       }
-      // lines never hide what is behind them, and are thin, so they are kept stronger than a skin of the same opacity would be
+      // lines never hide what is behind them and are thin, so they are kept stronger than a skin of the same opacity
       const strength = Math.min(1, opacity + 0.25);
       const outline = new LineSegments(geometry, new LineBasicMaterial({ ...(lines.colours ? { vertexColors: true } : { color: colour }), transparent: strength < 1, opacity: strength, depthWrite: false }));
       outline.renderOrder = 3;
@@ -215,17 +206,14 @@ export class OrbitalSurface {
     }
     const mesh = new Mesh(
       geometry,
-      // the inside of a lobe is seen through its front, so both faces are drawn, and a clear surface must not hide what is behind it
+      // both faces are drawn since the inside of a lobe is seen through its front; a clear surface must not hide what is behind it
       new MeshStandardMaterial({ ...(colours ? { vertexColors: true } : { color: colour }), roughness: 0.4, transparent: opacity < 1, opacity, side: DoubleSide, depthWrite: opacity >= 0.95 }),
     );
     mesh.renderOrder = 3;
     return mesh;
   }
 
-  /**
-   * @param field the values, whose grid is outlined
-   * @returns the outline of the grid
-   */
+  /** Outlines the field's grid as a box. */
   private box(field: DecodedField): LineSegments {
     const { nx, ny, nz, origin, spacing } = field.shape;
     const [width, height, depth] = [(nx - 1) * spacing, (ny - 1) * spacing, (nz - 1) * spacing];
@@ -235,15 +223,13 @@ export class OrbitalSurface {
   }
 }
 
-/**
- * @param group something drawn, whose meshes' geometry is its own and not shared
- */
+/** Disposes the group's mesh and line geometries, which are not shared. */
 function disposeGeometry(group: Group): void {
   group.traverse((object) => {
     if (object instanceof Mesh) {
       object.geometry.dispose();
     } else if (object instanceof LineSegments) {
-      // the outline of the grid has a material of its own, which disposing the meshes' does not reach
+      // grid outlines own their material, which disposing the meshes' materials does not reach
       object.geometry.dispose();
       object.material.dispose();
     }

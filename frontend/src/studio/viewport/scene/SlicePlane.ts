@@ -14,18 +14,16 @@ import type {Stage} from "../../../render/stage";
 import type {SliceDrawing} from "../../layout/slice";
 import type {MoleculeScene} from "./MoleculeScene";
 
-/** How many pixels the picture has for each sample, so that the contour lines are drawn finer than the samples. */
+/** Picture pixels per sample, so contour lines are drawn finer than the samples. */
 const SCALE = 3;
 
-/** The colour of the contour lines, which show on both the light and the deep ends of the scales. */
+/** Contour line colour, chosen to show on both the light and deep ends of the scales. */
 const CONTOUR_COLOUR = "rgba(20, 20, 20, 0.55)";
 
-/** How opaque the plane is, so that the atoms behind it can still be seen. */
+/** Plane opacity (0 to 1), low enough to see atoms behind it. */
 const OPACITY = 0.92;
 
-/**
- * Draws a field on a plane through the molecule as a colour picture with lines of constant value across it.
- */
+/** A field drawn on a plane through the molecule as a colour picture with contour lines. */
 export class SlicePlane {
   private mesh: Mesh | null = null;
   private readonly raycaster = new Raycaster();
@@ -35,16 +33,12 @@ export class SlicePlane {
     private readonly scene: MoleculeScene,
   ) {}
 
-  /** Forgets the plane, which was taken away along with everything else drawn in the molecule's group. */
+  /** Drops the reference once the molecule's group has been cleared. */
   forget(): void {
     this.mesh = null;
   }
 
-  /**
-   * @param event where the pointer is
-   * @returns where the pointer's ray meets the plane, in the molecule's own frame, and how far from the camera that is, or null if there is
-   *     no plane or the ray misses it
-   */
+  /** Returns where the pointer's ray meets the plane, in the molecule's frame, with its distance from the camera, or null if there is no plane or it is missed. */
   probe(event: { clientX: number; clientY: number }): { point: Vector3; distance: number } | null {
     if (!this.mesh) {
       return null;
@@ -54,11 +48,7 @@ export class SlicePlane {
     return hit ? { point: this.scene.content.worldToLocal(hit.point.clone()), distance: hit.distance } : null;
   }
 
-  /**
-   * Draws the plane afresh, taking away the one drawn before.
-   *
-   * @param drawing what to draw, or null to draw none
-   */
+  /** Redraws the plane; null draws none. */
   show(drawing: SliceDrawing | null): void {
     const { content } = this.scene;
     if (this.mesh) {
@@ -75,12 +65,12 @@ export class SlicePlane {
       texture.colorSpace = SRGBColorSpace;
       texture.minFilter = LinearFilter;
       texture.magFilter = LinearFilter;
-      // the first row of the picture is the low end of the second axis, which is where the plane's first corners are
+      // picture row 0 is the low end of the second axis, matching the plane's first corners
       texture.flipY = false;
 
       const geometry = new BufferGeometry();
       geometry.setAttribute("position", new Float32BufferAttribute(drawing.corners.flatMap(({ x, y, z }) => [x, y, z]), 3));
-      // a sample is the middle of its pixel, so the edges of the plane are half a pixel in from the edges of the picture
+      // a sample sits at its pixel's centre, so the plane edges are half a pixel in from the picture edges
       const [u0, v0, u1, v1] = [0.5 / drawing.width, 0.5 / drawing.height, 1 - 0.5 / drawing.width, 1 - 0.5 / drawing.height];
       geometry.setAttribute("uv", new Float32BufferAttribute([u0, v0, u1, v0, u1, v1, u0, v1], 2));
       geometry.setIndex([0, 1, 2, 0, 2, 3]);
@@ -93,10 +83,7 @@ export class SlicePlane {
     this.stage.requestRender();
   }
 
-  /**
-   * @param drawing what to draw
-   * @returns a canvas with the samples as a picture, smoothed, and the contour lines over it
-   */
+  /** Returns a canvas with the smoothed samples and the contour lines over them. */
   private picture({ pixels, width, height, contours }: SliceDrawing): HTMLCanvasElement {
     const samples = document.createElement("canvas");
     samples.width = width;
@@ -118,7 +105,7 @@ export class SlicePlane {
     context.strokeStyle = CONTOUR_COLOUR;
     context.lineWidth = 1;
     context.beginPath();
-    // a sample is the middle of its pixels, so the lines are placed by the middle of the samples at each end
+    // line ends are placed at sample centres
     const place = (sample: number) => (sample + 0.5) * SCALE;
     for (let at = 0; at + 3 < contours.length; at += 4) {
       context.moveTo(place(contours[at] as number), place(contours[at + 1] as number));

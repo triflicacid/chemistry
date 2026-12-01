@@ -32,12 +32,10 @@ export class PartRegistry {
   /**
    * Registers an object as an atom or bond.
    *
-   * @param kind whether the object draws an atom or a bond
    * @param index the molecule atom or bond index, or null for something the drawing added
    * @param data what the drawing records about the part, for the hover plaque
    * @param object what draws the part; its handle is the object itself
    * @param id the part's stable identifier, if it has one
-   * @returns the new part
    */
   add(kind: "atom" | "bond", index: number | null, data: Record<string, string>, object: Object3D, id?: string): Part {
     const part: Part = { ref: { kind, index, data, handle: object, id }, object, index: index ?? -1 };
@@ -46,22 +44,14 @@ export class PartRegistry {
     return part;
   }
 
-  /**
-   * Marks every descendant of a part's object as belonging to it.
-   *
-   * @param part a part whose object has children that a ray may strike
-   */
+  /** Marks every descendant of a part's object as belonging to it. */
   claimChildren(part: Part): void {
     part.object.traverse((object) => {
       object.userData.part = part;
     });
   }
 
-  /**
-   * Forgets one part, leaving the others as they were.
-   *
-   * @param part a part that was registered
-   */
+  /** Forgets one part, leaving the others as they were. */
   remove(part: Part): void {
     this.entries = this.entries.filter((each) => each !== part);
   }
@@ -72,12 +62,10 @@ export class PartRegistry {
   }
 
   /**
-   * Finds what a ray from the camera through a point on screen strikes first.
+   * Finds what a ray from the camera through a point on screen strikes first; the nearest part and the hit point, or null.
    *
    * @param raycaster the caster to use, which is aimed by this call
-   * @param camera the camera the ray starts from
    * @param pointer the point, in normalised device coordinates from -1 to 1
-   * @returns the nearest part struck and the point where the ray met it, or null if it struck none
    */
   cast(raycaster: Raycaster, camera: Camera, pointer: Vector2): { part: Part; point: Vector3 } | null {
     raycaster.setFromCamera(pointer, camera);

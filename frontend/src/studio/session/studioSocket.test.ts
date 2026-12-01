@@ -13,10 +13,10 @@ import {IDENTITY_POSE} from "./pose";
 const STUDIO_URL = process.env.WS_URL ?? "ws://localhost:8081/ws/studio";
 const API_URL = process.env.API_URL ?? "http://localhost:8080";
 
-/** How long to wait for the server to answer before giving up. */
+/** How long, in milliseconds, to wait for the server to answer. */
 const TIMEOUT_MS = 5_000;
 
-/** A message the server sent, as far as this test cares about it. */
+/** A message from the server, as far as these tests need it. */
 interface ServerMessage {
   type: string;
   sequence?: number;
@@ -25,7 +25,6 @@ interface ServerMessage {
 /**
  * Opens a connection, sends one message, and resolves with the replies as they arrive.
  *
- * @param send what to send once the connection is open
  * @param wanted how many messages to collect before closing
  */
 function exchange(send: unknown, wanted: number): Promise<ServerMessage[]> {

@@ -8,7 +8,7 @@ export class ValidationView {
   private readonly list = document.createElement("ul");
   private readonly point: (finding: FindingInfo | null) => void;
 
-  /** @param point hears which finding the reader is on, and null once they leave it */
+  /** `point` hears which finding the reader is on, and null once they leave it. */
   constructor(point: (finding: FindingInfo | null) => void = () => {}) {
     this.point = point;
     this.element.className = "validation";
@@ -38,7 +38,6 @@ export class ValidationView {
   /**
    * Shows a report.
    *
-   * @param report what the checks found
    * @param smiles the SMILES the findings' spans are positions in
    */
   show(report: ValidationReport, smiles: string): void {
@@ -52,9 +51,9 @@ export class ValidationView {
   }
 
   /**
-   * @param finding one finding
+   * Builds a finding as a row of the list.
+   *
    * @param smiles the SMILES its spans are positions in
-   * @return the finding as a row of the list
    */
   private row(finding: FindingInfo, smiles: string): HTMLElement {
     const row = document.createElement("li");
@@ -96,10 +95,7 @@ export class ValidationView {
     return row;
   }
 
-  /**
-   * @param report what the checks found
-   * @return the severity to colour the summary by, which is the worst one found
-   */
+  /** The severity to colour the summary by, the worst one found. */
   private static worst(report: ValidationReport): string {
     if (report.errors > 0) {
       return "error";
@@ -110,10 +106,7 @@ export class ValidationView {
     return report.infos > 0 ? "info" : "clean";
   }
 
-  /**
-   * @param report what the checks found
-   * @return the counts in words
-   */
+  /** The counts of findings in words. */
   private static describe(report: ValidationReport): string {
     if (report.findings.length === 0) {
       return "Nothing to report.";
@@ -126,11 +119,7 @@ export class ValidationView {
     return `${parts.join(", ")}.`;
   }
 
-  /**
-   * @param count how many there are
-   * @param noun what they are
-   * @return the count and noun, or null if there are none
-   */
+  /** The count and noun, or null if there are none. */
   private static plural(count: number, noun: string): string | null {
     if (count === 0) {
       return null;

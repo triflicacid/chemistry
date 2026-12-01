@@ -10,10 +10,8 @@ export interface Esp {
   /** When the calculation under way was asked for, as {@link Date.now}, or null if there is none. */
   espSince: number | null;
   /**
-   * @param model the kind of Hartree-Fock calculation
-   * @param fragment an atom of the molecule to calculate, or null for the whole session
-   * @param multiplicity the spin multiplicity to calculate it at, or null for the lowest the electron count allows
-   * @param automatic whether it is asked only because the session changed, so that an answer that says what the last did is not warned of again
+   * @param fragment an atom of the molecule, or null for the whole session
+   * @param multiplicity null for the lowest the electron count allows
    */
   requestEsp: (model: string, fragment: string | null, multiplicity: number | null, automatic?: boolean) => void;
 }

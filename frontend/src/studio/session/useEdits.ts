@@ -48,10 +48,7 @@ export interface Edits {
   clearHistory: () => Promise<EditResult>;
 }
 
-/**
- * @param change what was changed about an atom
- * @returns the fields it changed, in words, for the activity log
- */
+/** The fields a change to an atom touched, in words. */
 function describeChange(change: AtomChange): string {
   const fields = [change.element !== undefined && "the element", change.charge !== undefined && "the charge", change.isotope !== undefined && "the isotope"];
   return fields.filter(Boolean).join(" and ");
@@ -96,10 +93,9 @@ export function useEdits({ socketRef, held, adopt, note }: SessionLink): Edits {
   }, []);
 
   /**
-   * Puts atoms at positions, in one patch.`
+   * Puts atoms at positions, in one patch.
    *
-   * @param moves the atoms and where to put each
-   * @param commit whether this ends the edit it belongs to; a patch that does not is part of a drag
+   * @param commit false while the patch is part of a drag
    */
   const send = useCallback(
     (moves: AtomMove[], commit: boolean): Promise<EditResult> =>
@@ -216,7 +212,7 @@ export function useEdits({ socketRef, held, adopt, note }: SessionLink): Edits {
    * Asks the server to reshape a bond.
    *
    * @param ask makes the request, given the socket and the state it is made on
-   * @param message what to say in the log when it is done, or null to say nothing, as for part of a drag
+   * @param message what to log when done, or null for nothing, as for part of a drag
    */
   const reshape = useCallback(
     (ask: (socket: StudioSocket, base: SessionState) => Promise<BondEditAck | SessionConflict>, message: string | null): Promise<EditResult> =>
@@ -254,8 +250,7 @@ export function useEdits({ socketRef, held, adopt, note }: SessionLink): Edits {
   /**
    * Sends a change to a bond.
    *
-   * @param edit what to change it to
-   * @param commit whether this ends the edit it belongs to; a change that does not is part of a drag
+   * @param commit false while the change is part of a drag
    */
   const sendBond = useCallback(
     (edit: BondEdit, commit: boolean): Promise<EditResult> => {
@@ -294,8 +289,7 @@ export function useEdits({ socketRef, held, adopt, note }: SessionLink): Edits {
   /**
    * Puts the molecule at a pose.
    *
-   * @param pose where to put it
-   * @param commit whether this ends the edit it belongs to; a patch that does not is part of a drag
+   * @param commit false while the patch is part of a drag
    */
   const sendPose = useCallback(
     (pose: Pose, commit: boolean): Promise<EditResult> =>

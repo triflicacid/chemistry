@@ -32,29 +32,16 @@ export interface Orbitals {
   interaction: InteractionResult | null;
   /** When the calculation of it under way was asked for, as {@link Date.now} says, or null if there is none. */
   interactionSince: number | null;
-  /**
-   * Asks the server for how the orbitals of everything together are made of those of each molecule.
-   *
-   * @param model the kind of Hartree-Fock calculation
-   * @param spins as for {@link requestOrbitals}
-   */
+  /** Asks for how the whole's orbitals are made of each molecule's. */
   requestInteraction: (model: string, spins: Readonly<Record<string, number>>) => void;
 }
 
-/**
- * @param first a field
- * @param second another
- * @returns whether they are of the same orbital of the same molecule of the same session
- */
+/** Whether two fields are of the same orbital of the same molecule of the same session. */
 function sameField(first: FieldResult, second: FieldResult): boolean {
   return first.session_id === second.session_id && first.fragment === second.fragment && first.spin === second.spin && first.orbital === second.orbital;
 }
 
-/**
- * Keeps the molecular orbitals the server sends, and asks for them.
- *
- * @param link the connection
- */
+/** Keeps the molecular orbitals the server sends, and asks for them. */
 export function useOrbitals({ socketRef, held, note, warn }: SessionLink): Orbitals {
   const warnLevels = useWarner(warn);
   const warnField = useWarner(warn);

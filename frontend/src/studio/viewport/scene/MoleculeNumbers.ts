@@ -5,16 +5,12 @@ import type {Stage} from "../../../render/stage";
 import type {NumberedMolecule} from "../../models/MoleculeNumbersModel";
 import type {MoleculeScene} from "./MoleculeScene";
 
-/** The colour of a number. */
 const NUMBER_COLOUR = "#0b5fcc";
 
-/** How tall a number is, in angstroms. */
+/** Label height in angstroms. */
 const HEIGHT = 0.6;
 
-/**
- * Writes a number at the middle of each of some molecules, so that a figure that names molecules by number can be matched to
- * the scene. The numbers sit in the molecule's group so that they move with it.
- */
+/** Numeric labels at the centre of each molecule, kept in the molecule's group so they move with it. */
 export class MoleculeNumbers {
   /** The numbers, or null while there are none. */
   private marks: Group | null = null;
@@ -25,16 +21,12 @@ export class MoleculeNumbers {
     private readonly scene: MoleculeScene,
   ) {}
 
-  /** Forgets the numbers, which were taken away along with everything else drawn in the molecule's group. */
+  /** Drops the reference once the molecule's group has been cleared. */
   forget(): void {
     this.marks = null;
   }
 
-  /**
-   * Draws the numbers afresh from where the atoms are now, taking away the ones drawn before.
-   *
-   * @param molecules the molecules to number, whose atoms must be those of the structure now shown
-   */
+  /** Redraws the numbers from the current atom positions; the molecules' atoms must belong to the structure now shown. */
   show(molecules: readonly NumberedMolecule[]): void {
     const { content, atomById } = this.scene;
     if (this.marks) {

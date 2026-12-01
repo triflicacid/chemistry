@@ -2,19 +2,18 @@ import type {Surface} from "../../render/isosurface";
 
 /** Lines across a surface. */
 export interface ContourLines {
-  /** Six numbers a segment: the position of one end and then of the other. */
+  /** Six numbers a segment: one end's position, then the other's. */
   positions: Float32Array;
-  /** Six numbers a segment: the red, green and blue at each end, from 0 to 1; or null if the surface has no colour at each vertex. */
+  /** Six numbers a segment: red, green and blue (0 to 1) at each end; null if the surface has no vertex colours. */
   colours: Float32Array | null;
 }
 
 /**
- * Traces a surface as the lines where it crosses planes at right angles to each axis.
+ * Traces the lines where a surface crosses planes at right angles to each axis.
  *
- * @param surface the surface, as triangles that do not share vertices
- * @param spacing the distance between the planes, in the units of the surface
- * @param colours the red, green and blue of each vertex of the surface, from 0 to 1, to carry along the lines, or null for none
- * @returns the segments of the lines
+ * @param surface triangles that do not share vertices
+ * @param spacing between the planes, in the surface's units
+ * @param colours red, green and blue (0 to 1) per surface vertex to carry along the lines, or null
  */
 export function contourLines(surface: Surface, spacing: number, colours: Float32Array | null = null): ContourLines {
   const { positions } = surface;
@@ -29,7 +28,7 @@ export function contourLines(surface: Surface, spacing: number, colours: Float32
 
       for (let plane = first; plane <= last; plane++) {
         const level = plane * spacing;
-        // where each edge that crosses the plane crosses it; a triangle that crosses it is crossed on two of its three edges
+        // a crossing triangle is crossed on two of its three edges
         const crossings: { at: number[]; tint: number[] }[] = [];
         for (let edge = 0; edge < 3; edge++) {
           const [a, b] = [edge, (edge + 1) % 3];
@@ -54,12 +53,6 @@ export function contourLines(surface: Surface, spacing: number, colours: Float32
   return { positions: Float32Array.from(points), colours: colours ? Float32Array.from(tints) : null };
 }
 
-/**
- * @param from a number
- * @param to another
- * @param t how far between them, from 0 to 1
- * @returns the number that far between
- */
 function lerp(from: number, to: number, t: number): number {
   return from + (to - from) * t;
 }

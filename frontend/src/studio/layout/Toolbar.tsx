@@ -9,7 +9,7 @@ import {HistoryMenu} from "../panels/HistoryMenu";
 import type {CalculationModel} from "../models/CalculationModel";
 import type {SessionState} from "../session/messages";
 
-/** What a left-drag does, one at a time. */
+/** The tools, one active at a time. */
 const TOOLS: Segment<Tool>[] = [
   { value: "select", label: "Select", title: "Dragging an atom orbits the camera, like dragging anywhere else" },
   {
@@ -32,21 +32,19 @@ const TOOLS: Segment<Tool>[] = [
 
 export interface ToolbarProps {
   phase: SessionPhase;
-  /** Whether there is a structure to optimise. */
   canOptimise: boolean;
   tools: ToolModel;
-  /** Whether any atom is selected, which is what a lock applies to. */
+  /** Whether any atom is selected. */
   canLock: boolean;
-  /** Whether every selected atom is locked, so that the button unlocks them. */
+  /** Whether every selected atom is locked. */
   lockPressed: boolean;
   onToggleLock: () => void;
   layout: LayoutState;
   onCollapse: (panel: Panel, collapsed: boolean) => void;
   canUndo: boolean;
   canRedo: boolean;
-  /** The calculation kind. */
   calculation: CalculationModel;
-  /** Source of the molecules that can be calculated individually. */
+  /** Null until a session opens. */
   state: SessionState | null;
 }
 

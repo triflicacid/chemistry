@@ -13,11 +13,7 @@ export interface Scan {
   requestScan: () => void;
 }
 
-/**
- * Keeps the scan of a hydrogen bond that the server sends, and asks for it.
- *
- * @param link the connection
- */
+/** Keeps the scan of a hydrogen bond the server sends, and asks for it. */
 export function useScan({ socketRef, held, note, warn }: SessionLink): Scan {
   const warnOnce = useWarner(warn);
   const [scan, setScan] = useState<ScanResult | null>(null);

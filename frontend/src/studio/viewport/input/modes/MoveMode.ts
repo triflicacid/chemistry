@@ -24,19 +24,19 @@ import type {ModeHost, ModeOptions} from "./ToolMode";
 /** An atom that moves with a drag. */
 interface Member {
   node: AtomNode;
-  /** Where the atom was when it was pressed. */
+  /** Where the atom was at the press. */
   original: Vector3;
   /** Where the atom was when the current constraint began. */
   start: Vector3;
 }
 
-/** An atom the pointer is pressed on while the move tool is in use. */
+/** An atom pressed on while the move tool is in use. */
 interface Grab {
   /** The atom the pointer is on. */
   id: string;
-  /** The atoms that move, with the one the pointer is on first. */
+  /** The atoms that move, the one under the pointer first. */
   members: Member[];
-  /** Where the pointer's ray met the constraint when it began. */
+  /** Where the pointer's ray met the constraint at the start. */
   point: Vector3;
   /** The way the camera looks, in the molecule's own frame. */
   viewDirection: Vector3;
@@ -47,7 +47,7 @@ interface Grab {
   dragging: boolean;
 }
 
-/** Moving atom(s). */
+/** Moves atoms by dragging them, or the whole molecule by its handles. */
 export class MoveMode extends SelectMode {
   private readonly raycaster = new Raycaster();
   private active = false;
@@ -55,21 +55,18 @@ export class MoveMode extends SelectMode {
   constraint: Constraint = "free";
   /** Whether moving an atom carries the hydrogens bonded to it. */
   private carryHydrogens = false;
-  /** Whether a dragged atom snaps to the grid, which holding Ctrl reverses. */
+  /** Whether a dragged atom snaps to the grid; Ctrl reverses it. */
   private snap = false;
 
-  /** Whether snapping to the grid is switched on, whether or not there is a grid to snap to. */
+  /** Whether snapping is switched on, whether or not a grid is shown. */
   get snapOn(): boolean {
     return this.snap;
   }
   private grab: Grab | null = null;
-  /** What the handles on the molecule last did. */
+  /** What the molecule handles last did. */
   private handleMode: "translate" | "atoms" | null = null;
 
-  /**
-   * @param host the view the mode is for
-   * @param tool the tool the mode is for, which a mode built on this one names as its own
-   */
+  /** @param tool the tool this mode is for; a mode built on this one names its own */
   constructor(host: ModeHost, tool: Tool = "move") {
     super(host, tool);
   }
@@ -112,18 +109,12 @@ export class MoveMode extends SelectMode {
     reference.refreshGuide();
   }
 
-  /**
-   * @param wanted the constraint the tool is set to
-   */
   protected adoptConstraint(wanted: Constraint): void {
     if (wanted !== this.constraint) {
       this.constrainTo(wanted);
     }
   }
 
-  /**
-   * @param constraint what to hold them to
-   */
   protected constrainTo(constraint: Constraint): void {
     this.constraint = constraint;
     this.host.reference.refreshGuide();
@@ -134,25 +125,17 @@ export class MoveMode extends SelectMode {
     }
   }
 
-  /**
-   * Asks for moves to be held to a constraint, as a key press does.
-   *
-   * @param asked what the key asks for
-   */
+  /** Asks for moves to be held to a constraint, as a key press does. */
   protected holdTo(asked: Constraint): void {
     this.host.emit((listener) => listener.constraint?.(asked));
   }
 
-  /**
-   * Shows the handles the selection calls for.
-   *
-   * @param options the tool's settings and the selection
-   */
+  /** Shows the handles the selection calls for. */
   protected arrange(options: ModeOptions): void {
     const { molecule, bonds, scene } = this.host;
 
-    // everything is moved with handles that move the one pose it is all drawn in, and anything less, a molecule among several
-    // included, with handles on the selected atoms, which sit in their middle and leave the rest where it is
+    // everything moves with handles on the one pose it is drawn in; anything less, a molecule among several included,
+    // gets handles on the selected atoms, which sit in their middle and leave the rest where it is
     const moleculeSelected = options.selection.some((item) => item.kind === "molecule");
     const atomsSelected = options.selection.some((item) => item.kind === "atom");
     const everything = moleculeSelected && selectsEveryMolecule(options.selection, options.index?.state.fragments.length ?? 1);
@@ -179,7 +162,7 @@ export class MoveMode extends SelectMode {
       {
         ...KEYS.constrain,
         run: (event) => {
-          // a selection with a locked atom in it cannot be moved, so there is nothing for a constraint to hold
+          // a selection containing a locked atom cannot move, so there is nothing for a constraint to hold
           if (this.selectedLocked()) {
             return;
           }
@@ -228,7 +211,7 @@ export class MoveMode extends SelectMode {
       this.releaseGrab();
       if (grab.dragging) {
         this.down = null;
-        // a pointer that has left what the drag is held to leaves the atoms where they are
+        // a pointer outside what the drag is held to leaves the atoms where they are
         const moves =
           this.placesOf(grab, this.localRayOf(event), this.snapping(event)) ??
           grab.members.map((member): AtomMove => ({ id: member.node.atom.id, position: toVec3(member.node.at) }));
@@ -244,7 +227,7 @@ export class MoveMode extends SelectMode {
 
   override cursor(_event: PointerEvent): string | null {
     const pick = this.hoveredPick;
-    // an atom the move tool would refuse to pick up, because it or one moving with it is locked, says so
+    // an atom that is locked, or moves with a locked one, is refused
     const refused = pick?.kind === "atom" && this.groupOf(pick.id).some((id) => this.host.scene.locked.has(id));
     return refused ? "not-allowed" : this.resting();
   }
@@ -264,12 +247,7 @@ export class MoveMode extends SelectMode {
     }
   }
 
-  /**
-   * Adds the hydrogens that go with some atoms when they are moved, if that is on.
-   *
-   * @param ids the atoms to move
-   * @returns them, and, when carrying hydrogens, the terminal hydrogens bonded to them
-   */
+  /** The ids with, when carrying hydrogens, the terminal hydrogens bonded to them. */
   withCarried(ids: Iterable<string>): string[] {
     if (!this.carryHydrogens) {
       return [...ids];
@@ -282,7 +260,7 @@ export class MoveMode extends SelectMode {
     });
   }
 
-  /** Whether a locked atom is among the selected ones, or goes with them, which keeps the selection from being moved. */
+  /** Whether a locked atom is selected or would go with the selection, which keeps it from moving. */
   selectionLocked(): boolean {
     const { scene } = this.host;
     return this.withCarried(scene.emphasis.selected.atoms).some((id) => scene.locked.has(id));
@@ -307,33 +285,25 @@ export class MoveMode extends SelectMode {
     return this.host.annotations.debug && this.active && this.guideTarget() !== null && !this.selectionLocked();
   }
 
-  /** Whether a selected atom is locked, without counting the hydrogens that would go with it. */
+  /** Whether a selected atom is locked, not counting hydrogens that would go with it. */
   private selectedLocked(): boolean {
     const { scene } = this.host;
     return [...scene.emphasis.selected.atoms].some((id) => scene.locked.has(id));
   }
 
-  /**
-   * The atoms a press on an atom would pick up: the whole selection if the atom is one of several selected, and
-   * otherwise only the atom, with the hydrogens bonded to them if those are being carried.
-   *
-   * @param id the atom pressed on
-   * @returns the identifiers of the atoms that would move
-   */
+  /** The ids of the atoms a press on `id` would pick up: the whole selection if it holds several including that atom, otherwise that atom, plus carried hydrogens. */
   protected groupOf(id: string): string[] {
     const selected = this.host.scene.emphasis.selected.atoms;
     return this.withCarried(selected.has(id) && selected.size > 1 ? selected : [id]);
   }
 
-  /**
-     * @returns the directions of the axes a constraint names, in the molecule's own frame
-     */
+  /** The directions of the axes a constraint names, in the molecule's own frame. */
   private dragBasis(): Basis {
     if (this.host.space() === "local") {
       return STANDARD_BASIS;
     }
 
-    // the molecule's rotation takes its frame to the scene's, so the inverse takes the scene's axes into its frame
+    // the molecule's rotation takes its frame to the scene's, so its inverse takes the scene's axes into the molecule's
     const inverse = this.host.scene.content.quaternion.clone().invert();
     return {
       x: STANDARD_BASIS.x.clone().applyQuaternion(inverse),
@@ -342,21 +312,14 @@ export class MoveMode extends SelectMode {
     };
   }
 
-  /** The pointer's ray in the molecule's own frame, which is the one atoms are dragged in. */
+  /** The pointer's ray in the molecule's own frame, which atoms are dragged in. */
   protected localRayOf(event: PointerEvent): Ray {
     const { stage, scene } = this.host;
     this.raycaster.setFromCamera(stage.pointer(event), stage.camera);
     return scene.localRay(this.raycaster.ray.clone());
   }
 
-  /**
-   * Where the grabbed atoms are, given where the pointer is.
-   *
-   * @param grab the drag
-   * @param ray the pointer's ray
-   * @param snapping whether the atom in hand is to land on the nearest point of the grid
-   * @returns each atom's place
-   */
+  /** Where each grabbed atom goes for the pointer's `ray`; null if the ray misses the constraint. `snapping` lands the atom in hand on the nearest grid point. */
   private placesOf(grab: Grab, ray: Ray, snapping: boolean): AtomMove[] | null {
     const [lead] = grab.members as [Member, ...Member[]];
     const point = pointOnConstraint(ray, lead.start, this.constraint, grab.viewDirection, this.dragBasis());
@@ -365,19 +328,19 @@ export class MoveMode extends SelectMode {
     }
 
     const target = dragged(grab.point, point, lead.start);
-    // the others keep their places around the atom in hand, so they move by as much as it does
+    // the others keep their places around the atom in hand, moving by as much as it does
     const snapped = snapping ? this.host.reference.snap(target, this.constraint) : null;
     this.host.reference.showSnap(snapped && this.host.scene.content.localToWorld(snapped.clone()));
     const offset = (snapped ?? target).sub(lead.start);
     return grab.members.map((member) => ({ id: member.node.atom.id, position: toVec3(member.start.clone().add(offset)) }));
   }
 
-  /** Whether the atom in hand snaps to the grid: it does if that is on and a grid is shown, unless Ctrl or Cmd is held. */
+  /** Whether the atom in hand snaps to the grid: when snapping is on and a grid is shown, reversed by Ctrl or Cmd. */
   private snapping(event: PointerEvent): boolean {
     return this.snap !== (event.ctrlKey || event.metaKey) && this.host.reference.gridShown;
   }
 
-  /** Lets go of the atom in hand, giving the camera its controls back. */
+  /** Lets go of the atom in hand and returns the camera's controls. */
   private releaseGrab(): void {
     this.grab = null;
     this.host.reference.showSnap(null);
@@ -385,12 +348,12 @@ export class MoveMode extends SelectMode {
     this.host.reference.refreshGuide();
   }
 
-  /** Whether a press on an atom takes hold of it, which becomes a drag once the pointer has moved. */
+  /** Whether a press on an atom grabs it. */
   protected get grabs(): boolean {
     return true;
   }
 
-  /** Takes hold of an atom pressed on, which becomes a drag once the pointer has moved. */
+  /** Grabs the atom pressed on, which becomes a drag once the pointer has moved. */
   private startGrab(event: PointerEvent): void {
     if (event.button !== 0 || !this.grabs || (event.shiftKey && this.selectArea)) {
       return;
@@ -427,7 +390,7 @@ export class MoveMode extends SelectMode {
       dragging: false,
     };
 
-    // the camera must not turn while the atom does, and the pointer must keep reporting if it leaves the canvas
+    // the camera must not turn while the atom moves, and the pointer must keep reporting off the canvas
     this.host.lock.hold("atomDrag");
     stage.canvas.setPointerCapture(event.pointerId);
   }

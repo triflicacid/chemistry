@@ -123,7 +123,7 @@ interface SideProps {
   collapsed: boolean;
   onCollapse: (panel: Panel, collapsed: boolean) => void;
   children: ReactNode;
-  /** Something pinned to the foot of the panel, which the body does not scroll under. */
+  /** Pinned to the foot of the panel, outside the scrolling body. */
   footer?: ReactNode;
 }
 
