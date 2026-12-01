@@ -46,7 +46,7 @@ export function App() {
   const { colourBy, chargeModel, forceArrows, surface, sliceField, deformationDisplay, elfDisplay } = useObservable(shared.properties);
   const version = state?.version;
   const sessionId = state?.session_id;
-  // how the electrons are calculated is shared by the charges, the orbitals, the surfaces and the slices, with the spin chosen for what is calculated
+  // shared by charges, orbitals, surfaces and slices
   const { kind: calcKind, scope: calcScope, spins, run } = useObservable(shared.calculation);
   const subjectFragment = fragmentOf(calcScope);
   const subjectSpin = spinOf(spins, calcScope);
@@ -56,12 +56,12 @@ export function App() {
   // forces are likewise only worked out while they are shown
   useAsk(forceArrows && sessionId !== undefined, "", version, requestForces);
 
-  // the density and the potential are likewise only worked out while a surface or a slice of them is shown, of what the calculation is of
+  // density and potential are computed only while a surface or slice of them is shown
   const calculation = `${calcKind}|${subjectFragment ?? ""}|${subjectSpin ?? ""}|${run}`;
   useAsk(surface === "esp" && sessionId !== undefined, calculation, version, (automatic) => requestEsp(calcKind, subjectFragment, subjectSpin, automatic));
   useAsk(surface === "nci" && sessionId !== undefined, calculation, version, (automatic) => requestNci(calcKind, subjectFragment, subjectSpin, automatic));
   const mapping = surface === "homoMap" || surface === "lumoMap" || surface === "frontierMap";
-  // a map of a frontier orbital on the surface, or a plane through it, needs the orbitals of that side
+  // frontier-orbital maps need the orbitals
   const wantHomo = surface === "homoMap" || surface === "frontierMap" || sliceField === "homoMap";
   const wantLumo = surface === "lumoMap" || surface === "frontierMap" || sliceField === "lumoMap";
   const frontier = wantHomo || wantLumo;
@@ -78,7 +78,7 @@ export function App() {
 
   // an orbital that is shown is worked out again whenever the session changes under it, as are the levels it is one of
   const { selected: shownOrbital, count: orbitalCount } = useObservable(shared.orbital);
-  // another calculation has other orbitals, so what was shown is put away
+  // a new calculation invalidates the shown orbitals
   useEffect(() => {
     shared.orbital.select(null);
   }, [calcKind, calcScope, spins, shared.orbital]);
@@ -98,7 +98,7 @@ export function App() {
   useEffect(() => {
     if ((shownOrbital !== null || isOrbitalSlice(sliceField) || frontier) && levelsCurrent && orbitals !== null) {
       // the orbitals the scene draws and those the slice shows are asked for together, since a newer request replaces an older
-      // a map of the frontier orbital on the density surface needs the HOMO or the LUMO of each set, whatever else is drawn
+      // the frontier-orbital map needs the HOMO or LUMO of each set
       const wanted = [
         ...(shownOrbital !== null ? resolveTargets(orbitals, shownOrbital, orbitalCount) : []),
         ...(isOrbitalSlice(sliceField) ? sliceTargets(orbitals, sliceField, orbitalCount) : []),

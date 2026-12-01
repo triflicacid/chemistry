@@ -7,52 +7,45 @@ import {useWarner} from "./warnings";
 /** One scalar field. */
 interface Held {
   result: ScalarFieldResult | null;
-  /** When the calculation under way was asked for, as {@link Date.now}, or null if there is none. */
+  /** Request time in ms since the epoch, or null when idle. */
   since: number | null;
   request: (model: string, fragment: string | null, multiplicity: number | null, automatic?: boolean) => void;
 }
 
-/** The scalar fields the server works out on a grid,. */
+/** The scalar fields computed on a grid. */
 export interface ScalarFields {
-  /** The electron density. */
   density: ScalarFieldResult | null;
-  /** When the calculation under way was asked for, as {@link Date.now}, or null if there is none. */
+  /** Request time in ms since the epoch, or null when idle. */
   densitySince: number | null;
   /**
-   * @param model the kind of Hartree-Fock calculation
-   * @param fragment an atom of the molecule to calculate, or null for the whole session
-   * @param multiplicity the spin multiplicity to calculate it at, or null for the lowest the electron count allows
-   * @param automatic whether it is asked only because the session changed, so that an answer that says what the last did is not warned of again
+   * @param fragment an atom of the molecule, or null for the whole session
+   * @param multiplicity null for the lowest the electron count allows
+   * @param automatic true when triggered by a session change rather than the user
    */
   requestDensity: (model: string, fragment: string | null, multiplicity: number | null, automatic?: boolean) => void;
-  /** The spin density: the electrons of spin up less those of spin down. */
+  /** Spin-up minus spin-down density. */
   spin: ScalarFieldResult | null;
   spinSince: number | null;
   requestSpin: (model: string, fragment: string | null, multiplicity: number | null, automatic?: boolean) => void;
-  /** The intermolecular density: everything together less its molecules each on its own. */
+  /** Whole density minus the molecules' densities separately. */
   intermolecular: ScalarFieldResult | null;
   intermolecularSince: number | null;
   requestIntermolecular: (model: string, fragment: string | null, multiplicity: number | null, automatic?: boolean) => void;
-  /** The deformation density: the molecule less its atoms as free atoms, which is what bonding does to the electrons. */
+  /** Molecule density minus its free atoms'. */
   deformation: ScalarFieldResult | null;
   deformationSince: number | null;
   requestDeformation: (model: string, fragment: string | null, multiplicity: number | null, automatic?: boolean) => void;
-  /** Minus the Laplacian of the electron density: positive where charge is concentrated, negative where it is depleted. */
+  /** Negative Laplacian of the density: positive where charge is concentrated. */
   laplacian: ScalarFieldResult | null;
   laplacianSince: number | null;
   requestLaplacian: (model: string, fragment: string | null, multiplicity: number | null, automatic?: boolean) => void;
-  /** The electron localisation function, from zero to one. */
+  /** The electron localisation function, 0 to 1. */
   elf: ScalarFieldResult | null;
   elfSince: number | null;
   requestElf: (model: string, fragment: string | null, multiplicity: number | null, automatic?: boolean) => void;
 }
 
-/**
- * Keeps one scalar field the server sends.
- *
- * @param link the connection to the session
- * @param field which field
- */
+/** Keeps one scalar field the server sends. */
 function useHeld({ socketRef, held, note, warn }: SessionLink, field: ScalarFieldName): Held {
   const [result, setResult] = useState<ScalarFieldResult | null>(null);
   const [since, setSince] = useState<number | null>(null);
@@ -71,7 +64,7 @@ function useHeld({ socketRef, held, note, warn }: SessionLink, field: ScalarFiel
       }
       setSince(null);
       warnOnce(arrived.status === "complete" ? null : (arrived.message ?? "The field could not be calculated."), automatically.current);
-      // a result older than the one held is stale
+      // ignore results older than the one held
       setResult((before) => (before && before.session_id === arrived.session_id && before.version > arrived.version ? before : arrived));
     });
   }, [held, socketRef, field, warnOnce]);

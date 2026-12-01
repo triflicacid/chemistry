@@ -14,7 +14,7 @@ export interface Activity {
   at: number;
   message: string;
   failed: boolean;
-  /** Whether it says that something asked for cannot be done, which is not an error: a surface of the interaction density of one molecule, say. */
+  /** Whether the request cannot be done, which is not an error. */
   warning?: boolean;
   /** Whether the message has line breaks and spacing that mean something, as a SMILES error's caret does. */
   preformatted?: boolean;

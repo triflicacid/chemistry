@@ -184,24 +184,24 @@ export function Viewport({ phase, state, geometry, models }: ViewportProps) {
     result !== null && state !== null && result.session_id === state.session_id && result.version === state.version;
   const decodedEsp = useMemo(() => (surfaceKind === "esp" && esp && atVersion(esp) ? decodeEsp(esp) : null), [surfaceKind, esp, state]); // eslint-disable-line react-hooks/exhaustive-deps
   const decodedNci = useMemo(() => (surfaceKind === "nci" && nci && atVersion(nci) ? decodeNci(nci) : null), [surfaceKind, nci, state]); // eslint-disable-line react-hooks/exhaustive-deps
-  // the density alone, the spin and the intermolecular density each come in a message of their own, and are decoded the same way
+  // density, spin and intermolecular fields arrive as separate messages but decode the same way
   const mapSide = surfaceKind === "homoMap" ? "homo" : surfaceKind === "lumoMap" ? "lumo" : null;
   const dual = surfaceKind === "frontierMap";
-  // the density change on bonding can be read on the density surface instead of drawn as surfaces of its own
+  // the deformation can be read on the density surface instead of drawn as its own surfaces
   const deformationRange = surfaceKind === "deformation" && deformationDisplay === "range";
   const plain = surfaceKind === "density" || surfaceKind === "concentrationMap" || deformationRange || mapSide !== null || dual ? density : surfaceKind === "elf" ? elf : surfaceKind === "spin" ? spin : surfaceKind === "intermolecular" ? intermolecular : surfaceKind === "deformation" ? deformation : null;
   const decodedDensity = useMemo(() => (plain && atVersion(plain) ? decodeScalarField(plain) : null), [plain, state]); // eslint-disable-line react-hooks/exhaustive-deps
   const signed = surfaceKind === "spin" || surfaceKind === "intermolecular" || (surfaceKind === "deformation" && !deformationRange);
-  // minus the Laplacian is worked out on a grid of its own, and read where the density surface is
+  // minus the Laplacian is on its own grid and sampled on the density surface
   const decodedLaplacian = useMemo(() => (surfaceKind === "concentrationMap" && laplacian && atVersion(laplacian) ? decodeScalarField(laplacian) : null), [surfaceKind, laplacian, state]); // eslint-disable-line react-hooks/exhaustive-deps
-  // the electron localisation function can be split into its basins, which are its electron pairs, each drawn as a lobe of its own
+  // basins split the ELF into electron pairs, each drawn as its own lobe
   const decodedBasins = useMemo(() => (surfaceKind === "elf" && elfDisplay !== "level" && basins && atVersion(basins) ? decodeBasins(basins) : null), [surfaceKind, elfDisplay, basins, state]); // eslint-disable-line react-hooks/exhaustive-deps
   const elements = useMemo(() => new Map((state?.atoms ?? []).map((atom) => [atom.id, atom.element] as const)), [state]);
-  // bonding is worked out on a grid of its own as well, and read where the density surface is
+  // the deformation is likewise on its own grid and sampled on the density surface
   const decodedDeformation = useMemo(() => (deformationRange && deformation && atVersion(deformation) ? decodeScalarField(deformation) : null), [deformationRange, deformation, state]); // eslint-disable-line react-hooks/exhaustive-deps
-  // a map of the frontier orbital reads the HOMO or the LUMO of each set where the density surface is, as the Orbitals tab calculates them
+  // frontier-orbital maps sample the HOMO or LUMO (per channel) on the density surface
   const { kind: calcKind, scope: calcScope } = useObservable(models.calculation);
-  // a plane through a frontier orbital reads them the same way
+  // slices of a frontier orbital use the same orbitals
   const sliceMapSide = sliceField === "homoMap" ? "homo" : sliceField === "lumoMap" ? "lumo" : null;
   const frontierOrbitals = useMemo(() => {
     const read = (side: "homo" | "lumo") =>
@@ -218,14 +218,14 @@ export function Viewport({ phase, state, geometry, models }: ViewportProps) {
       const made = nciSurface(decodedNci, nciLevel);
       return [{ surface: made.surface, colours: nciColours(made.values), colour: DENSITY_COLOUR }];
     }
-    // the pairs come with the function itself, so they do not wait for the field to be asked for on its own
+    // pairs arrive with the function, so they do not wait for the field
     if (surfaceKind === "elf" && elfDisplay !== "level") {
       return decodedBasins ? basinSurfaces(decodedBasins, elfLevel, elfDisplay).map(({ basin, surface }) => ({ surface, colours: null, colour: basinColour(basin.kind) })) : [];
     }
     if (!decodedDensity) {
       return [];
     }
-    // the electron localisation function is itself the field the surface is drawn of
+    // the ELF is itself the surface field
     if (surfaceKind === "elf") {
       const made = fieldSurface(decodedDensity, elfLevel);
       return [{ surface: made, colours: densityColour === "element" && state ? nearestAtomColours(made, state.atoms) : null, colour: ELF_COLOUR }];
@@ -238,7 +238,7 @@ export function Viewport({ phase, state, geometry, models }: ViewportProps) {
       const made = fieldOnSurface(decodedDensity, surfaceIsovalue, decodedDeformation, "zero");
       return [{ surface: made.surface, colours: fieldOnSurfaceColours(made), colour: DENSITY_COLOUR }];
     }
-    // until the orbitals arrive the density surface is drawn plain, so that something is there to see
+    // draw the plain density surface until the orbitals arrive
     if (dual && frontierOrbitals.homo.length > 0 && frontierOrbitals.lumo.length > 0) {
       const made = dualSurface(decodedDensity, surfaceIsovalue, frontierOrbitals.homo, frontierOrbitals.lumo);
       return [{ surface: made.surface, colours: dualColours(made), colour: DENSITY_COLOUR }];
@@ -277,7 +277,7 @@ export function Viewport({ phase, state, geometry, models }: ViewportProps) {
   // a slice plane shows one of the densities, whether or not a surface of it is drawn, and is drawn only for the version it was worked out at
   const sliced = sliceField === "density" ? density : sliceField === "spin" ? spin : sliceField === "intermolecular" ? intermolecular : sliceField === "deformation" ? deformation : sliceField === "elf" ? elf : sliceField === "laplacian" ? laplacian : null;
   const slicedDensity = useMemo(() => (sliced && atVersion(sliced) ? decodeScalarField(sliced) : null), [sliced, state]); // eslint-disable-line react-hooks/exhaustive-deps
-  // or a frontier orbital, with its degenerate partners, as a probability
+  // or a frontier orbital and its degenerate partners, as a probability
   const sliceFrontier = sliceMapSide === null ? NO_ORBITALS : frontierOrbitals[sliceMapSide];
   const frontierSlice = useMemo(() => reactivityField(sliceFrontier), [sliceFrontier]);
   const decodedSlice = frontierSlice ?? slicedDensity;

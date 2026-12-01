@@ -735,14 +735,14 @@ export interface FieldResult extends ServerEnvelope {
   spin: "restricted" | "alpha" | "beta";
   /** An atom of the molecule the field is of, as the client asked, or null for the whole session. */
   fragment: string | null;
-  /** Where the points are, or null if there is no field. */
+  /** Grid points, or null if there is no field. */
   grid: FieldGridMessage | null;
   /** Every point's amplitude as a little-endian 32-bit float in base64, running along x fastest, then y, then z. */
   values: string | null;
   min: number | null;
   max: number | null;
   elapsed_ms: number;
-  /** Why there is no field. */
+  /** Reason there is no field. */
   message: string | null;
 }
 
@@ -751,51 +751,48 @@ export interface EspRequestAck extends ServerEnvelope {
   type: "esp.request.ack";
 }
 
-/** The answer to a request for the non-covalent interaction fields, which says only that the request was understood: it follows as an `nci.result`. */
+/** Acknowledges an NCI request; the data follows as `nci.result`. */
 export interface NciRequestAck extends ServerEnvelope {
   type: "nci.request.ack";
 }
 
-/** How many electrons a session has, and each of its molecules, which is what the spin each can be calculated at depends on. The answer is the acknowledgement itself. */
+/** Electron counts for a session and each molecule; sent as the acknowledgement itself. */
 export interface ElectronsAck extends ServerEnvelope {
   type: "electrons.request.ack";
-  /** The electrons of the whole session treated explicitly, after any core potentials. */
+  /** Explicitly treated electrons of the whole session, after core potentials. */
   total: number;
-  /** The electrons of each molecule on its own, named by an atom of it. */
+  /** Per molecule, keyed by one of its atoms. */
   molecules: { atom: string; electrons: number }[];
 }
 
-/** The answer to a request to forget the calculations kept for a session, which says how many there were. */
+/** Acknowledges a request to discard cached calculations, with how many were dropped. */
 export interface CalculationResetAck extends ServerEnvelope {
   type: "calculation.reset.ack";
   forgotten: number;
 }
 
-/** What a Hartree-Fock calculation was, which the server says when it has made one, and not for one it already had. */
+/** Summary of a Hartree-Fock calculation, sent only when one was actually run. */
 export interface CalculationResult extends ServerEnvelope {
   type: "calculation.result";
   session_id: string;
   version: number;
-  /** An atom of the molecule it is of, or null for the whole session as one. */
+  /** An atom of the molecule, or null for the whole session. */
   fragment: string | null;
-  /** The kind of calculation that was made. */
   model: "rhf" | "uhf" | "rohf";
   multiplicity: number;
-  /** How many electrons were treated explicitly. */
   electrons: number;
-  /** How many iterations the SCF took. */
   iterations: number;
-  /** The total energy, in hartree. */
+  /** Total energy, in hartree. */
   energy: number;
   elapsed_ms: number;
 }
 
-/** The answer to a request for the electron pairs, which says only that the request was understood: it follows as a `basins.result`. */
+/** Acknowledges a basins request; the data follows as `basins.result`. */
 export interface BasinsRequestAck extends ServerEnvelope {
   type: "basins.request.ack";
 }
 
-/** The answer to a request for a scalar field, which says only that the request was understood: it follows as a `scalar.result`. */
+/** Acknowledges a scalar-field request; the data follows as `scalar.result`. */
 export interface ScalarRequestAck extends ServerEnvelope {
   type: "scalar.request.ack";
 }
@@ -814,7 +811,7 @@ export interface PlaneResult extends ServerEnvelope {
   session_id: string;
   version: number;
   status: "complete" | "failed";
-  /** An atom of the molecule it is of, as the client asked, or null for the whole session. */
+  /** An atom of the molecule as requested, or null for the whole session. */
   fragment: string | null;
   /** The axis the plane is at right angles to, as the client asked. */
   axis: "x" | "y" | "z";
@@ -834,74 +831,65 @@ export interface PlaneResult extends ServerEnvelope {
   min: number | null;
   max: number | null;
   elapsed_ms: number;
-  /** Why there is no field. */
+  /** Reason there is no field. */
   message: string | null;
 }
 
-/** One electron pair: a basin of the electron localisation function, which is a lone pair or a bond. */
+/** One electron localisation function basin: a lone pair or a bond. */
 export interface BasinMessage {
-  /** Which basin it is, as it is numbered in the labels. */
   id: number;
-  /** Where its maximum is, in the frame of the structure, in angstroms. */
+  /** Maximum position in the structure's frame, in angstroms. */
   attractor: { x: number; y: number; z: number };
-  /** The value of the function at its maximum. */
   elf: number;
-  /** How many electrons it holds. */
   population: number;
   kind: "lone pair" | "bond" | "multicentre bond" | "unattached";
-  /** The identifiers of the atoms it is attached to. */
   atoms: string[];
 }
 
-/**
- * The electron localisation function split into its basins, which are its electron pairs, sent on the server's own initiative after a request. It
- * describes the geometry at `version`.
- */
+/** The electron localisation function basins, pushed after a request, for the geometry at `version`. */
 export interface BasinsResult extends ServerEnvelope {
   type: "basins.result";
   session_id: string;
   version: number;
   status: "complete" | "failed";
-  /** An atom of the molecule it is of, as the client asked, or null for the whole session. */
+  /** An atom of the molecule as requested, or null for the whole session. */
   fragment: string | null;
-  /** Where the points are, or null if there is no field. */
+  /** Grid points, or null if there is no field. */
   grid: FieldGridMessage | null;
-  /** The function at every point, from zero to one, in the same form as an orbital's values. */
+  /** Function value per point, 0 to 1, encoded like orbital values. */
   values: string | null;
-  /** The basin each point is in, as a whole number from one, or zero for a point that is in none, in the same form. */
+  /** Basin index per point, from 1, or 0 for none; same encoding. */
   labels: string | null;
   basins: BasinMessage[];
   elapsed_ms: number;
-  /** Why there is no field. */
+  /** Reason there is no field. */
   message: string | null;
 }
 
-/** The scalar fields the server can work out on a grid, each of which comes in a `scalar.result`. */
+/** Scalar fields the server can compute on a grid. */
 export type ScalarFieldName = "density" | "spin" | "intermolecular" | "deformation" | "laplacian" | "elf";
 
 /**
- * One scalar field at every point of a grid, sent on the server's own initiative after a request. It describes the geometry at `version`. The
- * density is never negative; the spin density is the electrons of spin up less those of spin down; the intermolecular density is that of everything
- * together less those of its molecules each on its own; the deformation density is that of a molecule less those of its atoms as free atoms; the Laplacian is minus the Laplacian of the density, which is positive where charge is
- * concentrated; and the electron localisation function runs from zero to one.
+ * One scalar field on a grid, pushed after a request, for the geometry at `version`. Spin density is up minus down; intermolecular density
+ * is the whole minus its molecules separately; deformation density is the molecule minus its free atoms; the Laplacian is the negative
+ * Laplacian of the density; the electron localisation function runs from 0 to 1.
  */
 export interface ScalarFieldResult extends ServerEnvelope {
   type: "scalar.result";
-  /** Which field it is. */
   field: ScalarFieldName;
   session_id: string;
   version: number;
   status: "complete" | "failed";
-  /** An atom of the molecule it is of, as the client asked, or null for the whole session. */
+  /** An atom of the molecule as requested, or null for the whole session. */
   fragment: string | null;
-  /** Where the points are, or null if there is no field. */
+  /** Grid points, or null if there is no field. */
   grid: FieldGridMessage | null;
-  /** Every point's value, in the unit of the field, in the same form as an orbital's values. */
+  /** Value per point in the field's unit, encoded like orbital values. */
   values: string | null;
   min: number | null;
   max: number | null;
   elapsed_ms: number;
-  /** Why there is no field. */
+  /** Reason there is no field. */
   message: string | null;
 }
 
@@ -914,9 +902,9 @@ export interface EspResult extends ServerEnvelope {
   session_id: string;
   version: number;
   status: "complete" | "failed";
-  /** An atom of the molecule it is of, as the client asked, or null for the whole session. */
+  /** An atom of the molecule as requested, or null for the whole session. */
   fragment: string | null;
-  /** Where the points are, or null if there is no field. */
+  /** Grid points, or null if there is no field. */
   grid: FieldGridMessage | null;
   /** Every point's electron density, in electrons per cubic bohr, in the same form as an orbital's values. */
   density: string | null;
@@ -928,29 +916,26 @@ export interface EspResult extends ServerEnvelope {
   min: number | null;
   max: number | null;
   elapsed_ms: number;
-  /** Why there is no field. */
+  /** Reason there is no field. */
   message: string | null;
 }
 
-/**
- * The two fields a plot of non-covalent interactions is drawn from, on one grid, sent on the server's own initiative after a request. It
- * describes the geometry at `version`.
- */
+/** The two NCI fields on one grid, pushed after a request, for the geometry at `version`. */
 export interface NciResult extends ServerEnvelope {
   type: "nci.result";
   session_id: string;
   version: number;
   status: "complete" | "failed";
-  /** An atom of the molecule it is of, as the client asked, or null for the whole session. */
+  /** An atom of the molecule as requested, or null for the whole session. */
   fragment: string | null;
-  /** Where the points are, or null if there is no field. */
+  /** Grid points, or null if there is no field. */
   grid: FieldGridMessage | null;
-  /** Every point's reduced density gradient, which has no unit, in the same form as an orbital's values; large where there is no density. */
+  /** Reduced density gradient per point (unitless), encoded like orbital values; large where there is no density. */
   gradient: string | null;
-  /** Every point's electron density in electrons per cubic bohr, negative where the middle eigenvalue of its Hessian is, in the same form. */
+  /** Electron density per point in electrons per cubic bohr, signed by the middle Hessian eigenvalue; same encoding. */
   signed: string | null;
   elapsed_ms: number;
-  /** Why there is no field. */
+  /** Reason there is no field. */
   message: string | null;
 }
 

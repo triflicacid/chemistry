@@ -3,16 +3,12 @@ import {type GridShape, isosurface, type Surface} from "../../render/isosurface"
 import type {ScalarFieldResult} from "../session/messages";
 import {type DecodedField, decodeFloats} from "./orbitals";
 
-/** The colour of a part of a surface that no atom is near enough to colour, which is no more than a point between two that have. */
+/** Colour of surface parts with no atom near enough. */
 const MISSING = new Color("#b8bcc4");
 
-/** What each field decoded to. */
+/** Decoded field, or null if absent or the data does not match the grid size. */
 const decodedFields = new WeakMap<ScalarFieldResult, DecodedField | null>();
 
-/**
- * @param field what the server said of a scalar field
- * @returns its values and where its grid is, or null if there is none or they are not the size the grid says
- */
 export function decodeScalarField(field: ScalarFieldResult): DecodedField | null {
   if (!decodedFields.has(field)) {
     const count = field.grid ? field.grid.nx * field.grid.ny * field.grid.nz : 0;
@@ -22,14 +18,10 @@ export function decodeScalarField(field: ScalarFieldResult): DecodedField | null
   return decodedFields.get(field) ?? null;
 }
 
-/** The last surface made of each field, which is kept for as long as the isovalue it was made at is asked for. */
+/** The last surface per field, reused while the same isovalue is requested. */
 const fieldSurfaces = new WeakMap<DecodedField, { isovalue: number; made: Surface }>();
 
-/**
- * @param field a field that is highest inside what is to be enclosed, such as the electron density
- * @param isovalue the value the surface is at
- * @returns the surface of that value, which is empty if the field never reaches it
- */
+/** The surface of a field that is highest inside what it encloses; empty if the field never reaches the isovalue. */
 export function fieldSurface(field: DecodedField, isovalue: number): Surface {
   const held = fieldSurfaces.get(field);
   if (held && held.isovalue === isovalue) {
@@ -40,22 +32,20 @@ export function fieldSurface(field: DecodedField, isovalue: number): Surface {
   return made;
 }
 
-/** An atom as far as colouring a surface by it goes. */
+/** An atom for colouring a surface. */
 export interface SurfaceAtom {
-  /** Where it is, in the frame of the surface, in angstroms. */
+  /** In the surface's frame, in angstroms. */
   position: { x: number; y: number; z: number };
-  /** Its colour, as hex. */
+  /** Hex. */
   colour: string;
-  /** Its van der Waals radius, in angstroms. */
+  /** Van der Waals radius, in angstroms. */
   radius: number;
 }
 
 /**
- * Colours each vertex of a surface as the atom it belongs to, which is the atom whose van der Waals sphere it is deepest in.
+ * Colours each vertex by the atom whose van der Waals sphere it is deepest in.
  *
- * @param surface the surface
- * @param atoms the atoms, in the same frame
- * @returns the red, green and blue of each vertex, from 0 to 1, as three numbers a vertex, or grey if there are no atoms
+ * @returns RGB per vertex, 0 to 1, three numbers each; grey if there are no atoms
  */
 export function nearestAtomColours(surface: Surface, atoms: readonly SurfaceAtom[]): Float32Array {
   const colours = new Float32Array(surface.positions.length);
@@ -80,42 +70,33 @@ export function nearestAtomColours(surface: Surface, atoms: readonly SurfaceAtom
   return colours;
 }
 
-/** The positive and the negative part of a signed field. */
+/** The positive and negative parts of a signed field. */
 export interface SignedSurfaces {
-  /** Where the field is above the level. */
+  /** Above the level. */
   positive: Surface;
-  /** Where it is below minus the level. */
+  /** Below minus the level. */
   negative: Surface;
 }
 
-/** The last surfaces made of each signed field, which are kept for as long as the isovalue they were made at is asked for. */
+/** The last surfaces per signed field, reused while the same isovalue is requested. */
 const signedSurfaces = new WeakMap<DecodedField, { isovalue: number; made: SignedSurfaces }>();
 
-/**
- * @param field a field that is positive in some places and negative in others, such as the spin density
- * @param isovalue how far from zero the surfaces are
- * @returns a surface round where it is above the isovalue and another round where it is below minus the isovalue
- */
+/** Surfaces round where a signed field is above the isovalue and below minus it. */
 export function signedFieldSurfaces(field: DecodedField, isovalue: number): SignedSurfaces {
   const held = signedSurfaces.get(field);
   if (held && held.isovalue === isovalue) {
     return held.made;
   }
-  // the negative part is the positive part of the field turned upside down
+  // negating the field turns the negative part into a positive one
   const made = { positive: isosurface(field.values, field.shape, isovalue), negative: isosurface(field.values.map((value) => -value), field.shape, isovalue) };
   signedSurfaces.set(field, { isovalue, made });
   return made;
 }
 
 /**
- * Reads a field at a point.
+ * Reads a field at a point; NaN if none of the surrounding grid points has a value.
  *
- * @param values the field at each point of the grid, running along x fastest, then y, then z
- * @param shape where the grid is
- * @param x where to read it
- * @param y where to read it
- * @param z where to read it
- * @returns the value there, or NaN if none of the points round it has one
+ * @param values x fastest, then y, then z
  */
 export function sampleGrid(values: Float32Array, shape: GridShape, x: number, y: number, z: number): number {
   const at = [(x - shape.origin.x) / shape.spacing, (y - shape.origin.y) / shape.spacing, (z - shape.origin.z) / shape.spacing];

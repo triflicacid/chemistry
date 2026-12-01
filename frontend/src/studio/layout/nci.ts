@@ -4,31 +4,27 @@ import type {NciResult} from "../session/messages";
 import {sampleGrid} from "./gridField";
 import {decodeFloats} from "./orbitals";
 
-/** The density, in electrons per cubic bohr, above which a point is left out of a plot of non-covalent interactions. */
+/** Density (electrons/bohr³) above which a point is left out. */
 export const NCI_CUTOFF = 0.05;
 
-/** The density, in electrons per cubic bohr, at which the colours are as strong as they get. */
+/** Density (electrons/bohr³) at which the colours saturate. */
 export const NCI_LIMIT = 0.04;
 
-/** The reduced density gradient given to a point that is left out, which is above any level a surface is drawn at. */
+/** Gradient assigned to left-out points, above any surface level. */
 const LEFT_OUT = 100;
 
-/** The two fields of a plot of non-covalent interactions on one grid. */
+/** The gradient and signed density of non-covalent interactions on one grid. */
 export interface DecodedNci {
-  /** The reduced density gradient at each point, which has no unit. */
+  /** Reduced density gradient (dimensionless). */
   gradient: Float32Array;
-  /** The electron density at each point in electrons per cubic bohr, negative where the density is drawn together across the contact. */
+  /** Electron density in electrons/bohr³, negative where density is drawn together across the contact. */
   signed: Float32Array;
   shape: GridShape;
 }
 
-/** What each field decoded to. */
+/** Decoded fields, or null if absent or the data does not match the grid size. */
 const decoded = new WeakMap<NciResult, DecodedNci | null>();
 
-/**
- * @param field what the server said of the fields
- * @returns the fields and where their grid is, or null if it is not of the fields or they are not the size the grid says
- */
 export function decodeNci(field: NciResult): DecodedNci | null {
   if (!decoded.has(field)) {
     decoded.set(field, decode(field));
@@ -47,22 +43,20 @@ function decode(field: NciResult): DecodedNci | null {
   return gradient && signed ? { gradient, signed, shape: field.grid } : null;
 }
 
-/** The contacts at some level: where they are, and the signed density at each vertex of them. */
+/** Contact surfaces with the signed density at each vertex. */
 export interface NciSurface {
   surface: Surface;
-  /** The signed density at each vertex, in electrons per cubic bohr. */
+  /** In electrons/bohr³. */
   values: Float32Array;
 }
 
-/** The last surface made of each field, which is kept for as long as the level it was made at is asked for. */
+/** The last surface per field, reused while the same level is requested. */
 const surfaces = new WeakMap<DecodedNci, { level: number; made: NciSurface }>();
 
 /**
- * Finds the surfaces that enclose where the reduced density gradient is below a level, outside the cores and bonds, and the signed density on them.
+ * Surfaces where the reduced density gradient is below the level, outside cores and bonds, with the signed density on them.
  *
- * @param field the two fields
- * @param level the reduced density gradient the surfaces are at, which has no unit
- * @returns the surfaces, which are empty if nothing is below the level
+ * @param level reduced density gradient (dimensionless)
  */
 export function nciSurface(field: DecodedNci, level: number): NciSurface {
   const held = surfaces.get(field);
@@ -70,7 +64,7 @@ export function nciSurface(field: DecodedNci, level: number): NciSurface {
     return held.made;
   }
 
-  // the surface goes round the part that is above its level, so the gradient is turned upside down to put the small values inside
+  // negated so the small gradients end up above the isosurface level, i.e. inside
   const inside = new Float32Array(field.gradient.length);
   for (let at = 0; at < inside.length; at++) {
     inside[at] = Math.abs(field.signed[at] as number) > NCI_CUTOFF ? -LEFT_OUT : -(field.gradient[at] as number);
@@ -87,21 +81,22 @@ export function nciSurface(field: DecodedNci, level: number): NciSurface {
   return made;
 }
 
-/** The colour where the density is drawn together across a contact, which is where atoms attract, as in a hydrogen bond. */
+/** Attractive contact, such as a hydrogen bond. */
 export const ATTRACTIVE = "#2f6fdb";
 
-/** The colour where the density is neither, which is where atoms only touch, as in van der Waals contact. */
+/** Weak contact, such as van der Waals. */
 export const WEAK = "#3fbf6a";
 
-/** The colour where the density is pushed apart across a contact, which is where atoms clash or are shut in a ring. */
+/** Repulsive contact, such as a steric clash or ring closure. */
 export const REPULSIVE = "#e04b3f";
 
 const STOPS = [new Color(ATTRACTIVE), new Color(WEAK), new Color(REPULSIVE)];
 
 /**
- * @param value a signed density, in electrons per cubic bohr
- * @returns the red, green and blue of its colour, from 0 to 1: blue where it is negative and at least {@link NCI_LIMIT} in size, red where it is
- *     as positive, and green between
+ * Blue at -{@link NCI_LIMIT} or below, green at zero, red at {@link NCI_LIMIT} or above.
+ *
+ * @param value signed density in electrons/bohr³
+ * @returns RGB, 0 to 1
  */
 export function nciColour(value: number): [number, number, number] {
   const place = (Math.max(-1, Math.min(1, Number.isNaN(value) ? 0 : value / NCI_LIMIT)) + 1) / 2;
@@ -110,10 +105,7 @@ export function nciColour(value: number): [number, number, number] {
   return [mixed.r, mixed.g, mixed.b];
 }
 
-/**
- * @param values the signed density at each vertex
- * @returns the red, green and blue of each vertex, from 0 to 1, as three numbers a vertex
- */
+/** RGB per vertex, 0 to 1, three numbers each. */
 export function nciColours(values: ArrayLike<number>): Float32Array {
   const colours = new Float32Array(values.length * 3);
   for (let v = 0; v < values.length; v++) {

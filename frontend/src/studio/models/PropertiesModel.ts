@@ -10,7 +10,7 @@ export type ColourBy = "element" | "charge";
 
 const COLOURINGS: readonly ColourBy[] = ["element", "charge"];
 
-/** Where partial charges come from: the Hartree-Fock calculation the Calculation menu chooses, or the formal charges, which need no calculation. */
+/** Source of partial charges: the Hartree-Fock calculation, or formal charges. */
 export type ChargeModel = "calculated" | "formal";
 
 /** The ways of assigning partial charges, in the order they are offered, with what each means. */
@@ -21,7 +21,7 @@ export const CHARGE_MODELS: readonly { value: ChargeModel; label: string; title:
 
 /**
  * @param value anything
- * @returns it if it is a charge model, and the calculated one otherwise, as a remembered choice of a particular kind of Hartree-Fock is
+ * @returns the value if valid, otherwise the calculated model
  */
 export function asChargeModel(value: unknown): ChargeModel {
   return value === "formal" ? "formal" : "calculated";
@@ -47,44 +47,39 @@ export function clampForceScale(scale: number): number {
 }
 
 /**
- * What is drawn as a surface: nothing, the electron density alone, the density coloured by the electrostatic potential, the spin density,
- * the intermolecular density, which is what the molecules in the session do to one another's electrons, or the non-covalent contacts,
- * where atoms that are not bonded touch, or the density coloured by how much of the HOMO (where an electrophile attacks) or the LUMO
- * (where a nucleophile does) is there.
+ * What is drawn as a surface: nothing, the density alone, the density coloured by potential, the spin density, the intermolecular
+ * density, non-covalent contacts, or the density coloured by HOMO or LUMO contribution.
  */
 export type SurfaceKind = "none" | "density" | "esp" | "spin" | "intermolecular" | "deformation" | "nci" | "homoMap" | "lumoMap" | "frontierMap" | "concentrationMap" | "elf";
 
-/**
- * How the electron localisation function is shown: as a surface at a level, or split into its basins, which are the electron pairs, of which all can be
- * shown, or only the lone pairs, or only the bonds.
- */
+/** How the electron localisation function is shown: a surface at a level, or its basins (all, lone pairs, or bonds). */
 export type ElfDisplay = "level" | "pairs" | "lone" | "bonds";
 
 /**
  * @param value anything
- * @returns it if it is a way of showing the electron localisation function, and a surface at a level otherwise
+ * @returns the value if valid, otherwise a surface
  */
 export function asElfDisplay(value: unknown): ElfDisplay {
   return value === "pairs" || value === "lone" || value === "bonds" ? value : "level";
 }
 
-/** How the density change on bonding is shown: as surfaces where it is gained and lost, or as a range of it on the density surface. */
+/** How the density change on bonding is shown: gain/loss surfaces, or a range on the density surface. */
 export type DeformationDisplay = "levels" | "range";
 
 /**
  * @param value anything
- * @returns it if it is a way of showing the density change on bonding, and surfaces where it is gained and lost otherwise
+ * @returns the value if valid, otherwise gain/loss surfaces
  */
 export function asDeformationDisplay(value: unknown): DeformationDisplay {
   return value === "range" ? "range" : "levels";
 }
 
-/** What colours a surface of the electron density alone: nothing, or the element of the atom each part of it is nearest. */
+/** What colours a plain density surface: nothing, or the nearest atom's element. */
 export type DensityColour = "single" | "element";
 
 /**
  * @param value anything
- * @returns it if it is a way of colouring the density surface, and one colour otherwise
+ * @returns the value if valid, otherwise a single colour
  */
 export function asDensityColour(value: unknown): DensityColour {
   return value === "element" ? "element" : "single";
@@ -114,7 +109,7 @@ export function asSliceAxis(value: unknown): SliceAxis {
 
 export const MIN_SURFACE_ISOVALUE = 0.001;
 export const MAX_SURFACE_ISOVALUE = 0.02;
-/** The greatest density a surface coloured by another field can be drawn at, which is near enough the atoms for a lone pair or a bond to show. */
+/** Highest density for surfaces coloured by another field, low enough to show lone pairs and bonds. */
 export const MAX_MAPPED_ISOVALUE = 0.1;
 export const DEFAULT_SURFACE_ISOVALUE = 0.004;
 export const MIN_NCI_LEVEL = 0.1;
@@ -126,36 +121,25 @@ export const DEFAULT_ELF_LEVEL = 0.8;
 export const MIN_SURFACE_OPACITY = 0.3;
 export const DEFAULT_SURFACE_OPACITY = 0.9;
 
-/**
- * @param kind what is drawn as a surface
- * @param deformation how the density change on bonding is shown, if that is what is drawn
- * @returns the greatest density it can be drawn at, in electrons per cubic bohr
- */
+/** @returns the highest density, in electrons per cubic bohr, the surface can be drawn at */
 export function maxSurfaceIsovalue(kind: SurfaceKind, deformation: DeformationDisplay = "levels"): number {
   return kind === "concentrationMap" || (kind === "deformation" && deformation === "range") ? MAX_MAPPED_ISOVALUE : MAX_SURFACE_ISOVALUE;
 }
 
 /**
  * @param isovalue an electron density in electrons per cubic bohr
- * @param most the greatest density the surface can be drawn at
  * @returns the nearest density a surface can be drawn at, to the thousandth
  */
 export function clampSurfaceIsovalue(isovalue: number, most: number = MAX_SURFACE_ISOVALUE): number {
   return Number.isFinite(isovalue) ? Math.round(Math.min(most, Math.max(MIN_SURFACE_ISOVALUE, isovalue)) * 1000) / 1000 : DEFAULT_SURFACE_ISOVALUE;
 }
 
-/**
- * @param level a reduced density gradient, which has no unit
- * @returns the nearest level the contacts can be drawn at, to the hundredth
- */
+/** Rounds a reduced density gradient (unitless) to the hundredth. */
 export function clampNciLevel(level: number): number {
   return Number.isFinite(level) ? Math.round(Math.min(MAX_NCI_LEVEL, Math.max(MIN_NCI_LEVEL, level)) * 100) / 100 : DEFAULT_NCI_LEVEL;
 }
 
-/**
- * @param level a value of the electron localisation function, which runs from zero to one
- * @returns the nearest level a surface of it can be drawn at, to the hundredth
- */
+/** Rounds an electron localisation function level (0 to 1) to the hundredth. */
 export function clampElfLevel(level: number): number {
   return Number.isFinite(level) ? Math.round(Math.min(MAX_ELF_LEVEL, Math.max(MIN_ELF_LEVEL, level)) * 100) / 100 : DEFAULT_ELF_LEVEL;
 }
@@ -203,9 +187,7 @@ export interface PropertiesState {
   /** The density, in electrons per cubic bohr, that the surface is at. */
   /** What colours the density surface when it is not coloured by the potential. */
   densityColour: DensityColour;
-  /** How the density change on bonding is shown. */
   deformationDisplay: DeformationDisplay;
-  /** How the electron localisation function is shown. */
   elfDisplay: ElfDisplay;
   /** Which density the slice plane shows, if any. */
   sliceField: SliceField;
@@ -216,9 +198,9 @@ export interface PropertiesState {
   /** Whether lines of constant value are drawn across the plane. */
   sliceContours: boolean;
   surfaceIsovalue: number;
-  /** The reduced density gradient the surfaces of non-covalent contacts are drawn at, which has no unit. */
+  /** Reduced density gradient (unitless) of the contact surfaces. */
   nciLevel: number;
-  /** The value of the electron localisation function that its surface is drawn at, from zero to one. */
+  /** Electron localisation function level of its surface, 0 to 1. */
   elfLevel: number;
   /** How opaque the surface is. */
   surfaceOpacity: number;
@@ -313,26 +295,20 @@ export class PropertiesModel extends Observable<PropertiesState> {
    */
   surfaceTo(surface: SurfaceKind): void {
     if (this.get().surface !== surface) {
-      // a level only the surfaces coloured by another field reach is brought back to what the new surface can be drawn at
+      // clamp a level the new surface cannot reach
       this.change({ ...this.get(), surface, surfaceIsovalue: clampSurfaceIsovalue(this.get().surfaceIsovalue, maxSurfaceIsovalue(surface, this.get().deformationDisplay)) });
     }
   }
 
-  /**
-   * @param elfDisplay how the electron localisation function is shown
-   */
   elfDisplayTo(elfDisplay: ElfDisplay): void {
     if (this.get().elfDisplay !== elfDisplay) {
       this.change({ ...this.get(), elfDisplay });
     }
   }
 
-  /**
-   * @param deformationDisplay how the density change on bonding is shown
-   */
   deformationDisplayTo(deformationDisplay: DeformationDisplay): void {
     if (this.get().deformationDisplay !== deformationDisplay) {
-      // a level only the range reaches is brought back to what surfaces where it is gained and lost can be drawn at
+      // clamp a level the gain/loss surfaces cannot reach
       this.change({ ...this.get(), deformationDisplay, surfaceIsovalue: clampSurfaceIsovalue(this.get().surfaceIsovalue, maxSurfaceIsovalue(this.get().surface, deformationDisplay)) });
     }
   }
@@ -384,7 +360,7 @@ export class PropertiesModel extends Observable<PropertiesState> {
   }
 
   /**
-   * @param isovalue the density the surface is at, in electrons per cubic bohr
+   * @param isovalue in electrons per cubic bohr
    */
   surfaceIsovalueTo(isovalue: number): void {
     const surfaceIsovalue = clampSurfaceIsovalue(isovalue, maxSurfaceIsovalue(this.get().surface, this.get().deformationDisplay));
@@ -393,9 +369,6 @@ export class PropertiesModel extends Observable<PropertiesState> {
     }
   }
 
-  /**
-   * @param level the reduced density gradient the surfaces of non-covalent contacts are drawn at, which has no unit
-   */
   nciLevelTo(level: number): void {
     const nciLevel = clampNciLevel(level);
     if (this.get().nciLevel !== nciLevel) {
@@ -403,9 +376,6 @@ export class PropertiesModel extends Observable<PropertiesState> {
     }
   }
 
-  /**
-   * @param level the value of the electron localisation function that its surface is drawn at
-   */
   elfLevelTo(level: number): void {
     const elfLevel = clampElfLevel(level);
     if (this.get().elfLevel !== elfLevel) {

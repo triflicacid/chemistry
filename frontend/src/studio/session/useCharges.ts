@@ -24,7 +24,7 @@ export interface Charges {
    * that comes while another is under way abandons it.
    *
    * @param model the name of the model to assign them with
-   * @param multiplicity the spin multiplicity to calculate the whole session at, or null for the lowest the electron count allows
+   * @param multiplicity null for the lowest the electron count allows
    * @param automatic whether it is asked only because the session changed, so that an answer that says what the last did is not warned of again
    */
   requestCharges: (model: string, multiplicity: number | null, automatic?: boolean) => void;

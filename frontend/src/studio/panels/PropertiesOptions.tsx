@@ -99,7 +99,7 @@ const WORKING: Record<SurfaceKind, string> = {
   elf: "working out the electron localisation…",
 };
 
-/** What the key calls each kind of electron pair. */
+/** Key labels for each electron pair kind. */
 const PAIR_NAMES = { bond: "bonds", "lone pair": "lone pairs", "multicentre bond": "multicentre bonds" } as const;
 
 /** How often the running timer is redrawn. */
@@ -114,7 +114,7 @@ export function PropertiesOptions({ models }: { models: Models }) {
   const { colourBy, chargeModel, polarLabels, polarThreshold, forceArrows, forceScale, netForces, surface, densityColour, deformationDisplay, elfDisplay, sliceField, sliceAxis, slicePosition, sliceContours, surfaceIsovalue, nciLevel, elfLevel, surfaceOpacity, open, expanded } =
     useObservable(properties);
   const debug = useObservable(models.debug);
-  // these surfaces are drawn where the field is a distance above and below zero, not at one value of a density
+  // drawn at the field's +/- levels, not at a single density
   const signedLevel = surface === "spin" || surface === "intermolecular" || (surface === "deformation" && deformationDisplay === "levels");
   const fold = (group: PropertyGroup) => ({ open: expanded[group], onToggle: () => properties.expandTo(group, !expanded[group]) });
 

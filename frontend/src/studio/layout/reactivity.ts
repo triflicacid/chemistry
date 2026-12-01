@@ -5,25 +5,19 @@ import {fieldSurface, sampleGrid} from "./gridField";
 import type {OrbitalsResult, OrbitalTarget} from "../session/messages";
 import type {DecodedField, DrawnOrbital} from "./orbitals";
 
-/** Which frontier orbital a reactivity map shows: the HOMO, for where an electrophile attacks, or the LUMO, for where a nucleophile does. */
+/** The frontier orbital a reactivity map shows. */
 export type FrontierSide = "homo" | "lumo";
 
-/** The colour of the strongest part of a map of the HOMO, which is the colour the Orbitals tab gives the HOMO. */
+/** Strongest colour of a HOMO map. */
 export const HOMO_REACTIVITY = "#e8590c";
 
-/** The colour of the strongest part of a map of the LUMO, which is the colour the Orbitals tab gives the LUMO. */
+/** Strongest colour of a LUMO map. */
 export const LUMO_REACTIVITY = "#1971c2";
 
-/** How close in energy, in hartree, a level must be to the HOMO or the LUMO to count as the same frontier level. */
+/** Energy window, in hartree, within which a level counts as degenerate with the HOMO or LUMO. */
 export const NEAR_DEGENERATE = 0.005;
 
-/**
- * Finds the orbitals a map of a frontier level is made of: the HOMO or the LUMO of each set, and the orbitals that share its energy.
- *
- * @param result the levels the server last said
- * @param side the HOMO or the LUMO
- * @returns the orbitals to evaluate, in every set and molecule
- */
+/** The HOMO or LUMO of each channel plus the orbitals degenerate with it. */
 export function frontierTargets(result: OrbitalsResult, side: FrontierSide): OrbitalTarget[] {
   return result.channels.flatMap((channel) => {
     const at = (channel.homo ?? -1) + (side === "homo" ? 0 : 1);
@@ -37,22 +31,20 @@ export function frontierTargets(result: OrbitalsResult, side: FrontierSide): Orb
   });
 }
 
-/** A surface of the electron density, with how much of a frontier orbital is at each of its vertices. */
+/** A density surface with a frontier orbital's probability density at each vertex. */
 export interface ReactivitySurface {
   surface: Surface;
-  /** The probability density of the orbitals at each vertex, in electrons per cubic bohr, counting each orbital as one electron. */
+  /** Probability density in electrons/bohr³, each orbital counting as one electron. */
   values: Float32Array;
-  /** The value at which the colours are as strong as they get, which a few spikes beyond do not move. */
+  /** Value at which the colours saturate. */
   limit: number;
 }
 
 /**
- * Finds the surface of the electron density and, at each of its vertices, how much the frontier orbitals are there.
+ * The density surface with the frontier orbitals' probability density at each vertex.
  *
- * @param density the electron density
- * @param isovalue the density the surface is at, in electrons per cubic bohr
- * @param orbitals the orbitals to read, on whatever grids they were worked out on
- * @returns the surface, the orbitals' probability density at each vertex, and the value the colours reach
+ * @param isovalue electrons/bohr³
+ * @param orbitals may be on grids other than the density's
  */
 export function reactivitySurface(density: DecodedField, isovalue: number, orbitals: readonly DrawnOrbital[]): ReactivitySurface {
   const surface = fieldSurface(density, isovalue);
@@ -60,11 +52,7 @@ export function reactivitySurface(density: DecodedField, isovalue: number, orbit
   return { surface, values, limit: strongest(values) };
 }
 
-/**
- * @param surface a surface
- * @param orbitals the orbitals to read, on whatever grids they were worked out on
- * @returns the sum of their probability densities at each vertex, in electrons per cubic bohr, counting each orbital as one electron
- */
+/** Summed probability density (electrons/bohr³) of the orbitals at each vertex. */
 function probabilityAt(surface: Surface, orbitals: readonly DrawnOrbital[]): Float32Array {
   const values = new Float32Array(surface.positions.length / 3);
   for (const { field } of orbitals) {
@@ -76,27 +64,23 @@ function probabilityAt(surface: Surface, orbitals: readonly DrawnOrbital[]): Flo
   return values;
 }
 
-/** A surface of the electron density, with how much of the HOMO and how much of the LUMO is at each of its vertices. */
+/** A density surface with both HOMO and LUMO probability densities at each vertex. */
 export interface DualSurface {
   surface: Surface;
-  /** The probability density of the HOMO's orbitals at each vertex, in electrons per cubic bohr. */
+  /** HOMO probability density in electrons/bohr³. */
   homo: Float32Array;
-  /** The same for the LUMO's. */
+  /** LUMO probability density in electrons/bohr³. */
   lumo: Float32Array;
-  /** The value of the HOMO at which its share is as strong as it gets. */
+  /** HOMO value at which its share saturates. */
   homoLimit: number;
-  /** The value of the LUMO at which its share is as strong as it gets. */
+  /** LUMO value at which its share saturates. */
   lumoLimit: number;
 }
 
 /**
- * Finds the surface of the electron density and, at each of its vertices, how much both frontier orbitals are there.
+ * The density surface with both frontier orbitals' probability densities at each vertex.
  *
- * @param density the electron density
- * @param isovalue the density the surface is at, in electrons per cubic bohr
- * @param homo the orbitals of the HOMO level, on whatever grids they were worked out on
- * @param lumo the orbitals of the LUMO level
- * @returns the surface and the probability density of each at every vertex
+ * @param isovalue electrons/bohr³
  */
 export function dualSurface(density: DecodedField, isovalue: number, homo: readonly DrawnOrbital[], lumo: readonly DrawnOrbital[]): DualSurface {
   const surface = fieldSurface(density, isovalue);
@@ -106,12 +90,10 @@ export function dualSurface(density: DecodedField, isovalue: number, homo: reado
 }
 
 /**
- * Colours a surface by which frontier orbital is more there. Each is first taken as a share of its own strongest value, since the two differ
- * in size and the more compact would win everywhere otherwise, and the colour follows the LUMO's share less the HOMO's: the colour of the LUMO
- * where it is the greater, the colour of the HOMO where that is, and grey where neither is there or both are as much as each other.
+ * Colours by the LUMO share minus the HOMO share, each normalised to its own limit so the more compact orbital does not dominate;
+ * grey where they are equal.
  *
- * @param made the surface and both orbitals' values on it
- * @returns the red, green and blue of each vertex, from 0 to 1, as three numbers a vertex
+ * @returns RGB per vertex, 0 to 1, three numbers each
  */
 export function dualColours(made: DualSurface): Float32Array {
   const none = new Color(NEUTRAL_COLOUR);
@@ -129,27 +111,16 @@ export function dualColours(made: DualSurface): Float32Array {
   return colours;
 }
 
-/**
- * @returns a CSS gradient from the colour of the HOMO through grey to the colour of the LUMO, to draw a legend with
- */
+/** A CSS gradient from the HOMO colour through grey to the LUMO colour. */
 export function dualGradient(): string {
   return `linear-gradient(to right, ${HOMO_REACTIVITY}, ${NEUTRAL_COLOUR}, ${LUMO_REACTIVITY})`;
 }
 
-/**
- * @param field a field a slice can show
- * @returns whether it is a plane of the frontier orbital
- */
 export function isFrontierMap(field: string): field is "homoMap" | "lumoMap" {
   return field === "homoMap" || field === "lumoMap";
 }
 
-/**
- * Adds the probabilities of some orbitals into one field, so that a plane can be cut through it.
- *
- * @param orbitals the orbitals to add, each counted as one electron
- * @returns the probability density at each point of the grid, in electrons per cubic bohr, or null if there are no orbitals
- */
+/** Sums the orbitals' probability densities (electrons/bohr³) on the first orbital's grid; null if there are none. */
 export function reactivityField(orbitals: readonly DrawnOrbital[]): DecodedField | null {
   const first = orbitals[0];
   if (!first) {
@@ -175,30 +146,17 @@ export function reactivityField(orbitals: readonly DrawnOrbital[]): DecodedField
   return { values: density, shape };
 }
 
-/**
- * @param values what is at each vertex, none of which is negative
- * @returns the value that 95 in 100 of the vertices are within, so that a few spikes do not wash the rest out, or zero if there are none
- */
+/** The 95th percentile, so a few spikes do not wash out the rest; zero if empty. Values must be non-negative. */
 export function strongest(values: ArrayLike<number>): number {
   const sorted = Array.from(values).sort((a, b) => a - b);
   return sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)] ?? 0;
 }
 
-/**
- * @param side the orbital the map is of
- * @returns the colour of the strongest part of the map
- */
 export function reactivityColour(side: FrontierSide): string {
   return side === "homo" ? HOMO_REACTIVITY : LUMO_REACTIVITY;
 }
 
-/**
- * @param values the orbitals' probability density at each vertex
- * @param limit the value at which the colour is as strong as it gets
- * @param side the orbital the map is of
- * @returns the red, green and blue of each vertex, from 0 to 1, as three numbers a vertex: grey where the orbital is not, and the colour of the
- *     orbital where it is most
- */
+/** Grey to the orbital's colour, saturating at `limit`; RGB per vertex, 0 to 1, three numbers each. */
 export function reactivityColours(values: ArrayLike<number>, limit: number, side: FrontierSide): Float32Array {
   const none = new Color(NEUTRAL_COLOUR);
   const most = new Color(reactivityColour(side));
@@ -211,10 +169,6 @@ export function reactivityColours(values: ArrayLike<number>, limit: number, side
   return colours;
 }
 
-/**
- * @param side the orbital the map is of
- * @returns a CSS gradient from where the orbital is not to where it is most, to draw a legend with
- */
 export function reactivityGradient(side: FrontierSide): string {
   return `linear-gradient(to right, ${NEUTRAL_COLOUR}, ${reactivityColour(side)})`;
 }

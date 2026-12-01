@@ -4,23 +4,19 @@ import type {BasinMessage, BasinsResult} from "../session/messages";
 import {fieldSurface} from "./gridField";
 import {type DecodedField, decodeFloats} from "./orbitals";
 
-/** The electron localisation function split into its basins, which are its electron pairs, on one grid. */
+/** The electron localisation function and its basins on one grid. */
 export interface DecodedBasins {
-  /** The function at each point, from zero to one. */
+  /** The function at each point, 0 to 1. */
   values: Float32Array;
-  /** Which basin each point is in, as a whole number from one, or zero for a point that is in none. */
+  /** Basin number (from 1) at each point, 0 for none. */
   labels: Float32Array;
   shape: GridShape;
   basins: readonly BasinMessage[];
 }
 
-/** What each result decoded to. */
+/** Decoded basins, or null if absent or the data does not match the grid size. */
 const decoded = new WeakMap<BasinsResult, DecodedBasins | null>();
 
-/**
- * @param result what the server said of the basins
- * @returns the function, the basin of each point and where the grid is, or null if there is none or they are not the size the grid says
- */
 export function decodeBasins(result: BasinsResult): DecodedBasins | null {
   if (!decoded.has(result)) {
     decoded.set(result, decode(result));
@@ -39,7 +35,7 @@ function decode(result: BasinsResult): DecodedBasins | null {
   return values && labels ? { values, labels, shape: result.grid, basins: result.basins } : null;
 }
 
-/** The colours of the kinds of electron pair. */
+/** Colours by kind of electron pair. */
 export const BASIN_COLOURS: Readonly<Record<BasinMessage["kind"], string>> = {
   "lone pair": "#e0568a",
   bond: "#3ba55d",
@@ -47,22 +43,13 @@ export const BASIN_COLOURS: Readonly<Record<BasinMessage["kind"], string>> = {
   unattached: "#8a8f98",
 };
 
-/**
- * @param kind what kind of pair a basin is
- * @returns the colour it is drawn in
- */
 export function basinColour(kind: BasinMessage["kind"]): string {
   return BASIN_COLOURS[kind];
 }
 
-/** What the surface of each basin was made from: the function, with every point that is not in the basin set to nothing. */
+/** The function zeroed outside the basin, so a surface of it is bounded by the basin. */
 const masked = new WeakMap<DecodedBasins, Map<number, DecodedField>>();
 
-/**
- * @param field the basins
- * @param id which basin
- * @returns the function where the basin is and nothing elsewhere, so that a surface of it is bounded by the basin
- */
 function within(field: DecodedBasins, id: number): DecodedField {
   let held = masked.get(field);
   if (!held) {
@@ -83,43 +70,30 @@ function within(field: DecodedBasins, id: number): DecodedField {
   return each;
 }
 
-/** Which electron pairs are shown: all of them, only the lone pairs, or only the bonds. */
+/** Which electron pairs to show. */
 export type PairsShown = Exclude<ElfDisplay, "level">;
 
-/**
- * @param basins some electron pairs
- * @param which which of them are shown
- * @returns those of the kind, which for the bonds includes those that join more than two atoms
- */
 export function pairsShown(basins: readonly BasinMessage[], which: PairsShown): BasinMessage[] {
   return basins.filter((basin) => which === "pairs" || (which === "lone" ? basin.kind === "lone pair" : basin.kind === "bond" || basin.kind === "multicentre bond"));
 }
 
-/** A basin drawn as a surface. */
+/** A basin's surface. */
 export interface BasinSurface {
   basin: BasinMessage;
-  /** Where the function is above the level inside the basin, which is empty if it never reaches it. */
+  /** Empty if the function never reaches the level inside the basin. */
   surface: Surface;
 }
 
 /**
- * Finds the surface of each basin: where the function is above a level, but only inside that basin, so that neighbouring pairs are drawn as lobes of
- * their own and not as one.
+ * Surfaces each basin separately, so neighbouring pairs are distinct lobes.
  *
- * @param field the basins
- * @param level the value of the function the surfaces are at, from zero to one
- * @param which which of the electron pairs to draw
- * @returns the surface of each, in the order of the basins
+ * @param level function value, 0 to 1
  */
 export function basinSurfaces(field: DecodedBasins, level: number, which: PairsShown = "pairs"): BasinSurface[] {
   return pairsShown(field.basins, which).map((basin) => ({ basin, surface: fieldSurface(within(field, basin.id), level) }));
 }
 
-/**
- * @param basin an electron pair
- * @param elements the element of each atom, by the identifier of the atom
- * @returns what it is, such as "O lone pair" or "C–H bond", without how many electrons it holds
- */
+/** Names a basin such as "O lone pair" or "C–H bond", without its electron count. */
 export function basinName(basin: BasinMessage, elements: ReadonlyMap<string, string>): string {
   const symbols = basin.atoms.map((id) => elements.get(id) ?? "?");
   switch (basin.kind) {
@@ -134,22 +108,15 @@ export function basinName(basin: BasinMessage, elements: ReadonlyMap<string, str
   }
 }
 
-/**
- * @param basin an electron pair
- * @returns how many electrons it holds, to a tenth
- */
+/** Electron count of a basin, to a tenth. */
 export function basinElectrons(basin: BasinMessage): string {
   return basin.population.toFixed(1);
 }
 
 /**
- * Finds which electron pair a point is in, from the points of the grid round it.
+ * The basin of the nearest of the eight surrounding grid points that is in one, or null.
  *
- * @param field the basins
- * @param x where to look, in the frame of the structure, in angstroms
- * @param y where to look
- * @param z where to look
- * @returns the pair whose basin holds the nearest of the eight points round the place that is in one, or null if none of them is
+ * @param x structure frame, in angstroms (likewise y, z)
  */
 export function basinAt(field: DecodedBasins, x: number, y: number, z: number): BasinMessage | null {
   const { nx, ny, nz, origin, spacing } = field.shape;

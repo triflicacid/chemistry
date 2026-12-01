@@ -505,7 +505,7 @@ export class StudioSocket {
    *
    * @param sessionId the session whose atoms to calculate charges for
    * @param model the name of the model to assign them with, such as `rhf`; the server's own choice if omitted
-   * @param multiplicity the spin multiplicity to calculate at, or null or omitted for the lowest the electron count allows
+   * @param multiplicity null or omitted for the lowest the electron count allows
    */
   requestCharges(sessionId: string, model?: string, multiplicity?: number | null): Promise<ChargesRequestAck> {
     return this.request<ChargesRequestAck>("charges.request", { session_id: sessionId, ...(model ? { model } : {}), ...(multiplicity ? { multiplicity } : {}) }, "charges.request.ack");
@@ -540,7 +540,7 @@ export class StudioSocket {
    * @param sessionId the session whose orbitals to calculate
    * @param model the kind of Hartree-Fock calculation: `rhf`, `uhf` or `rohf`, or `mulliken` for the server's own choice
    * @param fragments the molecules to calculate each on its own, as an atom of each; empty for the whole session as one
-   * @param spins the spin multiplicity to calculate each at, by an atom of the molecule, with the whole session under the empty string
+   * @param spins multiplicity by an atom of each molecule, with the whole session under the empty string
    */
   requestOrbitals(sessionId: string, model: string, fragments: readonly string[], spins: Readonly<Record<string, number>>): Promise<OrbitalsRequestAck> {
     return this.request<OrbitalsRequestAck>("orbitals.request", { session_id: sessionId, model, fragments, multiplicities: spins }, "orbitals.request.ack");
@@ -554,7 +554,7 @@ export class StudioSocket {
    * @param sessionId the session whose orbitals to evaluate
    * @param model the kind of calculation, as for {@link requestOrbitals}
    * @param targets the orbitals: which molecule (an atom of it, or null for the whole session), which set and which orbital
-   * @param spins the spin multiplicity to calculate each molecule at, as for {@link requestOrbitals}
+   * @param spins as for {@link requestOrbitals}
    */
   requestOrbital(sessionId: string, model: string, targets: readonly OrbitalTarget[], spins: Readonly<Record<string, number>>): Promise<FieldRequestAck> {
     return this.request<FieldRequestAck>(
@@ -571,7 +571,7 @@ export class StudioSocket {
    *
    * @param sessionId the session whose orbitals to relate
    * @param model the kind of Hartree-Fock calculation, as for {@link requestOrbitals}
-   * @param spins the spin multiplicity to calculate each at, as for {@link requestOrbitals}
+   * @param spins as for {@link requestOrbitals}
    */
   requestInteraction(sessionId: string, model: string, spins: Readonly<Record<string, number>>): Promise<InteractionRequestAck> {
     return this.request<InteractionRequestAck>("interaction.request", { session_id: sessionId, model, multiplicities: spins }, "interaction.request.ack");
@@ -592,13 +592,9 @@ export class StudioSocket {
   }
 
   /**
-   * Asks for the electron localisation function of a session, or of one of its molecules, split into its basins, which are its lone pairs and
-   * bonds. The answer says only that the request was understood: listen for `basins.result`, which the server sends once the session has been left
-   * alone and drops if it moves on first.
+   * Requests the electron localisation function basins; the data follows as `basins.result`.
    *
-   * @param sessionId the session to calculate for
-   * @param model the kind of Hartree-Fock calculation, as for {@link requestOrbitals}
-   * @param fragment an atom of the molecule to calculate, or null for the whole session
+   * @param fragment an atom of the molecule, or null for the whole session
    * @param multiplicity the spin multiplicity to calculate it at, or null for the lowest the electron count allows
    */
   requestBasins(sessionId: string, model: string, fragment: string | null, multiplicity: number | null): Promise<BasinsRequestAck> {
@@ -606,46 +602,29 @@ export class StudioSocket {
   }
 
   /**
-   * Asks for a scalar field of a session, or of one of its molecules, on a grid round its atoms. The answer says only that the request was
-   * understood: listen for `scalar.result`, which the server sends once the session has been left alone and drops if it moves on first.
+   * Requests a scalar field on a grid; the data follows as `scalar.result`.
    *
-   * @param sessionId the session to calculate for
-   * @param field which field
-   * @param model the kind of Hartree-Fock calculation, as for {@link requestOrbitals}
-   * @param fragment an atom of the molecule to calculate, or null for the whole session
+   * @param fragment an atom of the molecule, or null for the whole session
    * @param multiplicity the spin multiplicity to calculate it at, or null for the lowest the electron count allows
    */
   requestScalarField(sessionId: string, field: ScalarFieldName, model: string, fragment: string | null, multiplicity: number | null): Promise<ScalarRequestAck> {
     return this.request<ScalarRequestAck>("scalar.request", { session_id: sessionId, field, model, ...(fragment ? { fragment } : {}), ...(multiplicity !== null ? { multiplicity } : {}) }, "scalar.request.ack");
   }
 
-  /**
-   * Asks how many electrons a session has, and each of its molecules, which sets the spins each can be calculated at. The answer is the
-   * acknowledgement, since it takes no calculation.
-   *
-   * @param sessionId the session
-   */
+  /** Requests electron counts for the session and each molecule; answered by the acknowledgement itself. */
   requestElectrons(sessionId: string): Promise<ElectronsAck> {
     return this.request<ElectronsAck>("electrons.request", { session_id: sessionId }, "electrons.request.ack");
   }
 
-  /**
-   * Makes the server forget the calculations it has kept for a session, so that whatever is asked for next is calculated afresh.
-   *
-   * @param sessionId the session
-   */
+  /** Discards the server's cached calculations for a session. */
   resetCalculations(sessionId: string): Promise<CalculationResetAck> {
     return this.request<CalculationResetAck>("calculation.reset", { session_id: sessionId }, "calculation.reset.ack");
   }
 
   /**
-   * Asks for the fields a plot of non-covalent interactions is drawn from, the reduced density gradient and the density signed by its
-   * curvature, of a session or of one of its molecules, on a grid round its atoms. The answer says only that the request was understood:
-   * listen for `nci.result`, which the server sends once the session has been left alone and drops if it moves on first.
+   * Requests the NCI fields on a grid; the data follows as `nci.result`.
    *
-   * @param sessionId the session to calculate for
-   * @param model the kind of Hartree-Fock calculation, as for {@link requestOrbitals}
-   * @param fragment an atom of the molecule to calculate, or null for the whole session
+   * @param fragment an atom of the molecule, or null for the whole session
    * @param multiplicity the spin multiplicity to calculate it at, or null for the lowest the electron count allows
    */
   requestNci(sessionId: string, model: string, fragment: string | null, multiplicity: number | null): Promise<NciRequestAck> {
@@ -653,16 +632,11 @@ export class StudioSocket {
   }
 
   /**
-   * Asks for the electrostatic potential of a session, or of one of its molecules, on a flat grid across it. The answer says only that the
-   * request was understood: listen for `plane.result`. A newer request abandons one still being worked out, so that sliding the plane
-   * asks for each place it stops at.
+   * Requests the electrostatic potential on a plane; the data follows as `plane.result`, and a newer request abandons one in progress.
    *
-   * @param sessionId the session to calculate for
-   * @param model the kind of Hartree-Fock calculation, as for {@link requestOrbitals}
-   * @param fragment an atom of the molecule to calculate, or null for the whole session
+   * @param fragment an atom of the molecule, or null for the whole session
    * @param multiplicity the spin multiplicity to calculate it at, or null for the lowest the electron count allows
-   * @param axis the axis the plane is at right angles to
-   * @param position how far along the box in that axis the plane is, from 0 to 1
+   * @param position fraction along the box in `axis`, from 0 to 1
    */
   requestPlane(sessionId: string, model: string, fragment: string | null, multiplicity: number | null, axis: "x" | "y" | "z", position: number): Promise<PlaneRequestAck> {
     return this.request<PlaneRequestAck>(

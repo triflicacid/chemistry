@@ -76,7 +76,7 @@ export interface Session extends Orbitals, Esp, Nci, Basins, ScalarFields, Plane
    * Asks the server for the partial charges of the session as it is now, which arrive as `charges`.
    *
    * @param model the name of the model to assign them with
-   * @param multiplicity the spin multiplicity to calculate at, or null for the lowest the electron count allows
+   * @param multiplicity null for the lowest the electron count allows
    */
   requestCharges: (model: string, multiplicity: number | null, automatic?: boolean) => void;
   activity: Activity[];

@@ -44,9 +44,9 @@ export interface ToolbarProps {
   onCollapse: (panel: Panel, collapsed: boolean) => void;
   canUndo: boolean;
   canRedo: boolean;
-  /** How the electrons of the session are calculated. */
+  /** The calculation kind. */
   calculation: CalculationModel;
-  /** The session, whose molecules can be calculated on their own. */
+  /** Source of the molecules that can be calculated individually. */
   state: SessionState | null;
 }
 

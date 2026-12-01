@@ -122,21 +122,15 @@ export function sliceLimit(field: DecodedField, signed: boolean): number {
 const SIGNED_TABLE = Array.from({ length: 2 * STEPS + 1 }, (_, i) => new Color(diverging((i - STEPS) / STEPS, 1)));
 const SEQUENTIAL_TABLE = sequentialTable(SEQUENTIAL_COLOUR);
 
-/** The scales of a field that is never negative in other colours, which are made when they are first asked for. */
+/** Tables for non-default tints, built on first use. */
 const TINTED_TABLES = new Map<string, Color[]>();
 
-/**
- * @param tint the colour of the strongest part, as hex
- * @returns the colours from near white to that, as a table
- */
+/** A colour table from near white to the hex `tint`. */
 function sequentialTable(tint: string): Color[] {
   return Array.from({ length: STEPS + 1 }, (_, i) => new Color(NEUTRAL_COLOUR).lerp(new Color(tint), i / STEPS));
 }
 
-/**
- * @param tint the colour of the strongest part, as hex, or undefined for the usual deep blue
- * @returns the table of colours to draw a field that is never negative in
- */
+/** The table for a hex `tint`, or the default deep blue if undefined. */
 function tableFor(tint: string | undefined): Color[] {
   if (tint === undefined || tint === SEQUENTIAL_COLOUR) {
     return SEQUENTIAL_TABLE;
@@ -156,8 +150,7 @@ function tableFor(tint: string | undefined): Color[] {
  * @param values the samples
  * @param signed whether the field has both signs
  * @param limit the magnitude at which the colour is as strong as it gets
- * @param tint the colour of the strongest part of a field that is never negative, as hex, or undefined for the usual deep blue
- * @returns the red, green, blue and alpha of each sample, from 0 to 255, which is clear where there is no value
+ * @param tint hex colour of the strongest part of a non-negative field; undefined for the default deep blue of each sample, from 0 to 255, which is clear where there is no value
  */
 export function sliceColours(values: ArrayLike<number>, signed: boolean, limit: number, tint?: string): Uint8ClampedArray {
   const table = tableFor(tint);
@@ -275,9 +268,9 @@ const JOINS: readonly (readonly (readonly [number, number])[])[] = [
  * @param field the field
  * @param axis the axis the plane is at right angles to
  * @param fraction how far along the field's extent in that axis the plane is, from 0 to 1
- * @param signed whether the field has both signs, as the spin density and the interaction density do
+ * @param signed whether the field has both signs
  * @param contours whether to find the lines of constant value across the plane
- * @param tint the colour of the strongest part of a field that is never negative, as hex, or undefined for the usual deep blue
+ * @param tint hex colour of the strongest part of a non-negative field; undefined for the default deep blue
  * @returns the drawing
  */
 export function sliceDrawing(field: DecodedField, axis: SliceAxis, fraction: number, signed: boolean, contours: boolean, tint?: string): SliceDrawing {

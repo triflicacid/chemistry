@@ -15,7 +15,7 @@ export interface Orbitals {
   /**
    * @param model the kind of Hartree-Fock calculation
    * @param fragments the molecules to calculate each on its own, as an atom of each; empty for the whole session as one
-   * @param spins the spin multiplicity to calculate each at, by an atom of the molecule, with the whole session under the empty string
+   * @param spins multiplicity by an atom of each molecule, with the whole session under the empty string
    */
   requestOrbitals: (model: string, fragments: readonly string[], spins: Readonly<Record<string, number>>) => void;
   /** The values of orbitals on grids as the server last said, one for each orbital asked for, which may be several at once. */
@@ -25,7 +25,7 @@ export interface Orbitals {
   /**
    * @param model the kind of Hartree-Fock calculation
    * @param targets the orbitals to evaluate
-   * @param spins the spin multiplicity to calculate each molecule at, as for {@link requestOrbitals}
+   * @param spins as for {@link requestOrbitals}
    */
   requestOrbital: (model: string, targets: readonly OrbitalTarget[], spins: Readonly<Record<string, number>>) => void;
   /** How the orbitals of everything together are made of those of each molecule on its own, as the server last said, or null if it has not. */
@@ -36,7 +36,7 @@ export interface Orbitals {
    * Asks the server for how the orbitals of everything together are made of those of each molecule.
    *
    * @param model the kind of Hartree-Fock calculation
-   * @param spins the spin multiplicity to calculate each at, as for {@link requestOrbitals}
+   * @param spins as for {@link requestOrbitals}
    */
   requestInteraction: (model: string, spins: Readonly<Record<string, number>>) => void;
 }

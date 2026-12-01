@@ -6,7 +6,7 @@ import {fieldSurface, sampleGrid} from "./gridField";
 import {type DecodedField, decodeFloats} from "./orbitals";
 import type {Surface} from "../../render/isosurface";
 
-/** The electron density, as its values, and the electrostatic potential on one grid. */
+/** The density and electrostatic potential on one grid. */
 export interface DecodedEsp extends DecodedField {
   /** The potential at each point, in hartree per elementary charge, which is NaN where it was not found. */
   potential: Float32Array;

@@ -6,32 +6,24 @@ import {useObservable} from "../models/observable";
 import type {SessionState} from "../session/messages";
 import {useSessionContext} from "../session/SessionContext";
 
-/** The values of the choice of what is calculated, which a dropdown holds as text. */
+/** Dropdown text values for the calculation scope. */
 const EACH = "each";
 const ONE = "one:";
 
-/**
- * @param scope what is calculated
- * @returns the text a dropdown holds for it
- */
+/** Encodes a scope as dropdown text. */
 function valueOf(scope: OrbitalScope): string {
   return scope.kind === "all" ? "" : scope.kind === "each" ? EACH : `${ONE}${scope.atom}`;
 }
 
-/**
- * @param value the text a dropdown holds
- * @returns what is calculated
- */
+/** Decodes dropdown text into a scope. */
 function scopeOf(value: string): OrbitalScope {
   return value === "" ? { kind: "all" } : value === EACH ? { kind: "each" } : { kind: "one", atom: value.slice(ONE.length) };
 }
 
 export interface CalculationMenuProps {
-  /** How the electrons of the session are calculated. */
   calculation: CalculationModel;
-  /** The session, whose molecules can be calculated on their own, or null if there is none. */
+  /** Null if there is no session. */
   state: SessionState | null;
-  /** Whether there is a session to calculate. */
   enabled: boolean;
 }
 
@@ -68,7 +60,7 @@ export function CalculationMenu({ calculation, state, enabled }: CalculationMenu
     };
   }, [open, close]);
 
-  // which spins the electrons allow depends on how many there are, which changes as atoms are edited, so it is asked for while the menu is open
+  // allowed spins depend on the electron count, which changes with edits, so it is fetched while the menu is open
   useEffect(() => {
     if (!open || version === undefined) {
       return;
@@ -94,7 +86,7 @@ export function CalculationMenu({ calculation, state, enabled }: CalculationMenu
   const spin = spinOf(spins, scope);
   const label = calculationLabel(kind);
   const tailored = scope.kind === "each";
-  // a calculation of one molecule on its own is named, so that it is not taken for the whole
+  // name a single-molecule calculation so it is not mistaken for the whole session
   const lastOf = lastCalculation?.fragment ? nameOf(lastCalculation.fragment) : null;
 
   const recalculate = async () => {
