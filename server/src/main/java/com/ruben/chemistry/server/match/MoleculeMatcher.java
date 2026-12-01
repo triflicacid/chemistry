@@ -18,16 +18,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Finds where SMARTS patterns match molecules.
- */
+/** Finds where SMARTS patterns match molecules. */
 public final class MoleculeMatcher
 {
     /**
-     * @param molecule the molecule to search
-     * @param smarts the pattern to find
-     * @param options how to find and show the matches
-     * @return the matches, none if the pattern does not match
+     * Finds the matches of a pattern in a molecule; none if it does not match.
+     *
      * @throws MoleculeException if the pattern or an option is invalid
      */
     public MatchResult find(Molecule molecule, String smarts, MatchOptions options)
@@ -49,10 +45,7 @@ public final class MoleculeMatcher
         return new MatchResult(matching, found.size(), found.subList(0, Math.min(found.size(), matching.maxMatches())));
     }
 
-    /**
-     * @param result the matches in a molecule
-     * @return the SMILES of the fragment each shown match covers, in order; null where it cannot be written
-     */
+    /** Returns the SMILES of the fragment each shown match covers, in order; null where it cannot be written. */
     public List<String> smiles(MatchResult result)
     {
         List<String> smiles = new ArrayList<>();
@@ -75,11 +68,7 @@ public final class MoleculeMatcher
         }
     }
 
-    /**
-     * @param molecule the molecule that was searched
-     * @param result the matches in {@code molecule}
-     * @return where the pattern matches in a 3D structure
-     */
+    /** Describes where the pattern matches in a 3D structure. */
     public Match3dData describe3d(Molecule molecule, MatchResult result)
     {
         MatchStyle style = result.matching().style();

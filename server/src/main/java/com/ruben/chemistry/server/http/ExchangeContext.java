@@ -91,18 +91,13 @@ final class ExchangeContext implements ResponseContext
         respond(status, Map.of("error", error));
     }
 
-    /**
-     * @return the response line to log: {@code <code> <content type> <size>}
-     */
+    /** The response as {@code <code> <content type> <size>}. */
     String summary()
     {
         String type = exchange.getResponseHeaders().getFirst("Content-Type");
         return status + " " + (size == 0 || type == null ? "-" : type.split(";")[0]) + " " + size + "B";
     }
 
-    /**
-     * @return whether a response has been started
-     */
     boolean responded()
     {
         return responded;

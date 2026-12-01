@@ -9,10 +9,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * Works out the forces on a session's atoms when asked.
- * <p>
- * Each molecule's charges come from a quantum calculation, so this is a {@link JobScheduler}: requests are debounced, the
- * calculation runs on its own thread, and it is abandoned as soon as the session moves on or a newer request is made for it.
+ * Calculates a session's forces on a debounced {@link JobScheduler}, since each molecule's charges come from a quantum calculation.
  */
 public final class ForceScheduler implements AutoCloseable
 {
@@ -22,20 +19,13 @@ public final class ForceScheduler implements AutoCloseable
     private final JobScheduler<ForceReport> jobs;
     private final Function<ScfListener, PartialChargeModel> charges;
 
-    /**
-     * Assigns each molecule's charges with the studio's automatic Hartree-Fock model.
-     *
-     * @param debounce how long a session must be left alone before its forces are calculated
-     */
+    /** Assigns each molecule's charges with the studio's automatic Hartree-Fock model. */
     public ForceScheduler(Duration debounce)
     {
         this(new JobScheduler<>(debounce), listener -> ChargeModels.create(ChargeModels.MULLIKEN, listener));
     }
 
-    /**
-     * @param debounce how long a session must be left alone before its forces are calculated
-     * @param charges makes the model that assigns each molecule's charges, given what to tell how it is getting on
-     */
+    /** Assigns each molecule's charges with a model made by {@code charges}, given a listener for its progress. */
     public ForceScheduler(Duration debounce, Function<ScfListener, PartialChargeModel> charges)
     {
         this(new JobScheduler<>(debounce), Objects.requireNonNull(charges, "charges"));
@@ -47,20 +37,16 @@ public final class ForceScheduler implements AutoCloseable
         this.charges = charges;
     }
 
-    /**
-     * @return a scheduler that never calculates anything, for tests that must not be sent results they did not ask for
-     */
+    /** A scheduler that never calculates anything. */
     public static ForceScheduler disabled()
     {
         return new ForceScheduler(JobScheduler.disabled(), listener -> ChargeModels.create(ChargeModels.MULLIKEN, listener));
     }
 
     /**
-     * Asks for a session's forces to be calculated once it has been left alone, replacing any request for it that is
-     * waiting and abandoning any calculation of it that is under way.
+     * Schedules a session's forces, replacing any waiting request and abandoning any calculation under way.
      *
-     * @param session the session to calculate forces for
-     * @param deliver told the result, from another thread, only if it is not out of date
+     * @param deliver called from another thread only if the result is current
      */
     public void schedule(StudioSession session, Consumer<ForceReport> deliver)
     {

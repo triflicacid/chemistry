@@ -21,9 +21,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 
-/**
- * Works out the edits that change a graph's atoms and bonds.
- */
+/** Works out the edits that change a graph's atoms and bonds. */
 final class GraphEditor
 {
     /**
@@ -31,9 +29,9 @@ final class GraphEditor
      *
      * @param after the graph the edit makes
      * @param label what the edit is called in the history
-     * @param touched the atoms the edit changed, which refuse it being undone or redone if locked since
-     * @param atoms the atoms it added, by name
-     * @param bonds the bonds it added, by name
+     * @param touched atoms the edit changed, which refuse undo or redo if locked since
+     * @param atoms names of the atoms it added
+     * @param bonds names of the bonds it added
      */
     record Result(Graph after, String label, Set<String> touched, List<String> atoms, List<String> bonds)
     {
@@ -42,10 +40,7 @@ final class GraphEditor
     /**
      * A bond while a graph is being rebuilt.
      *
-     * @param first one end
-     * @param second the other
-     * @param order its order
-     * @param original the bond of the graph being replaced that this is, or {@code null} for one that is new
+     * @param original the bond of the graph being replaced that this is, or {@code null} for a new one
      */
     private record Joint(Atom first, Atom second, BondOrder order, Bond original)
     {
@@ -56,12 +51,7 @@ final class GraphEditor
     private final Names names;
     private final Runnable requireIdle;
 
-    /**
-     * @param graph the graph to edit, which is not changed
-     * @param locked the atoms that refuse an edit
-     * @param names where the names of new atoms and bonds come from
-     * @param requireIdle checks that no edit of positions is in progress, throwing {@link StudioEditException} if one is
-     */
+    /** Edits {@code graph}, which is not changed; {@code requireIdle} throws {@link StudioEditException} if an edit of positions is in progress. */
     GraphEditor(Graph graph, Set<String> locked, Names names, Runnable requireIdle)
     {
         this.graph = graph;
@@ -73,10 +63,9 @@ final class GraphEditor
     /**
      * Changes an atom's non-geometric properties.
      *
-     * @param atomId the atom to change
-     * @param element its new element symbol, or {@code null} to leave it as it is
-     * @param charge its new formal charge, where 0 is no charge, or {@code null} to leave it as it is
-     * @param isotope its new mass number, where 0 is natural abundance, or {@code null} to leave it as it is
+     * @param element new element symbol, or {@code null} to leave it
+     * @param charge new formal charge (0 is none), or {@code null} to leave it
+     * @param isotope new mass number (0 is natural abundance), or {@code null} to leave it
      * @return the edit, or empty if the atom already is as asked
      * @throws StudioEditException with {@code UNKNOWN_ID} for an atom the graph does not hold, {@code LOCKED} if it
      *     is locked, {@code BUSY} if an edit is in progress, and {@code INVALID_EDIT} if the element is not one, the
@@ -122,11 +111,9 @@ final class GraphEditor
     /**
      * Adds an atom.
      *
-     * @param element the new atom's element symbol
      * @param attachToId the atom to bond it to, or {@code null} for a free atom
-     * @param order the order of the bond to {@code attachToId}, or {@code null} for single
-     * @param position where to put the atom, in angstroms in the molecule's own frame
-     * @return the edit
+     * @param order order of the bond to {@code attachToId}, or {@code null} for single
+     * @param position in ångström in the molecule's own frame; {@code null} places it by the atom attached to
      * @throws StudioEditException with {@code UNKNOWN_ID} for an atom the graph does not hold, {@code LOCKED} if the
      *     atom to attach to is locked, {@code BUSY} if an edit is in progress, {@code INVALID_EDIT} if the element is
      *     not one, and {@code INVALID_MESSAGE} if a free atom has no finite position
@@ -181,10 +168,7 @@ final class GraphEditor
     /**
      * Bonds two atoms. The atoms stay where they are.
      *
-     * @param firstId one atom
-     * @param secondId the other
      * @param order the bond's order, or {@code null} for single
-     * @return the edit
      * @throws StudioEditException with {@code UNKNOWN_ID} for an atom the graph does not hold, {@code LOCKED} if either
      *     is locked, {@code BUSY} if an edit is in progress, and {@code INVALID_EDIT} if they are one atom or already bonded
      */
@@ -211,8 +195,6 @@ final class GraphEditor
     /**
      * Gives bonds an order.
      *
-     * @param bondIds the bonds to change
-     * @param order their new order
      * @return the edit, or empty if every bond already has that order
      * @throws StudioEditException with {@code UNKNOWN_ID} for a bond the graph does not hold, {@code LOCKED} if an atom of
      *     a bond that would change is locked, {@code BUSY} if an edit is in progress, {@code INVALID_EDIT} if no bond is named,
@@ -247,9 +229,7 @@ final class GraphEditor
     /**
      * Deletes atoms and the bonds they are in.
      *
-     * @param ids the atoms to delete
-     * @param hydrogens whether to also delete each hydrogen that is bonded only to a deleted atom
-     * @return the edit
+     * @param hydrogens whether to also delete each hydrogen bonded only to a deleted atom
      * @throws StudioEditException with {@code UNKNOWN_ID} for an atom the graph does not hold, {@code LOCKED} if any
      *     atom that would go is locked, {@code BUSY} if an edit is in progress, and {@code INVALID_EDIT} if none is named
      */
@@ -289,8 +269,6 @@ final class GraphEditor
     /**
      * Deletes bonds.
      *
-     * @param ids the bonds to delete
-     * @return the edit
      * @throws StudioEditException with {@code UNKNOWN_ID} for a bond the graph does not hold, {@code LOCKED} if an atom
      *     of any of them is locked, {@code BUSY} if an edit is in progress, and {@code INVALID_EDIT} if none is named
      */
@@ -314,7 +292,6 @@ final class GraphEditor
     /**
      * Gives atoms the hydrogens that fill their valence.
      *
-     * @param ids the atoms to fill
      * @return the edit, or empty if none of the atoms lacks a hydrogen
      * @throws StudioEditException with {@code UNKNOWN_ID} for an atom the graph does not hold, {@code LOCKED} if an atom
      *     that would take a hydrogen is locked, {@code BUSY} if an edit is in progress, and {@code INVALID_EDIT} if none is
@@ -379,10 +356,7 @@ final class GraphEditor
         return Optional.of(draft.result("Fill valences", touched, atoms, bonds));
     }
 
-    /**
-     * @param bonds bonds of the graph
-     * @return the names of the atoms at their ends
-     */
+    /** The names of the atoms at the ends of the bonds. */
     private Set<String> endsOf(Collection<Bond> bonds)
     {
         Set<String> ends = new LinkedHashSet<>();
@@ -394,10 +368,7 @@ final class GraphEditor
         return ends;
     }
 
-    /**
-     * @param atomIds the atoms an edit would change
-     * @throws StudioEditException with {@code LOCKED} if any of them is locked
-     */
+    /** @throws StudioEditException with {@code LOCKED} if any of the atoms is locked */
     private void requireUnlocked(Collection<String> atomIds)
     {
         for (String id : atomIds)
@@ -409,13 +380,7 @@ final class GraphEditor
         }
     }
 
-    /**
-     * Rebuilds the graph's molecule with one atom swapped for another.
-     *
-     * @param original an atom of the graph
-     * @param replacement the atom to put in its place
-     * @return the new molecule
-     */
+    /** Rebuilds the graph's molecule with one atom swapped for another. */
     private Molecule replacing(Atom original, Atom replacement)
     {
         Molecule molecule = graph.molecule();
@@ -442,9 +407,7 @@ final class GraphEditor
         return builder.build();
     }
 
-    /**
-     * A copy of the graph being changed, which becomes the graph if the change is made.
-     */
+    /** A copy of the graph being changed, which becomes the graph if the change is made. */
     private final class Draft
     {
         private final Molecule source = graph.molecule();
@@ -460,11 +423,7 @@ final class GraphEditor
             source.bonds().forEach(bond -> joints.add(new Joint(bond.first(), bond.second(), bond.order(), bond)));
         }
 
-        /**
-         * @param atom the atom to add
-         * @param where where to put it
-         * @return the name it was given, which is never one the session has used
-         */
+        /** Adds an atom, returning its new name, which the session has never used. */
         String add(Atom atom, Vec3 where)
         {
             String id = names.nextAtom();
@@ -474,12 +433,7 @@ final class GraphEditor
             return id;
         }
 
-        /**
-         * @param first one atom
-         * @param second the other
-         * @param order the bond's order
-         * @return the name the bond was given, which is never one the session has used
-         */
+        /** Adds a bond, returning its new name, which the session has never used. */
         String join(Atom first, Atom second, BondOrder order)
         {
             String id = names.nextBond();
@@ -490,27 +444,17 @@ final class GraphEditor
             return id;
         }
 
-        /**
-         * @param bond a bond of the graph being changed
-         * @return what it is in the rebuilt graph
-         */
+        /** What a bond of the graph being changed is in the rebuilt graph. */
         Joint jointOf(Bond bond)
         {
             return joints.stream().filter(joint -> joint.original() == bond).findFirst().orElseThrow();
         }
 
-        /**
-         * @param joint the bond to give a different order
-         * @param order its new order
-         */
         void reorder(Joint joint, BondOrder order)
         {
             joints.replaceAll(each -> each == joint ? new Joint(joint.first(), joint.second(), order, joint.original()) : each);
         }
 
-        /**
-         * @param joint the bond to take away
-         */
         void remove(Joint joint)
         {
             joints.removeIf(each -> each == joint);
@@ -519,9 +463,7 @@ final class GraphEditor
             disturbed.add(joint.second());
         }
 
-        /**
-         * @param atom the atom to take away, with its bonds
-         */
+        /** Takes away the atom with its bonds. */
         void remove(Atom atom)
         {
             for (Joint joint : List.copyOf(joints))
@@ -535,21 +477,12 @@ final class GraphEditor
             positions.remove(ids.remove(atom));
         }
 
-        /**
-         * @param label what the edit is called in the history
-         * @param touched the atoms the edit changed
-         * @param added the atoms it added, by name
-         * @param addedBonds the bonds it added, by name
-         * @return the edit that makes these changes
-         */
+        /** The edit that makes these changes. */
         Result result(String label, Collection<String> touched, List<String> added, List<String> addedBonds)
         {
             return new Result(new Graph(build(), ids, jointIds, positions), label, new LinkedHashSet<>(touched), added, addedBonds);
         }
 
-        /**
-         * @return the molecule these changes make
-         */
         private Molecule build()
         {
             Molecule.Builder builder = new Molecule.Builder();

@@ -4,9 +4,7 @@ import com.ruben.chemistry.server.molecule.MoleculeException;
 
 import java.util.List;
 
-/**
- * Checks the values a client gave for options.
- */
+/** Validates client-supplied option values. */
 public final class OptionValues
 {
     private OptionValues()
@@ -14,10 +12,9 @@ public final class OptionValues
     }
 
     /**
-     * @param name the option's name
-     * @param value what the client asked for, or null for the default
-     * @param choices what is allowed
-     * @return {@code value}
+     * Returns {@code value} if it is one of the choices.
+     *
+     * @param value {@code null} for the default
      * @throws MoleculeException {@code INVALID_OPTIONS} if {@code value} is not allowed
      */
     public static String choice(String name, String value, List<OptionSchema.Choice> choices)
@@ -36,11 +33,8 @@ public final class OptionValues
     }
 
     /**
-     * @param name the option's name
-     * @param value what the client asked for
-     * @param min the least allowed
-     * @param max the most allowed
-     * @return {@code value}
+     * Returns {@code value} if it lies in {@code [min, max]}.
+     *
      * @throws MoleculeException {@code INVALID_OPTIONS} if {@code value} is out of range
      */
     public static double number(String name, double value, double min, double max)
@@ -52,11 +46,7 @@ public final class OptionValues
         return value;
     }
 
-    /**
-     * @param name the option's name
-     * @param problem what is wrong with it
-     * @return the exception to throw
-     */
+    /** An {@code INVALID_OPTIONS} exception naming the option and its problem. */
     public static MoleculeException invalid(String name, String problem)
     {
         return new MoleculeException("INVALID_OPTIONS", "options." + name + ": " + problem);

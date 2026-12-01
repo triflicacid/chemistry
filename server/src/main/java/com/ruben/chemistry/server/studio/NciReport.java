@@ -4,7 +4,7 @@ import com.ruben.chemistry.quantum.field.FieldGrid;
 import com.ruben.chemistry.quantum.field.NonCovalent;
 
 /**
- * The reduced density gradient and signed density for a non-covalent interaction plot, on one grid.
+ * Reduced density gradient and signed density for a non-covalent interaction plot, on one grid.
  *
  * @param status {@code complete} or {@code failed}
  * @param fragment an atom of the molecule, or {@code null} for the whole session

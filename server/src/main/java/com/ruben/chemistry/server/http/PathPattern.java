@@ -6,13 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * A route's path, as a series of segments matched against a request's path.
- * <p>
- * A segment written {@code :name} matches any one segment and captures it under
- * {@code name}; every other segment must match exactly. Both the HTTP router and the
- * WebSocket router route with this.
- */
+/** A route's path, as segments matched against a request path; a {@code :name} segment matches any one segment. */
 public final class PathPattern
 {
     private final List<String> segments;
@@ -23,10 +17,9 @@ public final class PathPattern
     }
 
     /**
-     * @param path the route, starting with {@code /}, e.g. {@code /api/molecules/:id}
-     * @return the compiled pattern
-     * @throws IllegalArgumentException if the path does not start with {@code /}, or a
-     *     {@code :} parameter segment has no name
+     * Compiles a route such as {@code /api/molecules/:id}.
+     *
+     * @throws IllegalArgumentException if the path does not start with {@code /}, or a {@code :} segment has no name
      */
     public static PathPattern compile(String path)
     {
@@ -47,13 +40,7 @@ public final class PathPattern
         return new PathPattern(segments);
     }
 
-    /**
-     * Splits a path into its non-empty segments, so that leading, trailing and repeated
-     * slashes do not affect matching.
-     *
-     * @param path the path to split
-     * @return its segments, in order
-     */
+    /** Splits a path into its non-empty segments. */
     public static List<String> segments(String path)
     {
         List<String> segments = new ArrayList<>();
@@ -68,9 +55,9 @@ public final class PathPattern
     }
 
     /**
-     * @param given a request path's segments, as {@link #segments} splits them
-     * @return the captured {@code :name} segments, empty if the pattern has none, or
-     *     {@code null} if the path does not match this pattern at all
+     * Matches request path segments, as split by {@link #segments(String)}.
+     *
+     * @return the captured {@code :name} segments, or {@code null} if the path does not match
      */
     public Map<String, String> match(List<String> given)
     {
@@ -97,13 +84,7 @@ public final class PathPattern
         return parameters;
     }
 
-    /**
-     * Whether two patterns match exactly the same set of paths, which is what makes one
-     * route a duplicate of another. Parameter names do not matter, only their positions.
-     *
-     * @param other the pattern to compare with
-     * @return whether both patterns match the same paths
-     */
+    /** Whether both patterns match the same paths; parameter names are ignored. */
     public boolean sameShape(PathPattern other)
     {
         if (other.segments.size() != segments.size())
@@ -125,9 +106,6 @@ public final class PathPattern
         return true;
     }
 
-    /**
-     * @return this pattern's segments, in order
-     */
     public List<String> segments()
     {
         return segments;

@@ -16,24 +16,21 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The force the electron-density force field puts on every atom of a session, from the other molecules in it.
+ * The force the electron-density force field puts on every atom from the other molecules in a session.
  * <p>
- * The force field describes how separate molecules act on one another, so a session of a single molecule has nothing to
- * report. The charges it needs are those of each molecule on its own, which is how the field was fitted, so each
- * connected part of the session is given its own charges, whatever else is in the session.
+ * A session of a single molecule has no forces. The field was fitted to the charges of each molecule on its own, so each
+ * connected part is given its own charges.
  *
  * @param type always {@code forces.result}
- * @param sessionId the session this describes
- * @param version the version of the session whose geometry the forces were calculated from
- * @param status {@code complete}, {@code unavailable} if the session is one molecule and so has no forces to report, or
- *     {@code failed}
- * @param model the parameterisation of the force field, or {@code null} if the calculation failed or is unavailable
- * @param energy the total intermolecular energy, in hartree, or {@code null} if there are no forces
- * @param atoms the force on each atom, in hartree per bohr; empty if there are none
- * @param fragments the molecules, each with the total force and torque on it; empty if there are none
- * @param interactions the energy between each pair of molecules, split into its parts; empty if there are none
- * @param elapsedMs how long the calculation took, in milliseconds
- * @param message why the forces are unavailable or could not be calculated, or {@code null} if they could
+ * @param version the session version the forces were calculated from
+ * @param status {@code complete}, {@code unavailable} if the session is one molecule, or {@code failed}
+ * @param model the force field parameterisation, or {@code null} if failed or unavailable
+ * @param energy total intermolecular energy in hartree, or {@code null} if there are no forces
+ * @param atoms force on each atom, in hartree per bohr; empty if none
+ * @param fragments each molecule with its total force and torque; empty if none
+ * @param interactions energy between each pair of molecules, by term; empty if none
+ * @param elapsedMs milliseconds
+ * @param message why the forces are unavailable or failed, or {@code null}
  */
 public record ForceReport(
         String type,
@@ -51,17 +48,16 @@ public record ForceReport(
     /** The type this message is sent as. */
     public static final String TYPE = "forces.result";
 
-    /** The parameterisation used, which is the one fitted to charges from the basis set that the studio calculates them with. */
+    /** The parameterisation fitted to charges from the basis set the studio uses. */
     public static final ModelType MODEL = ModelType.ECP;
 
-    /** How many bohr there are in an angstrom. */
+    /** Bohr per ångström. */
     private static final double BOHR_PER_ANGSTROM = 1.0 / 0.529177210903;
 
     /**
      * One atom's force.
      *
-     * @param id the atom
-     * @param force the force on it, in hartree per bohr
+     * @param force in hartree per bohr
      */
     public record AtomForce(String id, Vec3 force)
     {
@@ -70,10 +66,9 @@ public record ForceReport(
     /**
      * One molecule's total force and torque.
      *
-     * @param atoms the atoms of the molecule
-     * @param centre the mean position of its atoms, in angstroms, which the torque is about
-     * @param force the total force on it, in hartree per bohr
-     * @param torque the total torque on it about {@code centre}, in hartree
+     * @param centre mean position of its atoms in ångström, which the torque is about
+     * @param force total force, in hartree per bohr
+     * @param torque total torque about {@code centre}, in hartree
      */
     public record FragmentForce(List<String> atoms, Vec3 centre, Vec3 force, Vec3 torque)
     {
@@ -84,18 +79,17 @@ public record ForceReport(
      *
      * @param first an atom of the first molecule, which names it
      * @param second an atom of the second molecule, which names it
-     * @param terms what the energy is made of, in hartree
-     * @param energy the interaction energy of the two, in hartree, which is the sum of the terms
+     * @param terms the parts of the energy, in hartree
+     * @param energy the interaction energy in hartree, the sum of the terms
      */
     public record PairEnergy(String first, String second, EnergyTerms terms, double energy)
     {
     }
 
     /**
-     * @param session the session the geometry is of
-     * @param described the geometry to calculate forces for, taken from {@code session}
+     * Calculates the forces, with no elapsed time yet; {@code unavailable} if the session is one molecule.
+     *
      * @param charges assigns each molecule's charges, which must follow the convention of {@link #MODEL}
-     * @return the forces, with no time taken yet: see {@link #elapsed}; {@code unavailable} if the session is one molecule
      * @throws RuntimeException if the charges cannot be assigned or the force field has no parameters for an element
      */
     public static ForceReport of(StudioSession session, StudioSession.Described described, PartialChargeModel charges)
@@ -132,7 +126,7 @@ public record ForceReport(
             {
                 centre = centre.plus(new Vec3(atom.x(), atom.y(), atom.z()));
             }
-            // the torque is worked out in bohr, where the forces are, about the middle of the molecule's atoms
+            // the torque is worked out in bohr, where the forces are, about the mean of the atoms
             centre = centre.times(1.0 / own.size());
 
             Vec3 force = Vec3.ZERO;
@@ -165,31 +159,19 @@ public record ForceReport(
                 List.copyOf(byAtom), List.copyOf(byFragment), List.copyOf(byPair), 0, null);
     }
 
-    /**
-     * @param milliseconds how long the calculation took
-     * @return this report, saying it took that long
-     */
+    /** This report with the given elapsed time. */
     public ForceReport elapsed(long milliseconds)
     {
         return new ForceReport(type, sessionId, version, status, model, energy, atoms, fragments, interactions, milliseconds, message);
     }
 
-    /**
-     * @param session the session whose forces could not be calculated
-     * @param version the version of the geometry
-     * @param elapsedMs how long it was tried for, in milliseconds
-     * @param message why
-     * @return a report that says so and nothing else
-     */
+    /** A failed report carrying only the reason. */
     public static ForceReport failed(StudioSession session, long version, long elapsedMs, String message)
     {
         return new ForceReport(TYPE, session.sessionId(), version, "failed", null, null, List.of(), List.of(), List.of(), elapsedMs, message);
     }
 
-    /**
-     * @param structure the whole session's geometry
-     * @return the sites of each connected part, in site order, the parts in the order of their first site
-     */
+    /** The sites of each connected part, in site order, the parts ordered by their first site. */
     static List<List<Integer>> connectedParts(Structure3D structure)
     {
         int count = structure.sites().size();
@@ -230,11 +212,7 @@ public record ForceReport(
         return root;
     }
 
-    /**
-     * @param structure the whole session's geometry
-     * @param sites the sites of one connected part, in site order
-     * @return that part as a structure of its own, whose sites are the given ones in the same order
-     */
+    /** One connected part, given its sites in site order, as a structure of its own with the same site order. */
     static Structure3D alone(Structure3D structure, List<Integer> sites)
     {
         // a part is found by any atom of it, and implied hydrogens belong to the atom they are on

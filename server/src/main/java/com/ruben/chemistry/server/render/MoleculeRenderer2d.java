@@ -23,9 +23,8 @@ import java.util.Set;
 public final class MoleculeRenderer2d
 {
     /**
-     * @param molecule the molecule to draw
-     * @param options how to draw it
-     * @return the drawing, with the snapshot it was laid out from
+     * Draws a molecule, returning the drawing with the snapshot it was laid out from.
+     *
      * @throws MoleculeException if an option is invalid or the molecule cannot be laid out
      */
     public Render2d render2d(Molecule molecule, Render2dOptions options)
@@ -45,10 +44,8 @@ public final class MoleculeRenderer2d
     }
 
     /**
-     * @param molecule the molecule to draw
-     * @param result the matches of a pattern in {@code molecule}, to highlight
-     * @param options how to draw the molecule
-     * @return the drawing, which has no scenes if the pattern does not match
+     * Draws a molecule with the matches highlighted; there are no scenes if the pattern does not match.
+     *
      * @throws MoleculeException if an option is invalid or the molecule cannot be laid out
      */
     public Match2dRender renderMatches2d(Molecule molecule, MatchResult result, Render2dOptions options)
@@ -86,13 +83,10 @@ public final class MoleculeRenderer2d
     }
 
     /**
-     * @param molecule the molecule to draw
-     * @param structure the molecule in space
-     * @param conformer which conformer of {@code structure} to draw
+     * Projects a conformer of a 3D structure to a 2D drawing.
+     *
      * @param camera where to look from, or null to choose the clearest direction
-     * @param options how to draw it
      * @param only the atoms whose disconnected parts to draw, or null to draw every part
-     * @return the drawing, with the snapshot it was laid out from
      * @throws MoleculeException if an option is invalid or the molecule cannot be drawn from that conformer
      */
     public Render2d project2d(Molecule molecule, Structure3D structure, int conformer, Camera camera, Render2dOptions options, Set<Integer> only)

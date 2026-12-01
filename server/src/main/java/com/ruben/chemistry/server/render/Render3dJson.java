@@ -12,20 +12,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Turns a {@link Structure3D} into plain values to write as JSON.
- */
+/** Turns a {@link Structure3D} into plain values to write as JSON. */
 public final class Render3dJson
 {
     private Render3dJson()
     {
     }
 
-    /**
-     * @param molecule the molecule the structure was embedded from
-     * @param structure the structure
-     * @return json
-     */
+    /** Returns the structure as maps and lists. */
     public static Map<String, Object> of(Molecule molecule, Structure3D structure)
     {
         List<Object> sites = new ArrayList<>();

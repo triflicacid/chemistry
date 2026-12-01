@@ -20,9 +20,7 @@ import java.util.Objects;
 /**
  * What checking a molecule found, with each finding placed in the SMILES it was read from.
  *
- * @param errors how many findings cannot be ignored, i.e. how many are {@code error}
- * @param warnings how many are {@code warning}
- * @param infos how many are {@code info}
+ * @param errors how many findings are {@code error}, which cannot be ignored
  * @param findings what was found, worst first
  */
 public record ValidationReport(int errors, int warnings, int infos, List<FindingInfo> findings)
@@ -32,11 +30,9 @@ public record ValidationReport(int errors, int warnings, int infos, List<Finding
      *
      * @param rule the rule's stable identifier, e.g. {@code aromatic.system.not-kekulizable}
      * @param severity {@code error}, {@code warning} or {@code info}
-     * @param category what part of the molecule it is about, e.g. {@code aromaticity}
-     * @param message the finding in words
      * @param hint what to change about the molecule, or null where the rule asks for no change
-     * @param atoms the indices of the atoms it is about, in {@link MoleculeMetadata#atoms()}
-     * @param bonds the indices of the bonds it is about, in {@link MoleculeMetadata#bonds()}
+     * @param atoms indices of the atoms it is about, in {@link MoleculeMetadata#atoms()}
+     * @param bonds indices of the bonds it is about, in {@link MoleculeMetadata#bonds()}
      * @param spans where those atoms and bonds are written in {@link MoleculeMetadata#smiles()}
      */
     public record FindingInfo(
@@ -54,10 +50,7 @@ public record ValidationReport(int errors, int warnings, int infos, List<Finding
     /**
      * Checks a molecule and places what was found in its notation.
      *
-     * @param molecule the molecule to check
-     * @param validator the checks to run
      * @param source where the molecule's atoms and bonds are written in the SMILES it came from
-     * @return the report
      */
     public static ValidationReport of(Molecule molecule, MoleculeValidator validator, Notation source)
     {
@@ -84,24 +77,12 @@ public record ValidationReport(int errors, int warnings, int infos, List<Finding
             reported);
     }
 
-    /**
-     * @param findings the findings reported
-     * @param severity a severity
-     * @return how many of them carry it
-     */
     private static int count(List<FindingInfo> findings, Severity severity)
     {
         String name = name(severity);
         return (int) findings.stream().filter(finding -> finding.severity().equals(name)).count();
     }
 
-    /**
-     * @param finding what was found
-     * @param indexOfAtom each atom's index in the molecule
-     * @param indexOfBond each bond's index in the molecule
-     * @param source where the molecule's atoms and bonds are written
-     * @return the finding as a client sees it
-     */
     private static FindingInfo describe(Finding finding, Map<Atom, Integer> indexOfAtom, Map<Bond, Integer> indexOfBond, Notation source)
     {
         List<Span> spans = new ArrayList<>();
@@ -121,10 +102,7 @@ public record ValidationReport(int errors, int warnings, int infos, List<Finding
             List.copyOf(spans));
     }
 
-    /**
-     * @param value an enum value
-     * @return its name in lower case, as the client spells it
-     */
+    /** Returns an enum's name in lower case, as the client spells it. */
     private static String name(Enum<?> value)
     {
         return value.name().toLowerCase(Locale.ROOT);

@@ -6,10 +6,7 @@ import java.time.Duration;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
-/**
- * Works out how strained a session's geometry is without doing so for every patch of a drag.
- * Such requests are debounced.
- */
+/** Examines how strained a session's geometry is, debounced so a drag does not trigger it on every patch. */
 public final class GeometryScheduler implements AutoCloseable
 {
     /** How long a session must be left alone before its geometry is examined. */
@@ -18,18 +15,11 @@ public final class GeometryScheduler implements AutoCloseable
     private final Debouncer<String> debouncer;
     private final BiFunction<StudioSession, StudioSession.Snapshot, GeometryReport> calculator;
 
-    /**
-     * @param debounce how long a session must be left alone before its geometry is examined
-     */
     public GeometryScheduler(Duration debounce)
     {
         this(new Debouncer<>(debounce), GeometryReport::of);
     }
 
-    /**
-     * @param debounce how long a session must be left alone before its geometry is examined
-     * @param calculator examines a snapshot of a session's geometry
-     */
     GeometryScheduler(Duration debounce, BiFunction<StudioSession, StudioSession.Snapshot, GeometryReport> calculator)
     {
         this(new Debouncer<>(debounce), calculator);
@@ -41,19 +31,16 @@ public final class GeometryScheduler implements AutoCloseable
         this.calculator = calculator;
     }
 
-    /**
-     * @return a scheduler that never examines anything, for tests that must not be sent results they did not ask for
-     */
+    /** A scheduler that never examines anything. */
     public static GeometryScheduler disabled()
     {
         return new GeometryScheduler(Debouncer.disabled(), GeometryReport::of);
     }
 
     /**
-     * Asks for a session's geometry to be examined.
+     * Schedules an examination of the session's geometry.
      *
-     * @param session the session that has changed
-     * @param deliver told the result, from another thread, only if the session is still at the version it was made from
+     * @param deliver called from another thread only if the session is still at the version it was made from
      */
     public void schedule(StudioSession session, Consumer<GeometryReport> deliver)
     {

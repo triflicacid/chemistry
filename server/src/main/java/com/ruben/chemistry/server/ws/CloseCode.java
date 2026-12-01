@@ -2,9 +2,7 @@ package com.ruben.chemistry.server.ws;
 
 import java.util.Optional;
 
-/**
- * A WebSocket close status code (RFC 6455 section 7.4).
- */
+/** A WebSocket close status code (RFC 6455 section 7.4). */
 public enum CloseCode
 {
     /** The purpose of the connection has been fulfilled. */
@@ -35,10 +33,7 @@ public enum CloseCode
         this.code = code;
     }
 
-    /**
-     * @param code a close status code as it appears on the wire
-     * @return the matching code, or empty if it is one this server does not name
-     */
+    /** Returns the code, or empty if this server does not name it. */
     public static Optional<CloseCode> of(int code)
     {
         for (CloseCode close : values())
@@ -51,20 +46,12 @@ public enum CloseCode
         return Optional.empty();
     }
 
-    /**
-     * @return the status code as it appears on the wire
-     */
     public int code()
     {
         return code;
     }
 
-    /**
-     * {@link #NO_STATUS} and {@link #ABNORMAL} describe how a connection ended rather
-     * than something a peer can report, so RFC 6455 forbids putting them in a frame.
-     *
-     * @return whether this code may be sent in a close frame
-     */
+    /** Whether RFC 6455 allows this code in a close frame; {@link #NO_STATUS} and {@link #ABNORMAL} are not. */
     public boolean isSendable()
     {
         return this != NO_STATUS && this != ABNORMAL;

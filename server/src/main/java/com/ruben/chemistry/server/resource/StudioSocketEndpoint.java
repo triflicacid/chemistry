@@ -41,9 +41,7 @@ import java.util.function.Function;
 
 import static com.ruben.chemistry.server.ws.WebSocketServer.DEFAULT_MAX_MESSAGE;
 
-/**
- * The Studio editing channel: one WebSocket connection per open editing workspace.
- */
+/** The Studio editing channel: one WebSocket connection per open editing workspace. */
 public final class StudioSocketEndpoint extends SocketEndpoint
 {
     /** Bumped when a message type changes shape, so a stale client can be told to reload. */
@@ -65,93 +63,41 @@ public final class StudioSocketEndpoint extends SocketEndpoint
     /** The connection each session's results are sent to, which is the one holding it. */
     private final Map<String, WebSocketContext> holders = new ConcurrentHashMap<>();
 
-    /**
-     * @param molecules the molecules a session can be opened on
-     */
     public StudioSocketEndpoint(MoleculeStore molecules)
     {
         this(molecules, new StudioSessionStore());
     }
 
-    /**
-     * @param molecules the molecules a session can be opened on
-     * @param sessions where to hold the open sessions
-     */
     public StudioSocketEndpoint(MoleculeStore molecules, StudioSessionStore sessions)
     {
         this(molecules, sessions, new GeometryScheduler(GeometryScheduler.DEFAULT_DEBOUNCE));
     }
 
-    /**
-     * @param molecules the molecules a session can be opened on
-     * @param sessions where to hold the open sessions
-     * @param geometry what examines a session's geometry once it has been left alone
-     */
     public StudioSocketEndpoint(MoleculeStore molecules, StudioSessionStore sessions, GeometryScheduler geometry)
     {
         this(molecules, sessions, geometry, new OptimisationRunner());
     }
 
-    /**
-     * @param molecules the molecules a session can be opened on
-     * @param sessions where to hold the open sessions
-     * @param geometry what examines a session's geometry once it has been left alone
-     * @param optimiser what relaxes a session's geometry when asked to
-     */
     public StudioSocketEndpoint(MoleculeStore molecules, StudioSessionStore sessions, GeometryScheduler geometry, OptimisationRunner optimiser)
     {
         this(molecules, sessions, geometry, optimiser, new ChargeScheduler(ChargeScheduler.DEFAULT_DEBOUNCE));
     }
 
-    /**
-     * @param molecules the molecules a session can be opened on
-     * @param sessions where to hold the open sessions
-     * @param geometry what examines a session's geometry once it has been left alone
-     * @param optimiser what relaxes a session's geometry when asked to
-     * @param charges what works out the partial charges of a session's atoms when asked to
-     */
     public StudioSocketEndpoint(MoleculeStore molecules, StudioSessionStore sessions, GeometryScheduler geometry, OptimisationRunner optimiser, ChargeScheduler charges)
     {
         this(molecules, sessions, geometry, optimiser, charges, new ForceScheduler(ForceScheduler.DEFAULT_DEBOUNCE));
     }
 
-    /**
-     * @param molecules the molecules a session can be opened on
-     * @param sessions where to hold the open sessions
-     * @param geometry what examines a session's geometry once it has been left alone
-     * @param optimiser what relaxes a session's geometry when asked to
-     * @param charges what works out the partial charges of a session's atoms when asked to
-     * @param forces what works out the forces on a session's atoms when asked to
-     */
     public StudioSocketEndpoint(MoleculeStore molecules, StudioSessionStore sessions, GeometryScheduler geometry, OptimisationRunner optimiser, ChargeScheduler charges, ForceScheduler forces)
     {
         this(molecules, sessions, geometry, optimiser, charges, forces, new ScanScheduler(ScanScheduler.DEFAULT_DEBOUNCE));
     }
 
-    /**
-     * @param molecules the molecules a session can be opened on
-     * @param sessions where to hold the open sessions
-     * @param geometry what examines a session's geometry once it has been left alone
-     * @param optimiser what relaxes a session's geometry when asked to
-     * @param charges what works out the partial charges of a session's atoms when asked to
-     * @param forces what works out the forces on a session's atoms when asked to
-     * @param scans what scans two of a session's molecules along a hydrogen bond when asked to
-     */
     public StudioSocketEndpoint(MoleculeStore molecules, StudioSessionStore sessions, GeometryScheduler geometry, OptimisationRunner optimiser, ChargeScheduler charges, ForceScheduler forces, ScanScheduler scans)
     {
         this(molecules, sessions, geometry, optimiser, charges, forces, scans, new WavefunctionScheduler(WavefunctionScheduler.DEFAULT_DEBOUNCE));
     }
 
-    /**
-     * @param molecules the molecules a session can be opened on
-     * @param sessions where to hold the open sessions
-     * @param geometry what examines a session's geometry once it has been left alone
-     * @param optimiser what relaxes a session's geometry when asked to
-     * @param charges what works out the partial charges of a session's atoms when asked to
-     * @param forces what works out the forces on a session's atoms when asked to
-     * @param scans what scans two of a session's molecules along a hydrogen bond when asked to
-     * @param orbitals what works out a session's molecular orbitals when asked to
-     */
     public StudioSocketEndpoint(MoleculeStore molecules, StudioSessionStore sessions, GeometryScheduler geometry, OptimisationRunner optimiser, ChargeScheduler charges, ForceScheduler forces, ScanScheduler scans, WavefunctionScheduler wavefunctions)
     {
         this.wavefunctions = Objects.requireNonNull(wavefunctions, "wavefunctions");
@@ -171,14 +117,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         registry.register("/ws/studio", () -> new StudioSocket(this));
     }
 
-    /**
-     * Opens a session on a stored molecule and answers with its full state.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Opens a session on a stored molecule and answers with its full state. */
     private void open(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.OpenRequest request;
@@ -229,14 +168,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         recalculate(session);
     }
 
-    /**
-     * Answers with the full state of a session the client has lost track of.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Answers with the full state of a session the client has lost track of. */
     private void resync(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.ResyncRequest request;
@@ -260,21 +192,13 @@ public final class StudioSocketEndpoint extends SocketEndpoint
             return;
         }
 
-        // a reconnecting client resyncs on a new connection, which takes over the session the
-        // dropped one was holding and so stops its grace window
+        // a reconnecting client resyncs on a new connection, which takes over the session and so ends the dropped one's grace window
         hold(context, session);
         context.sendJson(StudioState.of(session, sequence));
         recalculate(session);
     }
 
-    /**
-     * Rebuilds a session on a SMILES the user wrote.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Rebuilds a session on a SMILES the user wrote. */
     private void submitSmiles(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.SubmitRequest request;
@@ -334,14 +258,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         recalculate(rebuilt);
     }
 
-    /**
-     * Moves atoms.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Moves atoms. */
     private void patch(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.PatchRequest request;
@@ -411,14 +328,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         }
     }
 
-    /**
-     * Moves and turns the molecule as a whole.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Moves and turns the molecule as a whole. */
     private void transform(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.TransformRequest request;
@@ -482,12 +392,6 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         }
     }
 
-    /**
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
     private void camera(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.CameraRequest request;
@@ -535,14 +439,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         }
     }
 
-    /**
-     * Locks or unlocks atoms.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Locks or unlocks atoms. */
     private void lock(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.LockRequest request;
@@ -600,15 +497,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         }
     }
 
-    /**
-     * Starts relaxing the geometry. The answer says only that it has started; progress and the result follow, from
-     * another thread, as {@code optimise.progress} and {@code optimise.result}.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Starts relaxing the geometry; progress and the result follow asynchronously as {@code optimise.progress} and {@code optimise.result}. */
     private void optimise(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.OptimiseRequest request;
@@ -677,14 +566,8 @@ public final class StudioSocketEndpoint extends SocketEndpoint
     }
 
     /**
-     * Asks for the partial charges of a session's atoms, as the geometry is when they have been calculated. The answer
-     * says only that the request was understood; {@code charges.progress} follows while they are worked out, and the
-     * charges as {@code charges.result}, from another thread. Both are dropped if the session has moved on by then.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
+     * Asks for the partial charges of the current geometry; {@code charges.progress} and {@code charges.result} follow
+     * asynchronously, and are dropped if the session has moved on.
      */
     private void requestCharges(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
@@ -725,16 +608,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /**
-     * Asks for the forces on a session's atoms, as the geometry is when they have been calculated. The answer says only
-     * that the request was understood; the forces follow, from another thread, as {@code forces.result}, which is dropped
-     * if the session has moved on by then.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Asks for the forces on the atoms; {@code forces.result} follows asynchronously, and is dropped if the session has moved on. */
     private void requestForces(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.ForcesRequest request;
@@ -766,16 +640,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /**
-     * Asks for a scan of two of a session's molecules along a hydrogen bond, as the geometry is when it has been calculated.
-     * The answer says only that the request was understood; the scan follows, from another thread, as {@code scan.result},
-     * which is dropped if the session has moved on by then.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Asks for a scan of two molecules along a hydrogen bond; {@code scan.result} follows asynchronously, and is dropped if the session has moved on. */
     private void requestScan(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.ScanRequest request;
@@ -807,16 +672,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /**
-     * Asks for the energy levels of a session's molecular orbitals, as the geometry is when they have been calculated. The
-     * answer says only that the request was understood; the levels follow, from another thread, as {@code orbitals.result},
-     * which is dropped if the session has moved on by then.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Asks for the molecular orbital energy levels; {@code orbitals.result} follows asynchronously, and is dropped if the session has moved on. */
     private void requestOrbitals(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.OrbitalsRequest request;
@@ -848,16 +704,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /**
-     * Asks for a field over a session's space, such as the values of one orbital, as the geometry is when it has been
-     * calculated. The answer says only that the request was understood; the field follows, from another thread, as
-     * {@code field.result}, which is dropped if the session has moved on by then.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Asks for a field over the session's space, such as one orbital's values; {@code field.result} follows asynchronously, and is dropped if the session has moved on. */
     private void requestField(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.FieldRequest request;
@@ -898,16 +745,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /**
-     * Asks for how the orbitals of everything in a session together are made of those of its molecules on their own. The answer
-     * says only that the request was understood; the diagram follows, from another thread, as {@code interaction.result}, which is
-     * dropped if the session has moved on by then.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Asks for how the whole session's orbitals are built from its molecules' own; {@code interaction.result} follows asynchronously, and is dropped if the session has moved on. */
     private void requestInteraction(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.InteractionRequest request;
@@ -939,16 +777,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /**
-     * Asks for the electron density of a session, with its electrostatic potential, on a grid round its atoms. The answer says only that the
-     * request was understood; the field follows, from another thread, as {@code esp.result}, which is dropped if the
-     * session has moved on by then.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Asks for the electron density with its electrostatic potential on a grid round the atoms; {@code esp.result} follows asynchronously, and is dropped if the session has moved on. */
     private void requestEsp(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.GridRequest request;
@@ -980,15 +809,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /**
-     * Asks for the reduced density gradient of a session, with density signed by curvature, on a grid round its atoms; it follows as
-     * {@code nci.result}.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Asks for the reduced density gradient, with density signed by curvature, on a grid round the atoms; {@code nci.result} follows. */
     private void requestNci(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.GridRequest request;
@@ -1154,10 +975,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /**
-     * Asks for the electrostatic potential on a plane across a session's molecules; it follows as {@code plane.result}, and is dropped if a
-     * newer plane request supersedes it.
-     */
+    /** Asks for the electrostatic potential on a plane across the molecules; {@code plane.result} follows, and is dropped if a newer plane request supersedes it. */
     private void requestPlane(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.PlaneRequest request;
@@ -1190,14 +1008,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /**
-     * Stops the session's optimisation, which then ends with a {@code cancelled} result.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Stops the session's optimisation, which then ends with a {@code cancelled} result. */
     private void cancelOptimise(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.CancelOptimiseRequest request;
@@ -1226,13 +1037,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(ack);
     }
 
-    /**
-     * Keeps and reports what an optimisation did.
-     *
-     * @param session the session that was optimised
-     * @param operation the optimisation
-     * @param result how it ended, with any change already made to the session
-     */
+    /** Keeps and reports what an optimisation did. */
     private void optimised(StudioSession session, OptimisationRunner.Operation operation, OptimisationRunner.Result result)
     {
         synchronized (session)
@@ -1269,53 +1074,25 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         }
     }
 
-    /**
-     * Takes back the latest edit.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Takes back the latest edit. */
     private void undo(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         walk(context, body, sequence, "edit.undo", StudioSession::undo);
     }
 
-    /**
-     * Makes the latest undone edit again.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Makes the latest undone edit again. */
     private void redo(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         walk(context, body, sequence, "edit.redo", StudioSession::redo);
     }
 
-    /**
-     * Forgets every edit in a session's history.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Forgets every edit in a session's history. */
     private void clearHistory(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         walk(context, body, sequence, "history.clear", StudioSession::clearHistory);
     }
 
-    /**
-     * Gives a bond a length.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Gives a bond a length. */
     private void bondLength(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.BondLengthRequest request;
@@ -1340,14 +1117,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
                 (session, commit) -> session.setBondLength(request.bond(), request.length(), request.hold(), commit));
     }
 
-    /**
-     * Gives a bond a torsion.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Gives a bond a torsion. */
     private void bondTorsion(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.BondTorsionRequest request;
@@ -1372,14 +1142,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
                 (session, commit) -> session.setBondTorsion(request.bond(), request.from(), request.to(), request.angle(), request.hold(), commit));
     }
 
-    /**
-     * Gives an atom's two bonds an angle.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Gives an atom's two bonds an angle. */
     private void angle(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.AngleRequest request;
@@ -1404,14 +1167,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
                 (session, commit) -> session.setAngle(request.centre(), request.from(), request.to(), request.angle(), request.hold(), commit));
     }
 
-    /**
-     * Changes an atom's non-geometric peoperties.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Changes an atom's non-geometric properties. */
     private void setAtom(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.AtomSetRequest request;
@@ -1435,14 +1191,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
                 session -> noneCreated(session.setAtom(request.atom(), request.element(), request.charge(), request.isotope())));
     }
 
-    /**
-     * Adds an atom, bonded to an existing one or free.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Adds an atom, bonded to an existing one or free. */
     private void addAtom(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.AtomAddRequest request;
@@ -1466,14 +1215,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
                 session -> session.addAtom(request.element(), request.attach(), request.order(), request.position()));
     }
 
-    /**
-     * Deletes atoms, and the bonds they are in.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Deletes atoms, and the bonds they are in. */
     private void deleteAtoms(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.AtomDeleteRequest request;
@@ -1497,14 +1239,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
                 session -> noneCreated(session.deleteAtoms(request.atoms(), request.hydrogens() != null && request.hydrogens())));
     }
 
-    /**
-     * Gives atoms the hydrogens that fill their valence.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Gives atoms the hydrogens that fill their valence. */
     private void fillValences(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.AtomFillRequest request;
@@ -1527,14 +1262,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         graphEdit(context, "atom.fill", sequence, request.sessionId(), request.baseVersion(), session -> session.fillValences(request.atoms()));
     }
 
-    /**
-     * Bonds two atoms.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Bonds two atoms. */
     private void addBond(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.BondAddRequest request;
@@ -1558,14 +1286,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
                 session -> session.addBond(request.first(), request.second(), request.order()));
     }
 
-    /**
-     * Deletes bonds.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Deletes bonds. */
     private void deleteBonds(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.BondDeleteRequest request;
@@ -1589,14 +1310,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
                 session -> noneCreated(session.deleteBonds(request.bonds())));
     }
 
-    /**
-     * Gives a bond an order.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Gives a bond an order. */
     private void bondOrder(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.BondOrderRequest request;
@@ -1620,10 +1334,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
                 session -> noneCreated(session.setBondOrders(request.named(), request.order())));
     }
 
-    /**
-     * @param applied an edit that made no atom or bond
-     * @return it, as an edit of the graph that created nothing
-     */
+    /** Wraps an edit that made no atom or bond as one of the graph that created nothing. */
     private static StudioSession.Created noneCreated(StudioSession.Applied applied)
     {
         return new StudioSession.Created(applied, List.of(), List.of());
@@ -1632,13 +1343,8 @@ public final class StudioSocketEndpoint extends SocketEndpoint
     /**
      * Makes an edit of the graph.
      *
-     * @param context the connection that asked
-     * @param type the type of the message, for the reply, which is this followed by {@code .ack}
-     * @param sequence the message's sequence number, if it had one
-     * @param sessionId the session to edit
+     * @param type the message type; the reply is this followed by {@code .ack}
      * @param baseVersion the version the client was looking at
-     * @param edit what to do to the session
-     * @throws IOException if the connection cannot be written
      */
     private void graphEdit(WebSocketContext context, String type, Long sequence, String sessionId, Long baseVersion, Function<StudioSession, StudioSession.Created> edit) throws IOException
     {
@@ -1683,14 +1389,9 @@ public final class StudioSocketEndpoint extends SocketEndpoint
     /**
      * Makes an edit the session works out the atoms' new positions for.
      *
-     * @param context the connection that asked
-     * @param type the type of the message, for the reply, which is this followed by {@code .ack}
-     * @param sequence the message's sequence number, if it had one
-     * @param sessionId the session to edit
+     * @param type the message type; the reply is this followed by {@code .ack}
      * @param baseVersion the version the client was looking at
      * @param commit whether this ends the edit it belongs to
-     * @param edit what to do to the session, given whether it commits
-     * @throws IOException if the connection cannot be written
      */
     private void reshape(WebSocketContext context, String type, Long sequence, String sessionId, Long baseVersion, boolean commit, BiFunction<StudioSession, Boolean, StudioSession.Applied> edit) throws IOException
     {
@@ -1739,16 +1440,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         }
     }
 
-    /**
-     * Steps a session back or forward through its history and answers with the atoms that moved.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @param type the type of the message, for the reply
-     * @param step what to do to the session
-     * @throws IOException if the connection cannot be written
-     */
+    /** Steps a session back or forward through its history and answers with the atoms that moved. */
     private void walk(WebSocketContext context, Map<String, Object> body, Long sequence, String type, Function<StudioSession, StudioSession.Applied> step) throws IOException
     {
         StudioRequests.HistoryRequest request;
@@ -1765,12 +1457,6 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         walk(context, sequence, type, request.sessionId(), request.baseVersion(), step);
     }
 
-    /**
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
     private void history(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.HistoryRequest request;
@@ -1802,14 +1488,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(reply);
     }
 
-    /**
-     * Moves a session to a point in its history.
-     *
-     * @param context the connection that asked
-     * @param body the message
-     * @param sequence the message's sequence number, if it had one
-     * @throws IOException if the connection cannot be written
-     */
+    /** Moves a session to a point in its history. */
     private void rewind(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException
     {
         StudioRequests.RewindRequest request;
@@ -1874,12 +1553,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         }
     }
 
-    /**
-     * Asks for a session's geometry to be examined once it has been left alone, and the result sent to the connection
-     * holding it. A session that has been replaced or has no holder is not sent one.
-     *
-     * @param session the session that has changed
-     */
+    /** Schedules examining a changed session's geometry, sending the result to its holder unless the session has been replaced or has none. */
     private void recalculate(StudioSession session)
     {
         // a change to the structure leaves an optimisation made from the one before it with nothing to apply to
@@ -1887,12 +1561,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         geometry.schedule(session, report -> sendToHolder(session, report));
     }
 
-    /**
-     * Sends a message to the connection holding a session, unless the session has been replaced or has no holder.
-     *
-     * @param session the session the message is about
-     * @param message the message
-     */
+    /** Sends a message to the connection holding a session, unless the session has been replaced or has no holder. */
     private void sendToHolder(StudioSession session, Object message)
     {
         WebSocketContext holder = holders.get(session.sessionId());
@@ -1911,9 +1580,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         }
     }
 
-    /**
-     * @param session the session to save, which the caller holds the lock of
-     */
+    /** Saves a session; the caller holds its lock. */
     private void save(StudioSession session)
     {
         StoredMolecule stored = session.savedMoleculeId() == null
@@ -1938,16 +1605,9 @@ public final class StudioSocketEndpoint extends SocketEndpoint
     }
 
     /**
-     * Finds the session a mutation is for and checks the mutation was made on its current version.
-     * When it cannot be used, replies with the error or conflict that says why.
+     * Finds the session a mutation is for and checks it was made on the current version, replying with the error or conflict if not.
      *
-     * @param context the connection that asked
-     * @param type the type of the message, for the reply
-     * @param sequence the message's sequence number, if it had one
-     * @param sessionId the session the message names, if it did
-     * @param baseVersion the version the message was based on, if it said
      * @return the session, or {@code null} if a reply has already been sent
-     * @throws IOException if the connection cannot be written
      */
     private StudioSession current(WebSocketContext context, String type, Long sequence, String sessionId, Long baseVersion) throws IOException
     {
@@ -1978,13 +1638,9 @@ public final class StudioSocketEndpoint extends SocketEndpoint
     }
 
     /**
-     * Tells a client its message was made on a version the session has moved on from, with the state to adopt instead.
+     * Tells a client its message was made on a stale version, with the state to adopt instead.
      *
-     * @param context the connection that asked
-     * @param sequence the message's sequence number, if it had one
-     * @param session the session, which the caller holds the lock of
-     * @param baseVersion the version the message was based on
-     * @throws IOException if the connection cannot be written
+     * @param session the session; the caller holds its lock
      */
     private static void conflict(WebSocketContext context, Long sequence, StudioSession session, long baseVersion) throws IOException
     {
@@ -1997,13 +1653,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         context.sendJson(conflict);
     }
 
-    /**
-     * @param body the message
-     * @param type the record its payload should fit
-     * @param <T> the record type
-     * @return the payload
-     * @throws JsonException if the payload does not fit {@code type}
-     */
+    /** @throws JsonException if the payload does not fit {@code type} */
     private static <T extends Record> T payload(Map<String, Object> body, Class<T> type)
     {
         Map<String, Object> fields = new LinkedHashMap<>(body);
@@ -2013,12 +1663,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         return RecordConverter.bind(fields, type, JsonNames::of);
     }
 
-    /**
-     * Notes that this connection is holding a session, letting go of whichever it held before.
-     *
-     * @param context the connection
-     * @param session the session it is now holding
-     */
+    /** Records that a connection holds a session, releasing whichever it held before. */
     private void hold(WebSocketContext context, StudioSession session)
     {
         Object previous = context.attributes().put(HELD, session.sessionId());
@@ -2031,11 +1676,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         holders.put(session.sessionId(), context);
     }
 
-    /**
-     * Starts the grace window of whichever session this connection was holding.
-     *
-     * @param context the connection
-     */
+    /** Starts the grace window of the session the connection was holding. */
     private void release(WebSocketContext context)
     {
         Object held = context.attributes().remove(HELD);
@@ -2046,9 +1687,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
         }
     }
 
-    /**
-     * One Studio connection.
-     */
+    /** One Studio connection. */
     private static final class StudioSocket extends TypedJsonSocketListener
     {
         private final StudioSocketEndpoint endpoint;
@@ -2096,9 +1735,7 @@ public final class StudioSocketEndpoint extends SocketEndpoint
             this.endpoint = endpoint;
         }
 
-        /**
-         * Refuses a message that was not written for this server's protocol.
-         */
+        /** Refuses a message that was not written for this server's protocol. */
         @Override
         protected boolean accepts(WebSocketContext context, Map<String, Object> body, String type, Long sequence) throws IOException
         {

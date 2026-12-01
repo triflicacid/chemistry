@@ -1304,12 +1304,6 @@ class StudioSocketEndpointTest
         assertThat(collector.nextJson().get("saved_molecule_id")).isNotNull();
     }
 
-    /**
-     * Serves this test's connections from a store that gives a session no grace at all, so
-     * that letting go of one retires it rather than the test waiting out a window.
-     *
-     * @return that store
-     */
     /** Gives every site no charge, so that a test of the connection need not wait for a quantum calculation. */
     private static final class NoCharge implements PartialChargeModel
     {
@@ -1332,6 +1326,7 @@ class StudioSocketEndpointTest
         }
     }
 
+    /** Serves this test's connections from a store that gives sessions no grace window. */
     private StudioSessionStore expiringAtOnce()
     {
         StudioSessionStore expiring = new StudioSessionStore(Duration.ZERO, Clock.systemUTC());
@@ -1339,11 +1334,7 @@ class StudioSocketEndpointTest
         return expiring;
     }
 
-    /**
-     * Waits for the server to catch up with something a client has already been told of.
-     *
-     * @param settled what is true once it has
-     */
+    /** Waits for the server to catch up with something a client has already been told of. */
     private static void await(BooleanSupplier settled) throws InterruptedException
     {
         for (int attempt = 0; attempt < 500 && !settled.getAsBoolean(); attempt++)
@@ -1364,60 +1355,33 @@ class StudioSocketEndpointTest
         return connect(server, "/ws/studio", collector);
     }
 
-    /**
-     * @param smiles a molecule
-     * @return it, stored where a session can open it
-     */
+    /** Stores a molecule where a session can open it. */
     private StoredMolecule store(String smiles)
     {
         return molecules.add(parser.parse(smiles));
     }
 
-    /**
-     * @param moleculeId the molecule to open
-     * @param sequence the message's sequence number
-     * @return a {@code session.open} message
-     */
+    /** A {@code session.open} message. */
     private static String open(String moleculeId, int sequence)
     {
         return "{" + PROTOCOL + "\"type\": \"session.open\", \"sequence\": " + sequence + ", \"molecule_id\": \"" + moleculeId + "\"}";
     }
 
-    /**
-     * @param sessionId the session to ask about
-     * @param sequence the message's sequence number
-     * @return a {@code session.resync} message
-     */
+    /** A {@code session.resync} message. */
     private static String resync(String sessionId, int sequence)
     {
         return "{" + PROTOCOL + "\"type\": \"session.resync\", \"sequence\": " + sequence
                 + ", \"session_id\": \"" + sessionId + "\", \"since_version\": 1}";
     }
 
-    /**
-     * @param sessionId the session to rebuild
-     * @param baseVersion the version the client says it was looking at
-     * @param smiles the molecule to rebuild on
-     * @param sequence the message's sequence number
-     * @return a {@code smiles.submit} message
-     */
+    /** A {@code smiles.submit} message. */
     private static String submit(String sessionId, long baseVersion, String smiles, int sequence)
     {
         return "{" + PROTOCOL + "\"type\": \"smiles.submit\", \"sequence\": " + sequence + ", \"session_id\": \"" + sessionId
                 + "\", \"base_version\": " + baseVersion + ", \"smiles\": \"" + smiles + "\"}";
     }
 
-    /**
-     * @param sessionId the session to edit
-     * @param baseVersion the version the client says it was looking at
-     * @param commit whether the patch ends its edit
-     * @param atom the atom to move
-     * @param x where to put it
-     * @param y where to put it
-     * @param z where to put it
-     * @param sequence the message's sequence number
-     * @return an {@code atom.patch} message
-     */
+    /** An {@code atom.patch} message. */
     private static String patch(String sessionId, long baseVersion, boolean commit, String atom, double x, double y, double z, int sequence)
     {
         return "{" + PROTOCOL + "\"type\": \"atom.patch\", \"sequence\": " + sequence + ", \"session_id\": \"" + sessionId
@@ -1425,30 +1389,14 @@ class StudioSocketEndpointTest
                 + "\", \"position\": {\"x\": " + x + ", \"y\": " + y + ", \"z\": " + z + "}}]}";
     }
 
-    /**
-     * @param sessionId the session to edit
-     * @param baseVersion the version the client says it was looking at
-     * @param atom the atom to lock or unlock
-     * @param locked whether to lock it
-     * @param sequence the message's sequence number
-     * @return an {@code atom.lock} message
-     */
+    /** An {@code atom.lock} message. */
     private static String lock(String sessionId, long baseVersion, String atom, boolean locked, int sequence)
     {
         return "{" + PROTOCOL + "\"type\": \"atom.lock\", \"sequence\": " + sequence + ", \"session_id\": \"" + sessionId
                 + "\", \"base_version\": " + baseVersion + ", \"atoms\": [\"" + atom + "\"], \"locked\": " + locked + "}";
     }
 
-    /**
-     * @param sessionId the session to edit
-     * @param baseVersion the version the client says it was looking at
-     * @param commit whether this ends the edit
-     * @param x where the molecule's origin goes along x
-     * @param y where it goes along y
-     * @param z where it goes along z
-     * @param sequence the message's sequence number
-     * @return a {@code molecule.transform} message that moves the molecule without turning it
-     */
+    /** A {@code molecule.transform} message that moves the molecule's origin without turning it. */
     private static String transform(String sessionId, long baseVersion, boolean commit, double x, double y, double z, int sequence)
     {
         return "{" + PROTOCOL + "\"type\": \"molecule.transform\", \"sequence\": " + sequence + ", \"session_id\": \"" + sessionId
@@ -1457,10 +1405,9 @@ class StudioSocketEndpointTest
     }
 
     /**
-     * @param sessionId the session whose camera it is
-     * @param sequence the message's sequence number
-     * @param fov the camera's field of view, in degrees
-     * @return a {@code camera.set} message for {@link #cameraState(double)}
+     * A {@code camera.set} message for {@link #cameraState(double)}.
+     *
+     * @param fov field of view in degrees
      */
     private static String camera(String sessionId, int sequence, double fov)
     {
@@ -1470,8 +1417,9 @@ class StudioSocketEndpointTest
     }
 
     /**
-     * @param fov the camera's field of view, in degrees
-     * @return the camera a state carries after {@link #camera(String, int, double)} sent it
+     * The camera a state carries after {@link #camera(String, int, double)} sent it.
+     *
+     * @param fov field of view in degrees
      */
     private static Map<String, Object> cameraState(double fov)
     {
@@ -1483,12 +1431,10 @@ class StudioSocketEndpointTest
     }
 
     /**
-     * @param type the message type, {@code bond.length} or {@code bond.torsion}
-     * @param sessionId the session to edit
-     * @param baseVersion the version the client says it was looking at
-     * @param sequence the message's sequence number
+     * A bond edit message.
+     *
+     * @param type {@code bond.length} or {@code bond.torsion}
      * @param fields the rest of the message's fields, written as JSON members
-     * @return a bond edit message
      */
     private static String bondEdit(String type, String sessionId, long baseVersion, int sequence, String fields)
     {
@@ -1496,35 +1442,21 @@ class StudioSocketEndpointTest
                 + "\", \"base_version\": " + baseVersion + ", " + fields + "}";
     }
 
-    /**
-     * @param type {@code edit.undo} or {@code edit.redo}
-     * @param sessionId the session to step through
-     * @param baseVersion the version the client says it was looking at
-     * @param sequence the message's sequence number
-     * @return that message
-     */
+    /** An {@code edit.undo} or {@code edit.redo} message. */
     private static String history(String type, String sessionId, long baseVersion, int sequence)
     {
         return "{" + PROTOCOL + "\"type\": \"" + type + "\", \"sequence\": " + sequence + ", \"session_id\": \"" + sessionId
                 + "\", \"base_version\": " + baseVersion + "}";
     }
 
-    /**
-     * @param sessionId the session to optimise
-     * @param baseVersion the version the client says it was looking at
-     * @param sequence the message's sequence number
-     * @return an {@code optimise.start} message
-     */
+    /** An {@code optimise.start} message. */
     private static String optimise(String sessionId, long baseVersion, int sequence)
     {
         return "{" + PROTOCOL + "\"type\": \"optimise.start\", \"sequence\": " + sequence + ", \"session_id\": \"" + sessionId
                 + "\", \"base_version\": " + baseVersion + "}";
     }
 
-    /**
-     * @param collector what the connection has been sent
-     * @return the next {@code optimise.result}, skipping the progress that comes before it
-     */
+    /** The next {@code optimise.result}, skipping the progress that comes before it. */
     private static Map<String, Object> untilResult(Collector collector) throws InterruptedException
     {
         Map<String, Object> message = collector.nextJson();

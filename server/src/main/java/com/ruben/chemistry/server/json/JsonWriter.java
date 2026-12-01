@@ -5,20 +5,14 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Writes plain Java values as JSON.
- */
+/** Writes plain Java values as JSON. */
 public final class JsonWriter
 {
     private JsonWriter()
     {
     }
 
-    /**
-     * @param value what to write
-     * @return it as JSON text
-     * @throws JsonException if the value, or something inside it, cannot be written as JSON
-     */
+    /** Serialises a value as JSON text; throws {@link JsonException} if it cannot be written. */
     public static String write(Object value)
     {
         StringBuilder out = new StringBuilder();

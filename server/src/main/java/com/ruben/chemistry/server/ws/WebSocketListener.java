@@ -3,17 +3,13 @@ package com.ruben.chemistry.server.ws;
 import java.io.IOException;
 
 /**
- * Answers what happens on one WebSocket connection:
- * {@link #onMessage} reads a {@link WebSocketMessage} and replies through a {@link WebSocketContext}.
- * <p>
- * A listener is created per connection, and every method is on its thread.
+ * Handles one WebSocket connection; a listener is created per connection and all its methods run on that connection's thread.
  */
 public interface WebSocketListener
 {
     /**
-     * Called once, after the handshake completes and before any message is read.
+     * Called once after the handshake, before any message is read.
      *
-     * @param context the connection
      * @throws Exception to close the connection
      */
     default void onOpen(WebSocketContext context) throws Exception
@@ -21,10 +17,8 @@ public interface WebSocketListener
     }
 
     /**
-     * Called for each complete message, text or binary.
+     * Called for each complete text or binary message.
      *
-     * @param message what arrived
-     * @param context the connection it arrived on, and how to answer
      * @throws Exception to close the connection
      */
     default void onMessage(WebSocketMessage message, WebSocketContext context) throws Exception
@@ -32,24 +26,16 @@ public interface WebSocketListener
     }
 
     /**
-     * Called once the connection has closed, however it closed, including when it was lost
-     * without a closing handshake. Nothing can be sent on the context any more.
+     * Called once the connection has closed, however it closed; nothing can be sent any more.
      *
-     * @param context the connection
-     * @param closeCode why it closed; {@link CloseCode#ABNORMAL} if the connection was lost
-     * @param reason the reason the peer gave, or an empty string if it gave none
+     * @param closeCode {@link CloseCode#ABNORMAL} if the connection was lost without a closing handshake
+     * @param reason the peer's reason, empty if none
      */
     default void onClose(WebSocketContext context, CloseCode closeCode, String reason)
     {
     }
 
-    /**
-     * Called when this listener, or the connection itself, failed. The connection is closed
-     * afterwards, and {@link #onClose} still follows.
-     *
-     * @param context the connection
-     * @param failure what went wrong
-     */
+    /** Called when the listener or the connection failed; the connection then closes and {@link #onClose} follows. */
     default void onError(WebSocketContext context, Throwable failure)
     {
     }

@@ -15,23 +15,16 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/**
- * Reads a library's entries from delimited text.
- */
+/** Reads a library's entries from delimited text; blank lines, {@code #} lines and a leading {@code name} heading are skipped. */
 public final class LibraryTable
 {
-    /**
-     * Makes an entry out of one line's columns.
-     *
-     * @param <E> the kind of entry read
-     */
+    /** Makes an entry out of one line's columns. */
     @FunctionalInterface
     public interface RowParser<E>
     {
         /**
-         * @param columns the line's columns, each trimmed, padded with blanks to the number the table asked for
-         * @return the entry they describe
-         * @throws IllegalArgumentException if they do not describe one
+         * @param columns the line's trimmed columns, padded with blanks to the expected count
+         * @throws IllegalArgumentException if they do not describe an entry
          */
         E parse(String[] columns);
     }
@@ -44,12 +37,8 @@ public final class LibraryTable
     }
 
     /**
-     * @param resource the classpath location of the text to read
-     * @param delimiter the character between columns
-     * @param columns how many columns an entry has
-     * @param parser makes an entry out of a line's columns
-     * @param <E> the kind of entry read
-     * @return the entries the resource holds, in the order written
+     * Reads the entries of a UTF-8 classpath resource, in the order written.
+     *
      * @throws IllegalStateException if the resource is missing
      * @throws UncheckedIOException if it cannot be read
      * @throws IllegalArgumentException if a line is malformed
@@ -71,12 +60,8 @@ public final class LibraryTable
     }
 
     /**
-     * @param text the text to read
-     * @param delimiter the character between columns
-     * @param columns how many columns an entry has
-     * @param parser makes an entry out of a line's columns
-     * @param <E> the kind of entry read
-     * @return the entries the text holds, in the order written
+     * Reads the entries of a text, in the order written.
+     *
      * @throws IllegalArgumentException if a line is malformed
      */
     public static <E> List<E> parse(String text, char delimiter, int columns, RowParser<E> parser)
@@ -91,12 +76,7 @@ public final class LibraryTable
         }
     }
 
-    /**
-     * Splits a classes column into the categories it names.
-     *
-     * @param column the column as written, which may be blank
-     * @return the lower-cased categories, in the order written and without repeats
-     */
+    /** Splits a {@code ;}-separated classes column into lower-cased categories, in order and without repeats. */
     public static List<String> tags(String column)
     {
         Set<String> tags = new LinkedHashSet<>();
@@ -146,11 +126,8 @@ public final class LibraryTable
     }
 
     /**
-     * @param separator matches the delimiter between columns
-     * @param line the line to split, already trimmed
-     * @param columns how many columns an entry has
-     * @param number the line's number, for the error message
-     * @return the line's columns, each trimmed and padded with blanks to {@code columns}
+     * Splits a trimmed line into columns, padded with blanks to {@code columns}.
+     *
      * @throws IllegalArgumentException if the line holds more columns than that
      */
     private static String[] cells(Pattern separator, String line, int columns, int number)

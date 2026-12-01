@@ -19,10 +19,7 @@ public final class MoleculeStore
         this(DEFAULT_CAPACITY);
     }
 
-    /**
-     * @param capacity how many molecules to keep
-     * @throws IllegalArgumentException if {@code capacity} is not positive
-     */
+    /** @throws IllegalArgumentException if {@code capacity} is not positive */
     public MoleculeStore(int capacity)
     {
         if (capacity < 1)
@@ -39,10 +36,7 @@ public final class MoleculeStore
         };
     }
 
-    /**
-     * @param parsed a molecule read from SMILES
-     * @return the stored molecule
-     */
+    /** Stores a parsed molecule. */
     public StoredMolecule add(ParsedMolecule parsed)
     {
         StoredMolecule stored = new StoredMolecule(UUID.randomUUID().toString(), parsed);
@@ -54,10 +48,8 @@ public final class MoleculeStore
     }
 
     /**
-     * Gives a stored molecule a different structure, keeping its ID and what an editing session saved with it.
+     * Gives a stored molecule a different structure, keeping its ID and saved editing-session scene.
      *
-     * @param id the ID of a stored molecule
-     * @param parsed the molecule that is to be stored as {@code id} from now on
      * @return the molecule now stored as {@code id}, or empty if none was, in which case nothing is stored
      */
     public Optional<StoredMolecule> replace(String id, ParsedMolecule parsed)
@@ -77,9 +69,6 @@ public final class MoleculeStore
         }
     }
 
-    /**
-     * @param id a molecule's ID
-     */
     public void remove(String id)
     {
         synchronized (molecules)
@@ -88,10 +77,7 @@ public final class MoleculeStore
         }
     }
 
-    /**
-     * @param id a molecule's ID
-     * @return the molecule, if it is (still) stored
-     */
+    /** Returns the molecule, if it is (still) stored. */
     public Optional<StoredMolecule> find(String id)
     {
         synchronized (molecules)

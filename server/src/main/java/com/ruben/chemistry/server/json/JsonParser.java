@@ -6,15 +6,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Reads JSON (RFC 8259) into plain Java values.
+ * Parses a JSON (RFC 8259) object into a {@code Map<String, Object>} in document order.
  * <p>
- * The document must be an object. It becomes a {@code Map<String, Object>} (in document
- * order); inside it, nested objects are maps, arrays {@code List<Object>}, strings
- * {@code String}, true/false {@code Boolean}, null {@code null}, and numbers {@code Long}
- * when written as an integer that fits, else {@code Double}.
- * <p>
- * Strict: no trailing commas or data, no comments, no repeated keys in one object,
- * no NaN or Infinity, and nesting is limited to 64 levels.
+ * Nested objects are maps, arrays {@code List<Object>}, numbers {@code Long} when written
+ * as an integer that fits, else {@code Double}. Strict: no trailing commas or data, comments,
+ * repeated keys, NaN or Infinity; nesting is limited to 64 levels.
  */
 public final class JsonParser
 {
@@ -29,8 +25,8 @@ public final class JsonParser
     }
 
     /**
-     * @param text the JSON document
-     * @return the object it holds
+     * Parses a JSON document.
+     *
      * @throws JsonException if the text is not valid JSON, or is not an object
      */
     public static Map<String, Object> parse(String text)

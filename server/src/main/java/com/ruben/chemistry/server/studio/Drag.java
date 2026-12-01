@@ -11,16 +11,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * A drag movement falls under one committed edit.
- */
+/** Groups the moves of a drag into one committed edit. */
 final class Drag
 {
     /**
      * What cancelling a drag put back.
      *
-     * @param moved where each atom the drag had moved is now
-     * @param pose where the molecule now sits, or {@code null} if the drag had not moved it as a whole
+     * @param pose {@code null} if the drag had not moved the molecule as a whole
      */
     record Cancelled(Map<String, Vec3> moved, Pose pose)
     {
@@ -29,10 +26,10 @@ final class Drag
     private final Map<String, Vec3> geometry;
     private final Set<String> locked;
 
-    /** Where the molecule sits in the scene (ref. molecule space) */
+    /** Where the molecule sits in the scene. */
     private Pose pose;
 
-    /** What the edit in progress is. */
+    /** The label the edit in progress gets in the history, or null to describe it by what it moved. */
     private String pendingLabel;
 
     /** Where each atom was before the uncommitted moves that have touched it. */
@@ -41,11 +38,7 @@ final class Drag
     /** Where the molecule sat before the uncommitted moves of it as a whole, or null if there have been none. */
     private Pose uncommittedPose;
 
-    /**
-     * @param geometry where each atom is, which the drag changes and the session reads
-     * @param locked the atoms that refuse a move, which the session changes and the drag reads
-     * @param pose where the molecule sits
-     */
+    /** Shares {@code geometry} with the session, which reads it, and {@code locked}, which the session changes and the drag reads. */
     Drag(Map<String, Vec3> geometry, Set<String> locked, Pose pose)
     {
         this.geometry = geometry;
@@ -53,55 +46,40 @@ final class Drag
         this.pose = pose;
     }
 
-    /**
-     * @return whether there are moves that have not been committed
-     */
+    /** Whether there are uncommitted moves. */
     boolean active()
     {
         return !uncommitted.isEmpty() || uncommittedPose != null;
     }
 
-    /**
-     * @return where the molecule sits in the scene
-     */
     Pose pose()
     {
         return pose;
     }
 
-    /**
-     * Puts the molecule somewhere without making it part of a drag, as undoing or redoing an edit does.
-     *
-     * @param to where the molecule sits
-     */
+    /** Puts the molecule somewhere without making it part of a drag, as undoing or redoing an edit does. */
     void setPose(Pose to)
     {
         pose = to;
     }
 
-    /**
-     * @param id an atom's identifier
-     * @return where the atom was before the edit in progress began, or where it is if the edit has not moved it
-     */
+    /** Where the atom was before the edit in progress began, or where it is if the edit has not moved it. */
     Vec3 baselineOf(String id)
     {
         Vec3 original = uncommitted.get(id);
         return original != null ? original : geometry.get(id);
     }
 
-    /**
-     * @param id an atom's identifier
-     * @return whether the edit in progress has moved the atom
-     */
+    /** Whether the edit in progress has moved the atom. */
     boolean hasMoved(String id)
     {
         return uncommitted.containsKey(id);
     }
 
     /**
-     * Names the edit in progress, which is what it is called in the history when it is committed.
+     * Names the edit in progress, as it will be called in the history once committed.
      *
-     * @param label what the edit does, in a few words, or {@code null} to describe it by what it moved
+     * @param label {@code null} to describe the edit by what it moved
      */
     void label(String label)
     {
@@ -109,9 +87,9 @@ final class Drag
     }
 
     /**
-     * Puts atoms where they are asked to go.
+     * Moves atoms to the given positions.
      *
-     * @param moves the atoms to move; a later move of an atom overrides an earlier one
+     * @param moves a later move of an atom overrides an earlier one
      * @return whether any atom was not already where it was sent
      * @throws StudioEditException with {@code UNKNOWN_ID} for an atom that is not held, {@code LOCKED} for one that is
      *     locked, and {@code INVALID_MESSAGE} for a position that is not finite; no atom is moved
@@ -151,9 +129,9 @@ final class Drag
     }
 
     /**
-     * Puts the molecule somewhere in the scene, turning and moving it as one rigid body.
+     * Moves and turns the molecule as one rigid body.
      *
-     * @param to where to put it, as the full pose and not a change to the current one
+     * @param to the full pose, not a change to the current one
      * @return whether the molecule was not already there
      * @throws StudioEditException with {@code INVALID_MESSAGE} if the pose is not finite or its rotation has no length
      */
@@ -228,7 +206,6 @@ final class Drag
     /**
      * Puts back what the drag has moved and forgets it.
      *
-     * @return what was put back
      * @throws StudioEditException with {@code LOCKED} if an atom the drag moved has been locked since
      */
     Cancelled cancel()

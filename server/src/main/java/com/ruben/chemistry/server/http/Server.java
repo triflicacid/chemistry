@@ -9,11 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 
-/**
- * The HTTP server.
- * <p>
- * Use {@link #add} to add endpoints, then {@link #start} to start listening.
- */
+/** The HTTP server, bound to the loopback address. */
 public final class Server
 {
     private final int requestedPort;
@@ -21,10 +17,7 @@ public final class Server
     private final List<EndpointFactory> endpointFactories = new ArrayList<>();
     private HttpServer server;
 
-    /**
-     * @param port the port to listen on, or 0 for any free port
-     * @param executor what runs requests
-     */
+    /** @param port the port to listen on, or 0 for any free port */
     public Server(int port, ExecutorService executor)
     {
         this.requestedPort = port;
@@ -32,12 +25,10 @@ public final class Server
     }
 
     /**
-     * Adds a new {@link EndpointFactory}, whose {@link Endpoint} will be setup when the server starts.
+     * Adds an endpoint factory, whose endpoint is created when the server starts.
      *
-     * @param endpointFactory the factory
-     * @return this
      * @throws IllegalStateException if already started
-     * @throws IllegalArgumentException if this factory wasalready added
+     * @throws IllegalArgumentException if this factory was already added
      */
     public synchronized Server add(EndpointFactory endpointFactory)
     {
@@ -56,11 +47,10 @@ public final class Server
     }
 
     /**
-     * Instantiates every added endpoint, has each register its routes, and starts listening.
+     * Creates the endpoints, registers their routes and starts listening.
      *
-     * @throws IOException if the port cannot be bound
      * @throws IllegalArgumentException if two endpoints register the same method and path
-     * @throws IllegalStateException if already started, or an endpoint cannot be instantiated
+     * @throws IllegalStateException if already started
      */
     public synchronized void start() throws IOException
     {
@@ -84,9 +74,7 @@ public final class Server
         server = created;
     }
 
-    /**
-     * Stops listening, letting running requests finish for up to a second.
-     */
+    /** Stops listening, letting running requests finish for up to a second. */
     public synchronized void stop()
     {
         if (server == null)
@@ -99,7 +87,8 @@ public final class Server
     }
 
     /**
-     * @return the port actually listened on
+     * Returns the port actually listened on.
+     *
      * @throws IllegalStateException if not started
      */
     public synchronized int port()

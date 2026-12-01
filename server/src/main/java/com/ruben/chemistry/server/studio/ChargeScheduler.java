@@ -10,36 +10,31 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * Works out the partial charges of a session's atoms when asked, and reports how the calculation is getting on.
- * <p>
- * It is a {@link JobScheduler}: requests are debounced, the calculation runs on its own thread, and it is abandoned as soon
- * as the session moves on or a newer request is made for it.
+ * Calculates a session's partial charges on a debounced {@link JobScheduler}, reporting progress.
  */
 public final class ChargeScheduler implements AutoCloseable
 {
     /** How long a session must be left alone before its charges are calculated. */
     public static final Duration DEFAULT_DEBOUNCE = Duration.ofMillis(300);
 
-    /** The least time between two reports of progress through the iterations. */
+    /** The least time between two iteration progress reports. */
     public static final Duration PROGRESS_INTERVAL = Duration.ofMillis(100);
 
-    /**
-     * Makes the model a client asked for.
-     */
+    /** Makes the model a client asked for. */
     @FunctionalInterface
     public interface Models
     {
         /**
-         * @param id the name the client asked for the model by
-         * @param listener told how a quantum calculation is getting on, and able to stop it
-         * @return the model
+         * Makes the model with the given name.
+         *
          * @throws IllegalArgumentException if there is no model of that name
          */
         PartialChargeModel create(String id, ScfListener listener);
 
         /**
+         * Makes the model with the given name and spin.
+         *
          * @param multiplicity spin multiplicity, or {@code null} for the lowest the electron count allows
-         * @param listener told of calculation progress and able to stop it
          * @throws IllegalArgumentException if there is no model of that name
          */
         default PartialChargeModel create(String id, Integer multiplicity, ScfListener listener)
@@ -67,29 +62,18 @@ public final class ChargeScheduler implements AutoCloseable
     private final JobScheduler<ChargeReport> jobs;
     private final Models models;
 
-    /**
-     * Assigns charges with the models of {@link ChargeModels}.
-     *
-     * @param debounce how long a session must be left alone before its charges are calculated
-     */
+    /** Assigns charges with the models of {@link ChargeModels}. */
     public ChargeScheduler(Duration debounce)
     {
         this(new JobScheduler<>(debounce), new Standard());
     }
 
-    /**
-     * @param debounce how long a session must be left alone before its charges are calculated
-     * @param models makes the model a request asks for
-     */
     public ChargeScheduler(Duration debounce, Models models)
     {
         this(new JobScheduler<>(debounce), Objects.requireNonNull(models, "models"));
     }
 
-    /**
-     * @param debounce how long a session must be left alone before its charges are calculated
-     * @param model the model to assign every request's charges with, whatever it asks for
-     */
+    /** Assigns every request's charges with {@code model}, whatever it asks for. */
     public ChargeScheduler(Duration debounce, PartialChargeModel model)
     {
         this(debounce, only(model));
@@ -107,22 +91,17 @@ public final class ChargeScheduler implements AutoCloseable
         return (id, listener) -> model;
     }
 
-    /**
-     * @return a scheduler that never calculates anything, for tests that must not be sent results they did not ask for
-     */
+    /** A scheduler that never calculates anything. */
     public static ChargeScheduler disabled()
     {
         return new ChargeScheduler(JobScheduler.disabled(), new Standard());
     }
 
     /**
-     * Asks for a session's charges to be calculated once it has been left alone, replacing any request for it that is
-     * waiting and abandoning any calculation of it that is under way.
+     * Schedules a session's charges, replacing any waiting request and abandoning any calculation under way.
      *
-     * @param session the session to calculate charges for
-     * @param requested the name of the model to assign them with
-     * @param progress told how the calculation is getting on, from another thread, while it is not out of date
-     * @param deliver told the result, from another thread, only if it is not out of date
+     * @param progress called from another thread while the result is current
+     * @param deliver called from another thread only if the result is current
      */
     public void schedule(StudioSession session, String requested, Consumer<ChargeProgress> progress, Consumer<ChargeReport> deliver)
     {
@@ -130,7 +109,7 @@ public final class ChargeScheduler implements AutoCloseable
     }
 
     /**
-     * Assigns the session's charges once it has settled, at the given spin.
+     * Schedules a session's charges at the given spin.
      *
      * @param multiplicity spin multiplicity, or {@code null} for the lowest the electron count allows
      * @param progress called from another thread while the result is current
@@ -142,7 +121,7 @@ public final class ChargeScheduler implements AutoCloseable
                 (described, run) ->
                 {
                     Pace pace = new Pace(session, described, requested, progress, run);
-                    // every Fock build is kept, where progress reports only as many as can be read
+                    // every Fock build is kept, but progress is throttled
                     List<ChargeReport.ScfStep> steps = new ArrayList<>();
                     pace.stage("starting");
                     PartialChargeModel model = models.create(requested, multiplicity, new ScfListener()
@@ -180,9 +159,7 @@ public final class ChargeScheduler implements AutoCloseable
         jobs.close();
     }
 
-    /**
-     * Reports progress, leaving out the iterations that come faster than anyone could read them.
-     */
+    /** Reports progress, dropping iterations that come faster than {@link #PROGRESS_INTERVAL}. */
     private static final class Pace
     {
         private final StudioSession session;

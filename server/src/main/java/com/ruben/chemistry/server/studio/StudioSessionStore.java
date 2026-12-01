@@ -23,11 +23,7 @@ public final class StudioSessionStore
         this(DEFAULT_GRACE, Clock.systemUTC());
     }
 
-    /**
-     * @param grace how long a session survives the connection that was holding it
-     * @param clock what to measure that window against
-     * @throws IllegalArgumentException if {@code grace} is negative
-     */
+    /** @throws IllegalArgumentException if {@code grace} is negative */
     public StudioSessionStore(Duration grace, Clock clock)
     {
         if (grace.isNegative())
@@ -42,8 +38,6 @@ public final class StudioSessionStore
     /**
      * Takes a newly opened session in.
      *
-     * @param session the session to hold
-     * @param holder the connection holding it
      * @throws IllegalArgumentException if a session of that ID is already held
      */
     public void add(StudioSession session, String holder)
@@ -63,7 +57,6 @@ public final class StudioSessionStore
     /**
      * Swaps a held session for a rebuilt one of the same ID.
      *
-     * @param session the replacement
      * @throws IllegalArgumentException if no session of that ID is held
      */
     public void replace(StudioSession session)
@@ -81,10 +74,7 @@ public final class StudioSessionStore
         }
     }
 
-    /**
-     * @param sessionId a session's ID
-     * @return the session, if it is still held
-     */
+    /** The session, if it is still held. */
     public Optional<StudioSession> find(String sessionId)
     {
         synchronized (sessions)
@@ -95,12 +85,7 @@ public final class StudioSessionStore
         }
     }
 
-    /**
-     * Says a connection is holding this session, which stops its grace window.
-     *
-     * @param sessionId a session's ID, which may name no session at all
-     * @param holder the connection now holding it
-     */
+    /** Says a connection is holding this session, which stops its grace window; a no-op if no such session is held. */
     public void attach(String sessionId, String holder)
     {
         synchronized (sessions)
@@ -114,13 +99,7 @@ public final class StudioSessionStore
         }
     }
 
-    /**
-     * Says a connection has let this session go, which starts its grace window. A connection
-     * that is no longer the holder has nothing to let go of, so the window is left alone.
-     *
-     * @param sessionId a session's ID, which may name no session at all
-     * @param holder the connection letting it go
-     */
+    /** Says a connection has let this session go, which starts its grace window; ignored if that connection is not the holder. */
     public void detach(String sessionId, String holder)
     {
         synchronized (sessions)
@@ -134,11 +113,7 @@ public final class StudioSessionStore
         }
     }
 
-    /**
-     * Discards a session now, whatever is left of its grace window.
-     *
-     * @param sessionId a session's ID, which may name no session at all
-     */
+    /** Discards a session now, whatever is left of its grace window; a no-op if none is held. */
     public void remove(String sessionId)
     {
         synchronized (sessions)
@@ -147,9 +122,7 @@ public final class StudioSessionStore
         }
     }
 
-    /**
-     * @return how many sessions are held, counting those still inside their grace window
-     */
+    /** How many sessions are held, counting those still inside their grace window. */
     public int size()
     {
         synchronized (sessions)
@@ -159,7 +132,7 @@ public final class StudioSessionStore
         }
     }
 
-    /** Discards every session whose grace window has closed; called before every lookup. */
+    /** Discards every session whose grace window has closed. */
     private void sweep()
     {
         Instant now = clock.instant();
@@ -176,7 +149,7 @@ public final class StudioSessionStore
         expired.forEach(sessions::remove);
     }
 
-    /** A held session, the connection holding it, and when its grace window started if none is. */
+    /** A held session, its holding connection, and when its grace window started ({@code null} while held). */
     private static final class Entry
     {
         private StudioSession session;

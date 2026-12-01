@@ -19,16 +19,8 @@ import java.util.stream.Collectors;
 
 /**
  * Routes requests to {@link Handler}s by method and path.
- * {@link Endpoint}s register their routes here.
  * <p>
- * A route's path is a series of segments; a segment written {@code :name} matches any
- * one segment and exposes it as {@link Request#pathParameter(String)}, e.g.
- * <pre>{@code
- * manager.register(HttpMethod.GET, "/api/molecules/:id/", handler);
- * }</pre>
- * <p>
- * A request body, if any, is parsed as JSON before the handler runs; invalid JSON
- * answers 400 and a body over the limit 413.
+ * A request body is parsed as JSON before the handler runs; invalid JSON answers 400 and a body over the limit 413.
  */
 final class EndpointManager implements EndpointRegistry
 {
@@ -38,17 +30,12 @@ final class EndpointManager implements EndpointRegistry
     private final List<Route> routes = new ArrayList<>();
     private final int maxBody;
 
-    /**
-     * A manager accepting bodies up to {@link #DEFAULT_MAX_BODY} bytes.
-     */
     public EndpointManager()
     {
         this(DEFAULT_MAX_BODY);
     }
 
-    /**
-     * @param maxBody the largest request body accepted, in bytes
-     */
+    /** @param maxBody the largest request body accepted, in bytes */
     public EndpointManager(int maxBody)
     {
         if (maxBody < 0)
@@ -58,12 +45,7 @@ final class EndpointManager implements EndpointRegistry
         this.maxBody = maxBody;
     }
 
-    /**
-     * Register all the given endpoints with this manager.
-     *
-     * @param endpoints the endpoints to register
-     * @return this
-     */
+    /** Registers the routes of every given endpoint. */
     public EndpointManager registerAll(Iterable<? extends Endpoint> endpoints)
     {
         for (Endpoint endpoint : endpoints)
@@ -89,11 +71,7 @@ final class EndpointManager implements EndpointRegistry
         routes.add(new Route(method, pattern, handler));
     }
 
-    /**
-     * Sends every request the server receives through this manager.
-     *
-     * @param server the server to serve from
-     */
+    /** Routes every request the server receives through this manager. */
     public void attach(HttpServer server)
     {
         server.createContext("/", this::dispatch);

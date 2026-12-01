@@ -11,27 +11,24 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * What the geometry of a session says about how strained it is.
+ * How strained a session's geometry is.
  * <p>
- * Each bond length, angle and contact is scored by how many of its tolerances it strays by, which is its
- * severity. A term at or within its tolerance counts for nothing. One beyond it adds the square of its severity less
- * one, so that the score is continuous at the tolerance, and is shared equally among the atoms it is between. The
- * strain is the square root of the total, which puts it back in tolerances: zero is a shape with nothing wrong with it,
- * and three is about as far out as one term three tolerances off. Each atom's share is the square root of what the terms
- * it is in add up to.
+ * Each bond length, angle and contact has a severity: how many of its tolerances it strays by. A term within its
+ * tolerance counts for nothing; one beyond it adds severity² − 1, so the score is continuous at the tolerance, shared
+ * equally among its atoms. The strain is the square root of the total, in tolerances: zero is nothing wrong, and three is
+ * about one term three tolerances off. Each atom's share is the square root of what its terms add up to.
  * <p>
- * Torsions are left out. The ideal torsion is a staggered one, and a shape that has only been embedded has not been
- * relaxed into one, so counting them would show every fresh molecule as strained and hide what an edit has done.
+ * Torsions are left out: the ideal is staggered and an embedded shape is not relaxed into one, so counting them would
+ * show every fresh molecule as strained and hide what an edit has done.
  *
  * @param type always {@code geometry.result}
- * @param sessionId the session this describes
- * @param version the version of the session whose geometry this describes
- * @param status {@code complete}, or {@code failed} if the geometry could not be examined
- * @param strain the total strain in tolerances, or {@code null} if the calculation failed
- * @param findings the worst terms beyond their tolerance, worst first
- * @param clashes the pairs of atoms closer than their contact distance, worst first
- * @param atomStrain each atom's share of the strain, for the atoms with a share worth showing, in atom order
- * @param message why the calculation failed, or {@code null} if it did not
+ * @param version the session version the geometry is of
+ * @param status {@code complete} or {@code failed}
+ * @param strain total strain in tolerances, or {@code null} if failed
+ * @param findings worst terms beyond their tolerance, worst first
+ * @param clashes atom pairs closer than their contact distance, worst first
+ * @param atomStrain each atom's share of the strain, in atom order, for atoms at or above {@link #MIN_ATOM_STRAIN}
+ * @param message why it failed, or {@code null}
  */
 public record GeometryReport(
         String type,
@@ -53,7 +50,7 @@ public record GeometryReport(
     /** The most clashes one report lists. */
     public static final int MAX_CLASHES = 100;
 
-    /** The least share of the strain an atom must have to be listed, so that the atoms at ease are not. */
+    /** The least share of the strain an atom needs to be listed. */
     public static final double MIN_ATOM_STRAIN = 0.05;
 
     /**
@@ -61,9 +58,9 @@ public record GeometryReport(
      *
      * @param kind {@code bond}, {@code angle} or {@code clash}
      * @param atoms the atoms it is between, in order
-     * @param actual its value: angstroms for a bond or clash, degrees for an angle
-     * @param ideal what it should be, in the same unit
-     * @param severity how many tolerances it strays by
+     * @param actual ångström for a bond or clash, degrees for an angle
+     * @param ideal in the same unit as {@code actual}
+     * @param severity tolerances it strays by
      */
     public record Finding(String kind, List<String> atoms, double actual, double ideal, double severity)
     {
@@ -72,36 +69,25 @@ public record GeometryReport(
     /**
      * Two atoms closer than they should be.
      *
-     * @param first one atom
-     * @param second the other
-     * @param distance how far apart they are, in angstroms
-     * @param contact how far apart they should be at least, in angstroms
+     * @param distance in ångström
+     * @param contact the least distance they should be apart, in ångström
      */
     public record ClashState(String first, String second, double distance, double contact)
     {
     }
 
-    /**
-     * One atom's share of the strain.
-     *
-     * @param id the atom
-     * @param strain its share of the strain
-     */
+    /** One atom's share of the strain. */
     public record AtomStrain(String id, double strain)
     {
     }
 
-    /**
-     * @param session the session the geometry is of
-     * @param snapshot the geometry to examine, taken from {@code session}
-     * @return what it says
-     */
+    /** Examines the snapshot's geometry. */
     public static GeometryReport of(StudioSession session, StudioSession.Snapshot snapshot)
     {
         Molecule molecule = session.molecule();
         Diagnostics diagnostics = Diagnostics.of(molecule, Embedder.placed(molecule, snapshot.positions(), 0), 0);
 
-        // the working graph has no counted hydrogens, so a node is the atom at the same position in its atom list
+        // the working graph has no counted hydrogens, so a node is the atom at the same index in its atom list
         List<String> ids = molecule.atoms().stream().map(session::atomId).toList();
 
         List<Finding> findings = new ArrayList<>();
@@ -164,12 +150,7 @@ public record GeometryReport(
                 List.copyOf(findings.subList(0, Math.min(findings.size(), MAX_FINDINGS))), clashes, List.copyOf(shares), null);
     }
 
-    /**
-     * @param session the session whose geometry could not be examined
-     * @param version the version of the geometry
-     * @param message why
-     * @return a report that says so and nothing else
-     */
+    /** A failed report carrying only the reason. */
     public static GeometryReport failed(StudioSession session, long version, String message)
     {
         return new GeometryReport(TYPE, session.sessionId(), version, "failed", null, List.of(), List.of(), List.of(), message);

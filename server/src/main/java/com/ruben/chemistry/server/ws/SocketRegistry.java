@@ -4,11 +4,9 @@ package com.ruben.chemistry.server.ws;
 public interface SocketRegistry
 {
     /**
-     * Adds a route. A connection opened on a matching path gets a {@link WebSocketListener}
-     * of its own from {@code listeners}.
+     * Adds a route whose connections each get their own listener.
      *
-     * @param path the path, where a {@code :name} segment matches any one segment
-     * @param listeners makes a listener per connection
+     * @param path a path where a {@code :name} segment matches any one segment
      * @throws IllegalArgumentException if the path is malformed or already registered
      */
     void register(String path, SocketListenerFactory listeners);

@@ -393,19 +393,13 @@ class OptimisationRunnerTest
         return new StructureFixer.Report(outcome, 4, 1, List.of(), List.of(), List.of(), false);
     }
 
-    /**
-     * @param structure what was to be relaxed
-     * @return it as it came, reported as having been improved
-     */
+    /** The structure as it came, reported as having been improved. */
     private static StructureFixer.Fixed unchanged(Structure3D structure)
     {
         return new StructureFixer.Fixed(structure, List.of(report(StructureFixer.Outcome.UNCHANGED)));
     }
 
-    /**
-     * @param structure what was to be relaxed
-     * @return it with every site moved, reported as having been improved
-     */
+    /** The structure with every site moved, reported as having been improved. */
     private static StructureFixer.Fixed shifted(Structure3D structure)
     {
         List<Vec3> moved = new ArrayList<>();
@@ -419,10 +413,7 @@ class OptimisationRunnerTest
         return session.molecule().atoms().stream().map(session::atomId).toList();
     }
 
-    /**
-     * @param smiles a molecule
-     * @return a session opened on it
-     */
+    /** A session opened on the molecule. */
     private StudioSession open(String smiles)
     {
         return StudioSession.open("session-" + smiles.hashCode(), molecules.add(parser.parse(smiles)), 1);

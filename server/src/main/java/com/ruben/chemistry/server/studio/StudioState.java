@@ -25,21 +25,14 @@ import java.util.Set;
 /**
  * Everything a client needs to draw a session, as a {@code session.state} message.
  *
- * @param type always {@code session.state}
- * @param sequence the sequence number of the message this answers, or {@code null} if it answers none
- * @param sessionId the session this describes
- * @param version the version of the session this describes
+ * @param sequence the sequence number of the message this answers, or {@code null} if none
  * @param sourceMoleculeId the stored molecule the session was opened from
- * @param savedMoleculeId the molecule the session last saved, or {@code null} if it has saved none
- * @param smiles the molecule as a chemist would write it, with hydrogens counted
+ * @param savedMoleculeId the molecule last saved, or {@code null} if none
+ * @param smiles as a chemist would write it, hydrogens counted
  * @param atoms every atom of the working graph, counted hydrogens included
- * @param bonds every bond of the working graph
- * @param fragments the disconnected parts of the molecule
  * @param locked the atoms and bonds that refuse an edit
- * @param transform where the molecule sits in the scene; the atoms' positions are in the molecule's own frame
- * @param camera where the client's camera was last said to be, or {@code null} if it never said
- * @param canUndo whether there is an edit to take back
- * @param canRedo whether there is an undone edit to make again
+ * @param transform where the molecule sits in the scene; atom positions are in the molecule's own frame
+ * @param camera the client's last reported camera, or {@code null} if never reported
  */
 public record StudioState(
         String type,
@@ -64,14 +57,10 @@ public record StudioState(
     /**
      * One atom of the working graph.
      *
-     * @param id what the session calls it
-     * @param element its element symbol
-     * @param isotope its mass number, or 0 if it has none of its own
-     * @param charge its formal charge
-     * @param aromatic whether it is written aromatic
-     * @param position where it is, in angstroms
-     * @param colour the usual colour for the element, as {@code #rrggbb}
-     * @param radius the element's van der Waals radius, in angstroms
+     * @param isotope mass number, or 0 if none of its own
+     * @param position in ångström
+     * @param colour as {@code #rrggbb}
+     * @param radius van der Waals radius, in ångström
      * @param wasImplicit whether it is a hydrogen the source molecule counted rather than wrote
      */
     public record AtomState(
@@ -90,10 +79,6 @@ public record StudioState(
     /**
      * One bond of the working graph.
      *
-     * @param id what the session calls it
-     * @param first the ID of one endpoint atom
-     * @param second the ID of the other endpoint atom
-     * @param order the bond order
      * @param aromatic whether the bond lies in an aromatic system
      */
     public record BondState(String id, String first, String second, BondOrder order, boolean aromatic)
@@ -103,33 +88,27 @@ public record StudioState(
     /**
      * One disconnected part of the molecule.
      *
-     * @param key what this part is called
      * @param name what to show it as
-     * @param atoms the IDs of the atoms in it
-     * @param smiles the part as a chemist would write it, with hydrogens counted, as {@code smiles} is for the whole molecule
-     * @param canonicalSmiles the part in canonical form, or {@code null} if it could not be written
-     * @param formula the part's formulae
+     * @param atoms the IDs of its atoms
+     * @param smiles as for the whole molecule: hydrogens counted
+     * @param canonicalSmiles {@code null} if it could not be written
      */
     public record FragmentState(String key, String name, List<String> atoms, String smiles, String canonicalSmiles, FormulaState formula)
     {
     }
 
     /**
-     * One part of the molecule's formulae, each written in Unicode, as the metadata writes the whole molecule's.
+     * A molecule's formulae, each written in Unicode.
      *
-     * @param molecular every atom counted together, e.g. ethanol's {@code C₂H₆O}
-     * @param empirical the molecular formula in its simplest whole-number ratio, e.g. glucose's {@code CH₂O}
-     * @param condensed the condensed structural formula, e.g. ethanol's {@code CH₃CH₂OH}, or {@code null} if it could not be written
+     * @param molecular every atom counted together, e.g. {@code C₂H₆O}
+     * @param empirical the simplest whole-number ratio, e.g. {@code CH₂O}
+     * @param condensed e.g. {@code CH₃CH₂OH}, or {@code null} if it could not be written
      */
     public record FormulaState(String molecular, String empirical, String condensed)
     {
     }
 
-    /**
-     * @param session the session to describe
-     * @param sequence the sequence number of the message being answered, or {@code null} if none
-     * @return its full state
-     */
+    /** The full state of a session; {@code sequence} is {@code null} if no message is being answered. */
     public static StudioState of(StudioSession session, Long sequence)
     {
         Molecule molecule = session.molecule();
@@ -167,8 +146,7 @@ public record StudioState(
         List<FragmentState> fragments = new ArrayList<>();
         for (int part = 0; part < parts.size(); part++)
         {
-            // fragments share their atoms with the molecule they came from, so the session
-            // already knows what each one is called
+            // fragments share atoms with their molecule, so the session already names them
             Molecule counted = Hydrogens.asCounts(parts.get(part));
             fragments.add(new FragmentState(
                     "f" + (part + 1),
@@ -197,10 +175,6 @@ public record StudioState(
                 session.canRedo());
     }
 
-    /**
-     * @param molecule a molecule, whose hydrogens are counted
-     * @return its formulae
-     */
     private static FormulaState formulae(Molecule molecule)
     {
         MolecularFormula molecular = MolecularFormula.of(molecule);
@@ -211,17 +185,13 @@ public record StudioState(
         }
         catch (RuntimeException unwritable)
         {
-            // a structure with no sensible condensed form must not keep the rest of the state from being sent
+            // an unwritable condensed form must not stop the rest of the state being sent
             condensed = null;
         }
         return new FormulaState(molecular.toUnicode(), molecular.empirical().toUnicode(), condensed);
     }
 
-    /**
-     * @param molecule a molecule
-     * @return its canonical SMILES, or {@code null} if the molecule is not one that can be ranked, which leaves the
-     *     rest of the state to be sent
-     */
+    /** The canonical SMILES, or {@code null} if the molecule cannot be ranked, so the rest of the state can still be sent. */
     private static String canonical(Molecule molecule)
     {
         try
@@ -234,10 +204,6 @@ public record StudioState(
         }
     }
 
-    /**
-     * @param molecule the working graph
-     * @return the bonds lying in one of its aromatic systems, by reference
-     */
     private static Set<Bond> aromaticBonds(Molecule molecule)
     {
         Set<Bond> aromatic = IdentitySet.of();

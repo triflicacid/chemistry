@@ -3,9 +3,7 @@ package com.ruben.chemistry.server.library;
 import java.io.UncheckedIOException;
 import java.util.List;
 
-/**
- * The library of molecules, searchable by name and by category.
- */
+/** The library of molecules, searchable by name and by category. */
 public final class MoleculeLibrary extends Library<LibraryEntry>
 {
     private static final char SEPARATOR = ',';
@@ -17,8 +15,8 @@ public final class MoleculeLibrary extends Library<LibraryEntry>
     }
 
     /**
-     * @param resource the classpath location of a {@code name,smiles,classes} CSV file
-     * @return the library it holds
+     * Loads a {@code name,smiles,classes} CSV file from the classpath.
+     *
      * @throws IllegalStateException if the resource is missing
      * @throws UncheckedIOException if it cannot be read
      * @throws IllegalArgumentException if it is malformed
@@ -29,8 +27,8 @@ public final class MoleculeLibrary extends Library<LibraryEntry>
     }
 
     /**
-     * @param text the contents of a {@code name,smiles,classes} CSV file
-     * @return the library it holds
+     * Parses the text of a {@code name,smiles,classes} CSV file.
+     *
      * @throws IllegalArgumentException if it is malformed
      */
     public static MoleculeLibrary parse(String text)
@@ -38,11 +36,7 @@ public final class MoleculeLibrary extends Library<LibraryEntry>
         return new MoleculeLibrary(LibraryTable.parse(text, SEPARATOR, COLUMNS, MoleculeLibrary::entry));
     }
 
-    /**
-     * @param columns a line's {@code name,smiles,classes} columns
-     * @return the molecule they describe
-     * @throws IllegalArgumentException if the name or the SMILES is missing
-     */
+    /** @throws IllegalArgumentException if the name or the SMILES is missing */
     private static LibraryEntry entry(String[] columns)
     {
         if (columns[0].isEmpty() || columns[1].isEmpty())

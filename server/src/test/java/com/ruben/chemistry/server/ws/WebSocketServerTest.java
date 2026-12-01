@@ -90,9 +90,7 @@ class WebSocketServerTest
         EchoSocket.reset();
     }
 
-    /**
-     * @return a server serving an {@link EchoSocket} at {@code /ws/echo} and {@code /ws/echo/:name}
-     */
+    /** A server serving an {@link EchoSocket} at {@code /ws/echo} and {@code /ws/echo/:name}. */
     private WebSocketServer startEcho() throws IOException
     {
         return sockets.start(endpoint(registry ->
@@ -368,10 +366,7 @@ class WebSocketServerTest
         assertThatThrownBy(() -> new WebSocketServer(0).port()).isInstanceOf(IllegalStateException.class);
     }
 
-    /**
-     * @param in a connection the server has answered on
-     * @return the HTTP response head, up to the blank line that ends it
-     */
+    /** Reads the HTTP response head, up to the blank line that ends it. */
     private static String readHead(InputStream in) throws IOException
     {
         StringBuilder head = new StringBuilder();
@@ -387,12 +382,7 @@ class WebSocketServerTest
         return head.toString();
     }
 
-    /**
-     * Reads one frame the server sent, which unlike a client's is not masked.
-     *
-     * @param in the connection to read
-     * @return the frame read
-     */
+    /** Reads one frame the server sent, which unlike a client's is not masked. */
     private static Frame readServerFrame(InputStream in) throws IOException
     {
         int first = in.read();

@@ -30,21 +30,16 @@ public final class SocketHarness implements AfterEachCallback
 
     private final List<WebSocketServer> started = new ArrayList<>();
 
-    /**
-     * @param endpoints the endpoints to serve
-     * @return a server listening on a free port
-     * @throws IOException if it cannot listen
-     */
+    /** Starts a server on a free port serving the endpoints. */
     public WebSocketServer start(SocketEndpointFactory... endpoints) throws IOException
     {
         return start(WebSocketServer.DEFAULT_MAX_MESSAGE, endpoints);
     }
 
     /**
+     * Starts a server on a free port serving the endpoints.
+     *
      * @param maxMessage the largest message to accept, in bytes
-     * @param endpoints the endpoints to serve
-     * @return a server listening on a free port
-     * @throws IOException if it cannot listen
      */
     public WebSocketServer start(long maxMessage, SocketEndpointFactory... endpoints) throws IOException
     {
@@ -66,10 +61,7 @@ public final class SocketHarness implements AfterEachCallback
         started.clear();
     }
 
-    /**
-     * @param routes the routes the endpoint registers
-     * @return a factory for an endpoint registering them
-     */
+    /** A factory for an endpoint registering the routes. */
     public static SocketEndpointFactory endpoint(Consumer<SocketRegistry> routes)
     {
         return () -> new SocketEndpoint()
@@ -82,12 +74,7 @@ public final class SocketHarness implements AfterEachCallback
         };
     }
 
-    /**
-     * @param server the server to connect to
-     * @param path the path to connect on
-     * @param listener what to tell about the connection
-     * @return the open connection
-     */
+    /** Opens a connection to the server on the path. */
     public static WebSocket connect(WebSocketServer server, String path, WebSocket.Listener listener)
     {
         return HttpClient.newHttpClient()
@@ -146,7 +133,8 @@ public final class SocketHarness implements AfterEachCallback
         }
 
         /**
-         * @return the next message the server sent
+         * The next message the server sent.
+         *
          * @throws AssertionError if none arrives in time
          */
         public String next() throws InterruptedException
@@ -157,7 +145,8 @@ public final class SocketHarness implements AfterEachCallback
         }
 
         /**
-         * @return the next message the server sent, parsed as JSON
+         * The next message the server sent, parsed as JSON.
+         *
          * @throws AssertionError if none arrives in time
          */
         public Map<String, Object> nextJson() throws InterruptedException

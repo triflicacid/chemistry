@@ -9,17 +9,13 @@ import java.util.Objects;
 /**
  * A WebSocket listener for JSON messages carrying a {@code type}.
  * <p>
- * Every incoming message must be a JSON object with a non-blank {@code type}.
- * Registered handlers receive the parsed message and its optional {@code sequence}.
- * Messages without a registered handler receive an error response.
+ * Each message must be a JSON object with a non-blank {@code type}; it is dispatched to the handler registered
+ * for that type, with its optional {@code sequence}, and anything else is answered with an error.
  */
 public abstract class TypedJsonSocketListener implements WebSocketListener
 {
     private final Map<String, MessageHandler> handlers;
 
-    /**
-     * @param handlers the handlers registered for this socket's message types
-     */
     protected TypedJsonSocketListener(Map<String, MessageHandler> handlers)
     {
         Objects.requireNonNull(handlers, "handlers");
@@ -41,8 +37,7 @@ public abstract class TypedJsonSocketListener implements WebSocketListener
     @Override
     public final void onMessage(WebSocketMessage message, WebSocketContext context) throws IOException
     {
-        // a message this listener cannot read is answered, not fatal: one bad message from
-        // a client should not cost the user their editing session
+        // an unreadable message is answered, not fatal, so one bad message does not end the session
         Map<String, Object> body = message.asJson().orElse(null);
         if (body == null)
         {
@@ -59,7 +54,6 @@ public abstract class TypedJsonSocketListener implements WebSocketListener
             return;
         }
 
-        // Handle special case here
         if ("ping".equals(type))
         {
             context.sendJson(reply("pong", sequence));
@@ -82,25 +76,16 @@ public abstract class TypedJsonSocketListener implements WebSocketListener
     }
 
     /**
-     * Decides whether a message may go on to its handler.
+     * Decides whether a message goes on to its handler; accepts everything unless overridden.
      *
-     * @param context the connection that sent the message
-     * @param body the parsed message
-     * @param type the message's type
-     * @param sequence the message's sequence number, if it had one
-     * @return {@code true} to handle the message, which is what this does unless overridden
-     * @throws IOException if the connection cannot be written
+     * @param sequence the message's sequence number, or {@code null} if it had none
      */
     protected boolean accepts(WebSocketContext context, Map<String, Object> body, String type, Long sequence) throws IOException
     {
         return true;
     }
 
-    /**
-     * @param type the type being answered
-     * @param sequence the sequence number of the message being answered, if it had one
-     * @return a reply envelope
-     */
+    /** Builds a reply envelope; {@code sequence} is {@code null} if the message answered had none. */
     protected static Map<String, Object> reply(String type, Long sequence)
     {
         return sequence == null
@@ -108,10 +93,7 @@ public abstract class TypedJsonSocketListener implements WebSocketListener
                 : Map.of("type", type, "sequence", sequence);
     }
 
-    /**
-     * @param body a parsed message
-     * @return its sequence number, or {@code null} if it carried none that is a whole number
-     */
+    /** Returns the message's sequence number, or {@code null} if it has none that is a whole number. */
     private static Long sequence(Map<String, Object> body)
     {
         Object value = body.get("sequence");
@@ -131,18 +113,11 @@ public abstract class TypedJsonSocketListener implements WebSocketListener
         }
     }
 
-    /**
-     * Handles one registered message type.
-     */
+    /** Handles one registered message type. */
     @FunctionalInterface
     protected interface MessageHandler
     {
-        /**
-         * @param context the connection that sent the message
-         * @param body the parsed message
-         * @param sequence the message's optional sequence number
-         * @throws IOException if the connection cannot be written
-         */
+        /** @param sequence the message's sequence number, or {@code null} if it had none */
         void handle(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException;
     }
 }

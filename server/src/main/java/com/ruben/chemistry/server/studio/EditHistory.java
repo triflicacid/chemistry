@@ -14,9 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * A session's committed edits.
- */
+/** A session's committed edits, with those undone kept for redo. */
 final class EditHistory
 {
     /**
@@ -24,13 +22,13 @@ final class EditHistory
      *
      * @param before where each atom the edit touched was
      * @param after where each of them is after it
-     * @param poseBefore where the molecule sat before the edit, or {@code null} if the edit did not move it as a whole
-     * @param poseAfter where it sat after the edit, or {@code null} under the same condition
-     * @param graphBefore the graph before the edit, or {@code null} if the edit did not change it
-     * @param graphAfter the graph after the edit, or {@code null} under the same condition
-     * @param graphAtoms the atoms whose attributes the edit changed, which refuse it being undone or redone if locked
+     * @param poseBefore {@code null} if the edit did not move the molecule as a whole
+     * @param poseAfter {@code null} under the same condition
+     * @param graphBefore {@code null} if the edit did not change the graph
+     * @param graphAfter {@code null} under the same condition
+     * @param graphAtoms atoms whose attributes the edit changed, which refuse undo or redo if locked
      * @param label what the edit did, in a few words
-     * @param at when the edit was made
+     * @param at when it was made, in epoch milliseconds
      */
     record Edit(
             Map<String, Vec3> before,
@@ -43,10 +41,7 @@ final class EditHistory
             String label,
             long at)
     {
-        /**
-         * @param undoing whether the edit is being taken back rather than made again
-         * @return every atom the step would change, by position or attributes
-         */
+        /** Every atom the step would change, by position or attributes. */
         Set<String> touched(boolean undoing)
         {
             Set<String> atoms = new LinkedHashSet<>(undoing ? before.keySet() : after.keySet());
@@ -55,28 +50,18 @@ final class EditHistory
         }
     }
 
-    /**
-     * What an edit's changes are put into.
-     */
+    /** What an edit's changes are put into. */
     interface Target
     {
-        /**
-         * @param positions the atoms to move, and where to
-         */
         void putPositions(Map<String, Vec3> positions);
 
-        /**
-         * @param pose where the molecule now sits
-         */
         void setPose(Pose pose);
 
-        /**
-         * @param graph the graph to make the working one
-         */
         void restoreGraph(Graph graph);
 
         /**
-         * @param atomIds the atoms a step would change
+         * Checks that a step may change the atoms.
+         *
          * @throws StudioEditException with {@code LOCKED} if any of them is locked
          */
         void requireUnlocked(Collection<String> atomIds);
@@ -85,10 +70,8 @@ final class EditHistory
     /**
      * What going to a point in the history changed.
      *
-     * @param moved the atoms the steps moved
-     * @param pose where the molecule sat after the last step that moved it as a whole, or {@code null} if no step did
+     * @param pose the pose after the last step that moved the molecule as a whole, or {@code null} if none did
      * @param graph whether any step changed the graph
-     * @param steps how many edits were undone or redone
      */
     record Rewound(Map<String, Vec3> moved, Pose pose, boolean graph, int steps)
     {
@@ -102,19 +85,13 @@ final class EditHistory
 
     private final int limit;
 
-    /**
-     * @param limit how many edits in effect to keep, the oldest going first
-     */
+    /** Keeps at most {@code limit} edits in effect, the oldest going first. */
     EditHistory(int limit)
     {
         this.limit = limit;
     }
 
-    /**
-     * Adds a committed edit, discarding what could have been redone and the edits too old to keep.
-     *
-     * @param edit the edit
-     */
+    /** Adds a committed edit, discarding what could have been redone and the edits too old to keep. */
     void file(Edit edit)
     {
         done.addLast(edit);
@@ -128,10 +105,8 @@ final class EditHistory
     /**
      * Takes back the latest edit in effect.
      *
-     * @param target what to put the edit's changes back into
-     * @return the edit
-     * @throws StudioEditException with {@code NOTHING_TO_UNDO} if there is no edit to take back, and {@code LOCKED} if
-     *     an atom it would change has been locked since, in which case the edit stays in effect
+     * @throws StudioEditException with {@code NOTHING_TO_UNDO} if there is none, and {@code LOCKED} if an atom it would
+     *     change has been locked since, in which case the edit stays in effect
      */
     Edit undo(Target target)
     {
@@ -160,10 +135,8 @@ final class EditHistory
     /**
      * Makes again the edit most recently undone.
      *
-     * @param target what to put the edit's changes into
-     * @return the edit
-     * @throws StudioEditException with {@code NOTHING_TO_REDO} if no undone edit is waiting, and {@code LOCKED} if an
-     *     atom it would change has been locked since, in which case the edit stays undone
+     * @throws StudioEditException with {@code NOTHING_TO_REDO} if there is none, and {@code LOCKED} if an atom it would
+     *     change has been locked since, in which case the edit stays undone
      */
     Edit redo(Target target)
     {
@@ -193,7 +166,6 @@ final class EditHistory
      * Checks that going to a point in the history is possible.
      *
      * @param position how many edits would be in effect
-     * @param target what the steps would change
      * @throws StudioEditException with {@code INVALID_EDIT} if there is no such position, and {@code LOCKED} if an atom
      *     a step would change is locked
      */
@@ -212,12 +184,9 @@ final class EditHistory
     }
 
     /**
-     * Undoes or redoes as many edits as it takes to have exactly {@code position} of them in effect.
+     * Undoes or redoes edits until exactly {@code position} are in effect.
      *
-     * @param position how many edits to have in effect
      * @param discard whether to forget the edits after {@code position}, which can then not be made again
-     * @param target what the steps change
-     * @return what the steps changed
      */
     Rewound rewind(int position, boolean discard, Target target)
     {
@@ -251,25 +220,19 @@ final class EditHistory
         return new Rewound(moved, posed, regraphed, steps);
     }
 
-    /**
-     * @return how many edits are in effect
-     */
+    /** How many edits are in effect. */
     int position()
     {
         return done.size();
     }
 
-    /**
-     * @return how many edits there are, counting the ones that have been undone
-     */
+    /** How many edits there are, counting those undone. */
     int size()
     {
         return done.size() + undone.size();
     }
 
-    /**
-     * @return every edit, the earliest first, counting the ones that have been undone
-     */
+    /** Every edit, the earliest first, counting those undone. */
     List<Edit> all()
     {
         List<Edit> all = new ArrayList<>(done);
@@ -279,35 +242,24 @@ final class EditHistory
         return all;
     }
 
-    /**
-     * @return whether there is an edit in effect to undo
-     */
     boolean canUndo()
     {
         return !done.isEmpty();
     }
 
-    /**
-     * @return whether there is an undone edit to make again
-     */
     boolean canRedo()
     {
         return !undone.isEmpty();
     }
 
-    /**
-     * Forgets every edit.
-     */
+    /** Forgets every edit. */
     void clear()
     {
         done.clear();
         undone.clear();
     }
 
-    /**
-     * @param position how many edits would be in effect
-     * @return the edits that undoing or redoing to there would cross, in the order they lie in the history
-     */
+    /** The edits that undoing or redoing to {@code position} would cross, in history order. */
     private List<Edit> crossedTo(int position)
     {
         List<Edit> all = all();

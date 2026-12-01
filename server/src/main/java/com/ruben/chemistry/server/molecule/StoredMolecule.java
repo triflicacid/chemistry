@@ -12,7 +12,7 @@ import java.util.Optional;
 
 public final class StoredMolecule
 {
-    /** The checks every molecule is held to, which are the ones on unless a caller asks otherwise. */
+    /** The checks every molecule is held to. */
     private static final MoleculeValidator VALIDATOR = new MoleculeValidator();
 
     private final String id;
@@ -64,9 +64,7 @@ public final class StoredMolecule
         return metadata.get();
     }
 
-    /**
-     * @return what checking this molecule found, placed in the SMILES it was read from
-     */
+    /** Returns what checking this molecule found, placed in the SMILES it was read from. */
     public ValidationReport validation()
     {
         return validation.get();
@@ -82,17 +80,13 @@ public final class StoredMolecule
         this.latest2d = render;
     }
 
-    /**
-     * @return what an editing session saved with this molecule, which is {@link StudioSnapshot#EMPTY} if none did
-     */
+    /** Returns what an editing session saved, or {@link StudioSnapshot#EMPTY} if none did. */
     public StudioSnapshot studio()
     {
         return studio;
     }
 
-    /**
-     * @param snapshot the scene to keep with this molecule, replacing what was kept
-     */
+    /** Replaces the saved editing-session scene. */
     public void setStudio(StudioSnapshot snapshot)
     {
         this.studio = snapshot;

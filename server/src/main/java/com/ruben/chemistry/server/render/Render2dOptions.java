@@ -3,8 +3,7 @@ package com.ruben.chemistry.server.render;
 import com.ruben.chemistry.server.options.OptionSchema;
 
 /**
- * The options a client may set on a render. A {@code null} component means "use the default".
- * The matching schema is {@link OptionSchema}.
+ * Client options for a render; a {@code null} component means "use the default". The schema is {@link OptionSchema}.
  *
  * @param style {@code text}, {@code circles} or {@code skeletal}
  * @param layout how disconnected parts are arranged: {@code row}, {@code column}, {@code row:<n>} or {@code column:<n>}
@@ -27,9 +26,7 @@ public record Render2dOptions(
         Boolean bondGradient,
         Boolean depthBonds)
 {
-    /**
-     * @return options that change nothing
-     */
+    /** Returns options that change nothing. */
     public static Render2dOptions defaults()
     {
         return new Render2dOptions(null, null, null, null, null, null, null, null, null);

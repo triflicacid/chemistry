@@ -38,33 +38,24 @@ import java.util.Set;
 
 public final class MoleculeEndpoint extends Endpoint
 {
-    /**
-     * @param smiles the molecule
-     */
     public record CreateRequest(String smiles)
     {
     }
 
-    /**
-     * @param options how to draw it (optional)
-     */
+    /** @param options {@code null} for defaults */
     public record Render2dRequest(Render2dOptions options)
     {
     }
 
     /**
-     * @param smarts the pattern to find
-     * @param options how to draw the molecule (optional)
-     * @param match how to show the matches (optional)
+     * @param options {@code null} for defaults
+     * @param match {@code null} for defaults
      */
     public record MatchRequest(String smarts, Render2dOptions options, MatchOptions match)
     {
     }
 
-    /**
-     * @param smarts the pattern to find
-     * @param match how to show the matches (optional)
-     */
+    /** @param match {@code null} for defaults */
     public record Match3dRequest(String smarts, MatchOptions match)
     {
     }
@@ -78,10 +69,8 @@ public final class MoleculeEndpoint extends Endpoint
     }
 
     /**
-     * @param eye where the camera is
-     * @param target what it looks at
      * @param up which way is up on the picture
-     * @param fieldOfView the angle the view spans in degrees, or 0 or absent for an orthographic view
+     * @param fieldOfView degrees; 0 or {@code null} for an orthographic view
      */
     public record CameraRequest(Vector eye, Vector target, Vector up, Double fieldOfView)
     {
@@ -96,11 +85,10 @@ public final class MoleculeEndpoint extends Endpoint
     }
 
     /**
-     * @param mode {@code best} to choose the clearest direction, or {@code force} to draw as {@code camera} sees it (default {@code best})
-     * @param conformer which conformer to draw (default 0)
-     * @param camera where to look from; required for {@code force}
-     * @param options how to draw it (optional)
-     * @param atoms draw only the disconnected parts these atoms (by index) are in; every part if absent
+     * @param mode {@code best} (default) picks the clearest direction; {@code force} draws as {@code camera} sees it
+     * @param conformer index, default 0
+     * @param camera required for {@code force}
+     * @param atoms indices; draws only the disconnected parts containing them, every part if {@code null}
      */
     public record ProjectRequest(String mode, Integer conformer, CameraRequest camera, Render2dOptions options, List<Integer> atoms)
     {
@@ -118,9 +106,6 @@ public final class MoleculeEndpoint extends Endpoint
         this(new MoleculeStore());
     }
 
-    /**
-     * @param store where to keep the molecules this endpoint is given
-     */
     public MoleculeEndpoint(MoleculeStore store)
     {
         this.store = Objects.requireNonNull(store, "store");
@@ -209,7 +194,7 @@ public final class MoleculeEndpoint extends Endpoint
         }
     }
 
-    /** Finds where a pattern matches, for the client to highlight in its own 3D view; it needs no 3D structure. */
+    /** Finds where a pattern matches, without needing a 3D structure. */
     private void match3d(Request request, ResponseContext responseContext) throws IOException
     {
         StoredMolecule stored = find(request);
@@ -263,7 +248,7 @@ public final class MoleculeEndpoint extends Endpoint
         responseContext.respond(200, Render2dJson.of(latest(stored).scene()));
     }
 
-    /** Draws the molecule in the request's path with the request's options, and makes it the molecule's latest. */
+    /** Draws the path's molecule with the request's options, and makes it the latest. */
     private Render2d draw(Request request, ResponseContext responseContext)
     {
         StoredMolecule stored = find(request);
@@ -317,7 +302,7 @@ public final class MoleculeEndpoint extends Endpoint
                 .orElseThrow(() -> new HttpException(404, "NOT_GENERATED", "The molecule has no 3D structure yet"));
     }
 
-    /** Draws the molecule's latest 3D structure flat, either as the given camera sees it or from its best direction. */
+    /** Draws the latest 3D structure flat, from the given camera or the best direction. */
     private void projectStructure2d(Request request, ResponseContext responseContext) throws IOException
     {
         StoredMolecule stored = find(request);

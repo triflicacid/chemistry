@@ -18,13 +18,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Starts the {@link Server} that serves the chemistry front-end, and the
- * {@link WebSocketServer} that serves its interactive editing sessions.
- * <p>
- * Run with {@code ./gradlew :server:run}.
- * The HTTP port is the first argument, else the {@code PORT} environment variable, else
- * 8080; the WebSocket port is the second argument, else {@code WS_PORT}, else the HTTP
- * port plus one.
+ * Starts the HTTP and WebSocket servers.
+ * Ports come from the arguments, else {@code PORT} / {@code WS_PORT}, else 8080 and the HTTP port plus one.
  */
 public final class Main
 {
@@ -40,8 +35,7 @@ public final class Main
         ExecutorService executor = Executors.newFixedThreadPool(THREADS);
         int httpPort = port(args);
 
-        // the molecules the HTTP API stores are the ones an editing session opens, so both
-        // servers are given the same store
+        // both servers share one store, so HTTP-stored molecules can be opened in editing sessions
         MoleculeStore molecules = new MoleculeStore();
 
         List<EndpointFactory> httpEndpoints = List.of(
@@ -83,16 +77,11 @@ public final class Main
         return given == null || given.isBlank() ? DEFAULT_PORT : Integer.parseInt(given.trim());
     }
 
-    /**
-     * @param args the command line, whose second argument is the WebSocket port
-     * @param httpPort the port the HTTP server listens on
-     * @return the port to serve WebSocket connections on
-     */
     private static int socketPort(String[] args, int httpPort)
     {
         String given = args.length > 1 ? args[1] : System.getenv("WS_PORT");
 
-        // a port of 0 means "any free port", which would leave the front-end unable to guess it
+        // the default is derived rather than 0 (any free port) so the front-end can guess it
         return given == null || given.isBlank() ? httpPort + 1 : Integer.parseInt(given.trim());
     }
 }

@@ -21,12 +21,12 @@ import java.util.Optional;
 import java.util.TreeMap;
 
 /**
- * The WebSocket opening handshake (RFC 6455 section 4.2): the client's upgrade request and the {@code 101} answer that completes it.
+ * The WebSocket opening handshake (RFC 6455 section 4.2): the client's upgrade request and the {@code 101} answer.
  *
  * @param path the path asked for, without its query string
- * @param rawQuery the query string, or an empty string if there was none
- * @param key the {@code Sec-WebSocket-Key} the client sent
- * @param headers every header sent, looked up without regard to case
+ * @param rawQuery the still-encoded query string, empty if none
+ * @param key the {@code Sec-WebSocket-Key}, base64 of 16 bytes
+ * @param headers looked up case-insensitively
  */
 public record Handshake(String path, String rawQuery, String key, Map<String, List<String>> headers)
 {
@@ -51,14 +51,7 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
         headers = Collections.unmodifiableMap(immutableHeaders);
     }
 
-    /**
-     * Reads the client's upgrade request and checks that it is one.
-     *
-     * @param in the client's stream
-     * @return the request, if it is a well-formed WebSocket upgrade
-     * @throws IOException if the stream cannot be read
-     * @throws HandshakeException if it is not a WebSocket upgrade this server can accept
-     */
+    /** Reads the client's upgrade request, throwing {@link HandshakeException} if it is not an acceptable WebSocket upgrade. */
     public static Handshake read(InputStream in) throws IOException
     {
         RequestReader reader = new RequestReader(in);
@@ -175,13 +168,7 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
         return parts[1];
     }
 
-    /**
-     * Writes the {@code 101} response that completes the handshake. Everything written to
-     * the socket after this is WebSocket frames.
-     *
-     * @param out the client's stream
-     * @throws IOException if the stream cannot be written
-     */
+    /** Writes the {@code 101} response; everything written to the socket afterwards is WebSocket frames. */
     public void accept(OutputStream out) throws IOException
     {
         String response = "HTTP/1.1 101 Switching Protocols\r\n"
@@ -194,9 +181,7 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
         out.flush();
     }
 
-    /**
-     * @return the {@code Sec-WebSocket-Accept} value that proves this server read the key
-     */
+    /** Returns the {@code Sec-WebSocket-Accept} value: base64 of the SHA-1 of the key plus the RFC magic string. */
     public String acceptKey()
     {
         try
@@ -210,18 +195,13 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
         }
     }
 
-    /**
-     * @param name a header name, in any case
-     * @return its first value, if sent
-     */
+    /** Returns the first value of a header, looked up case-insensitively. */
     public Optional<String> header(String name)
     {
         return first(headers, name);
     }
 
-    /**
-     * @return the query parameters, decoded, keeping the first value given for a repeated name
-     */
+    /** Returns the decoded query parameters, keeping the first value of a repeated name. */
     public Map<String, String> query()
     {
         Map<String, String> query = new LinkedHashMap<>();
@@ -343,9 +323,7 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
         return version.isEmpty() ? "none" : "'" + version + "'";
     }
 
-    /**
-     * Reads CRLF-terminated lines while enforcing a limit across the entire request.
-     */
+    /** Reads CRLF-terminated lines, enforcing {@link #MAX_REQUEST} across the whole request. */
     private static final class RequestReader
     {
         private final InputStream in;
@@ -407,29 +385,20 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
     }
 
     /**
-     * A request that is not a WebSocket upgrade this server can accept, carrying the HTTP
-     * status to refuse it with.
+     * A request that is not an acceptable WebSocket upgrade.
      * <p>
-     * The listener answers these as ordinary HTTP, because the connection has not become a
-     * WebSocket yet and so cannot carry a close frame.
+     * Answered as ordinary HTTP with {@code status}, since the connection cannot yet carry a close frame.
      */
     public static final class HandshakeException extends RuntimeException
     {
         private final int status;
 
-        /**
-         * @param status the HTTP status to refuse the request with
-         * @param message a human-readable explanation, sent as the response body
-         */
         public HandshakeException(int status, String message)
         {
             super(message);
             this.status = status;
         }
 
-        /**
-         * @return the HTTP status to refuse the request with
-         */
         public int status()
         {
             return status;

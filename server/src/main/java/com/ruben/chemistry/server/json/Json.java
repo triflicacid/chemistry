@@ -5,9 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 
-/**
- * Helpers for reading values out of what {@link JsonParser} produces.
- */
+/** Helpers for reading values out of what {@link JsonParser} produces. */
 public final class Json
 {
     private Json()
@@ -15,14 +13,11 @@ public final class Json
     }
 
     /**
-     * Drills down into a parsed JSON value. Each step of the path is a key into a
-     * {@code Map} (any string) or, when the value there is a {@code List}, a whole-number
-     * index written as a string, e.g. {@code extractProperty(body, "colours", "0", "element")}.
+     * Follows a path into a parsed JSON value; each step is a map key or, for a list, an index written as a string,
+     * e.g. {@code extractProperty(body, "colours", "0", "element")}.
      *
-     * @param object the value to start from, usually the parsed document
      * @param path the keys and indexes to follow; empty returns {@code object} itself
-     * @param <T> the type the caller expects the value to have
-     * @return the value found, or {@code null} if the last key is not there (or is JSON null)
+     * @return the value found, or {@code null} if the last key is absent or JSON null
      * @throws NoSuchElementException if the path does not exist
      */
     @SuppressWarnings("unchecked")

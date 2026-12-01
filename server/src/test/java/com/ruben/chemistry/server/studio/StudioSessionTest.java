@@ -1748,22 +1748,13 @@ class StudioSessionTest
         assertThat(session.version()).isEqualTo(version);
     }
 
-    /**
-     * @param session a session
-     * @param first an atom
-     * @param centre the atom the angle is at
-     * @param last another atom
-     * @return the angle, in degrees
-     */
+    /** The angle at the centre atom between the first and last atoms, in degrees. */
     private static double angleAt(StudioSession session, String first, String centre, String last)
     {
         return Vec3.angle(session.positionOf(first), session.positionOf(centre), session.positionOf(last));
     }
 
-    /**
-     * @param session a session
-     * @return the length of each of its bonds, by bond
-     */
+    /** The length of each of the session's bonds, by bond. */
     private static Map<String, Double> bondLengths(StudioSession session)
     {
         Map<String, Double> lengths = new LinkedHashMap<>();
@@ -1774,10 +1765,7 @@ class StudioSessionTest
         return lengths;
     }
 
-    /**
-     * @param edit an edit the session should refuse
-     * @return the code it refused with
-     */
+    /** The code the session refused the edit with. */
     private static String code(Runnable edit)
     {
         try
@@ -1801,19 +1789,13 @@ class StudioSessionTest
         return parser.parse(smiles).molecule();
     }
 
-    /**
-     * @param smiles a molecule
-     * @return a session opened on it
-     */
+    /** A session opened on the molecule. */
     private StudioSession open(String smiles)
     {
         return StudioSession.open("session-" + smiles.hashCode(), store(smiles), 1);
     }
 
-    /**
-     * @param smiles a molecule
-     * @return it, stored
-     */
+    /** Stores the molecule. */
     private StoredMolecule store(String smiles)
     {
         return molecules.add(parser.parse(smiles));

@@ -11,9 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-/**
- * Binds values in a {@link Map} to a record.
- */
+/** Binds values in a {@link Map} to a record. */
 public final class RecordConverter
 {
     private RecordConverter()
@@ -21,10 +19,8 @@ public final class RecordConverter
     }
 
     /**
-     * @param object keys and values
-     * @param type the record to build
-     * @param <T> the record type
-     * @return the record
+     * Builds a record from a map, reading each component by its name.
+     *
      * @throws JsonException if the JSON does not fit the record
      * @throws IllegalArgumentException if {@code type} is not a record or uses an unsupported component type
      */
@@ -34,11 +30,9 @@ public final class RecordConverter
     }
 
     /**
-     * @param object keys and values
-     * @param type the record to build
+     * Builds a record from a map, reading each component by its mapped key.
+     *
      * @param keys turns a component name into the key to read it from, e.g. {@code myValue} into {@code my_value}
-     * @param <T> the record type
-     * @return the record
      * @throws JsonException if the JSON does not fit the record
      * @throws IllegalArgumentException if {@code type} is not a record or uses an unsupported component type
      */
