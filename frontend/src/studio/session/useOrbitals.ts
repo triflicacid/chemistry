@@ -8,17 +8,17 @@ import {useWarner} from "./warnings";
 const KEPT = 160;
 
 export interface Orbitals {
-  /** The orbital energy levels as the server last said, or null if it has not. They describe the version in `version`. */
+  /** The orbital energy levels as last reported, or null; they describe `version`. */
   orbitals: OrbitalsResult | null;
-  /** When the calculation of the levels under way was asked for, as {@link Date.now} says, or null if there is none. */
+  /** When the calculation was asked for, as {@link Date.now}, or null if not under way. */
   orbitalsSince: number | null;
   /**
    * @param model the kind of Hartree-Fock calculation
-   * @param fragments the molecules to calculate each on its own, as an atom of each; empty for the whole session as one
+   * @param fragments an atom of each molecule to calculate alone; empty for the whole session
    * @param spins multiplicity by an atom of each molecule, with the whole session under the empty string
    */
   requestOrbitals: (model: string, fragments: readonly string[], spins: Readonly<Record<string, number>>) => void;
-  /** The values of orbitals on grids as the server last said, one for each orbital asked for, which may be several at once. */
+  /** The orbital fields as last reported, one per orbital asked for. */
   fields: readonly FieldResult[];
   /** Whether orbitals have been asked for and have not yet arrived. */
   fieldsAsked: boolean;
@@ -28,33 +28,20 @@ export interface Orbitals {
    * @param spins as for {@link requestOrbitals}
    */
   requestOrbital: (model: string, targets: readonly OrbitalTarget[], spins: Readonly<Record<string, number>>) => void;
-  /** How the orbitals of everything together are made of those of each molecule on its own, as the server last said, or null if it has not. */
+  /** The interaction diagram as last reported, or null. */
   interaction: InteractionResult | null;
-  /** When the calculation of it under way was asked for, as {@link Date.now} says, or null if there is none. */
+  /** When the diagram was asked for, as {@link Date.now}, or null if not under way. */
   interactionSince: number | null;
-  /**
-   * Asks the server for how the orbitals of everything together are made of those of each molecule.
-   *
-   * @param model the kind of Hartree-Fock calculation
-   * @param spins as for {@link requestOrbitals}
-   */
+  /** Asks for how the whole's orbitals are made of each molecule's. */
   requestInteraction: (model: string, spins: Readonly<Record<string, number>>) => void;
 }
 
-/**
- * @param first a field
- * @param second another
- * @returns whether they are of the same orbital of the same molecule of the same session
- */
+/** Whether two fields are of the same orbital, molecule and session. */
 function sameField(first: FieldResult, second: FieldResult): boolean {
   return first.session_id === second.session_id && first.fragment === second.fragment && first.spin === second.spin && first.orbital === second.orbital;
 }
 
-/**
- * Keeps the molecular orbitals the server sends, and asks for them.
- *
- * @param link the connection
- */
+/** Keeps the molecular orbitals the server sends, and asks for them. */
 export function useOrbitals({ socketRef, held, note, warn }: SessionLink): Orbitals {
   const warnLevels = useWarner(warn);
   const warnField = useWarner(warn);
@@ -87,7 +74,7 @@ export function useOrbitals({ socketRef, held, note, warn }: SessionLink): Orbit
       }
       setFieldsAsked(false);
       warnField(result.status === "complete" ? null : (result.message ?? "An orbital could not be worked out."));
-      // a field of an older version is no use beside one of a newer, and one of the same orbital is replaced by this
+      // an older version's field is dropped, and one of the same orbital is replaced
       setFields((before) =>
         [...before.filter((each) => each.session_id === result.session_id && each.version === result.version && !sameField(each, result)), result].slice(-KEPT),
       );

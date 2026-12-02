@@ -9,25 +9,25 @@ import java.util.List;
 /**
  * The electrostatic potential of a molecule.
  * <p>
- * Each pair of basis functions, weighted by the density between them, is a Gaussian cloud of charge that is a sum of Hermite Gaussians, and
- * how much it contributes at a point is the same Hermite Coulomb integral that the nuclear attraction of the calculation uses.
+ * Each pair of basis functions, weighted by the density between them, is a Gaussian charge cloud summed from Hermite Gaussians,
+ * whose contribution at a point is the Hermite Coulomb integral also used for nuclear attraction.
  */
 public final class ElectrostaticPotential
 {
-    /** A cloud of charge's share is left out if it is below this, which is far below anything that could be seen. */
+    /** A cloud's share below this is left out, far below anything visible. */
     private static final double NEGLIGIBLE = 1.0e-13;
 
-    /** How close to a nucleus a point may be before the potential there is taken to be undefined, in bohr. */
+    /** How close to a nucleus a point may be, in bohr, before the potential is taken as undefined. */
     private static final double AT_NUCLEUS = 1.0e-6;
 
     /**
-     * One cloud of charge: a Hermite Gaussian expansion of the product of two primitives, weighted by the density between their functions.
+     * One charge cloud: the Hermite Gaussian expansion of a product of two primitives, weighted by the density between their functions.
      *
      * @param exponent the total exponent of the pair
-     * @param centre where the Gaussians sit, in bohr
-     * @param order the largest sum of the three indices that occurs
-     * @param coefficients the weight of each Hermite Gaussian, with the factor that turns the Hermite Coulomb integral into the integral over the cloud,
-     *     at {@code (t * size + u) * size + v} where {@code size} is {@code order + 1}
+     * @param centre in bohr
+     * @param order the largest sum of the three Hermite indices
+     * @param coefficients the weight of each Hermite Gaussian times the factor turning the Hermite Coulomb integral into the cloud integral,
+     *     at {@code (t * size + u) * size + v} with {@code size = order + 1}
      */
     private record Cloud(double exponent, double[] centre, int order, double[] coefficients)
     {
@@ -37,9 +37,10 @@ public final class ElectrostaticPotential
     private final List<PointCharge> nuclei;
 
     /**
-     * @param basis the basis functions, placed on the molecule, in bohr
-     * @param density the density matrix of all the electrons over those functions
-     * @param nuclei the nuclei as the point charges the electrons see, in bohr
+     * Builds the clouds from a density matrix over the basis.
+     *
+     * @param basis placed on the molecule, in bohr
+     * @param nuclei the point charges the electrons see, in bohr
      * @throws IllegalArgumentException if the density matrix is not as large as the basis
      */
     public ElectrostaticPotential(List<ContractedGaussian> basis, Matrix density, List<PointCharge> nuclei)
@@ -61,11 +62,7 @@ public final class ElectrostaticPotential
         }
     }
 
-    /**
-     * @param a one basis function
-     * @param b another
-     * @param weight how much electron density there is between them
-     */
+    /** Adds the clouds of two basis functions, weighted by the density between them. */
     private void add(ContractedGaussian a, ContractedGaussian b, double weight)
     {
         for (int i = 0; i < a.size(); i++)
@@ -98,20 +95,15 @@ public final class ElectrostaticPotential
         }
     }
 
-    /**
-     * @return how many clouds of charge a point's potential is summed over
-     */
+    /** Returns how many charge clouds a point's potential is summed over. */
     public int clouds()
     {
         return clouds.size();
     }
 
     /**
-     * @param x the x coordinate of a point, in bohr
-     * @param y the y coordinate of the point, in bohr
-     * @param z the z coordinate of the point, in bohr
-     * @return the potential there, in hartree per elementary charge, which is positive where a positive charge would be repelled; undefined
-     *     at a nucleus, where it is infinite
+     * Returns the potential at a point in bohr, in hartree per elementary charge, positive where a positive charge would be repelled.
+     * Undefined at a nucleus, where it is infinite.
      */
     public double at(double x, double y, double z)
     {

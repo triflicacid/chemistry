@@ -10,10 +10,6 @@ final class FieldEncoding
     {
     }
 
-    /**
-     * @param values a number at each point of a grid
-     * @return them as little-endian 32-bit floats in base64
-     */
     static String encode(float[] values)
     {
         ByteBuffer bytes = ByteBuffer.allocate(values.length * Float.BYTES).order(ByteOrder.LITTLE_ENDIAN);
@@ -24,10 +20,6 @@ final class FieldEncoding
         return Base64.getEncoder().encodeToString(bytes.array());
     }
 
-    /**
-     * @param values a number at each point of a grid
-     * @return the least of them
-     */
     static double least(float[] values)
     {
         double least = Double.MAX_VALUE;
@@ -38,10 +30,6 @@ final class FieldEncoding
         return least;
     }
 
-    /**
-     * @param values a number at each point of a grid
-     * @return the greatest of them
-     */
     static double greatest(float[] values)
     {
         double greatest = -Double.MAX_VALUE;

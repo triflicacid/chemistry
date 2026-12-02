@@ -504,8 +504,7 @@ class GraphAutomorphismDetectorTest
     @Test
     void maps_the_ligands_of_a_stereocentre_whose_ligands_cannot_be_told_apart()
     {
-        // four interchangeable ligands leave the parity ambiguous during refinement, so only the
-        // search can settle it: swapping two would invert the centre, but rotating three does not
+        // swapping two ligands would invert the centre but rotating three does not, so only the search settles it
         TestGraph graph = new TestGraph(0, 1, 1, 1, 1)
                 .bond(0, 1, SINGLE)
                 .bond(0, 2, SINGLE)
@@ -517,13 +516,7 @@ class GraphAutomorphismDetectorTest
         assertIsAutomorphism(graph, findAutomorphism(graph, 1, 2));
     }
 
-    /**
-     * Asserts that a mapping really is an automorphism: a permutation of the atoms that leaves every
-     * atom class and every bond class, present or absent, exactly as it found it.
-     *
-     * @param graph the graph the mapping was found for
-     * @param mapping the destination atom of each atom
-     */
+    /** Asserts a mapping is an automorphism, leaving every atom and bond class as it found it. */
     private static void assertIsAutomorphism(TestGraph graph, int[] mapping)
     {
         int size = graph.atomCount();

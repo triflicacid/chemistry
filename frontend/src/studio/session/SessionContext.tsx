@@ -12,9 +12,7 @@ export function SessionProvider({ value, children }: SessionProviderProps) {
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 
-/**
- * @returns the session
- */
+/** The session context's value. */
 export function useSessionContext(): Session {
   const session = useContext(SessionContext);
   if (!session) {

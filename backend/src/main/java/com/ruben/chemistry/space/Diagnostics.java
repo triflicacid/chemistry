@@ -13,12 +13,12 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
+ * What a conformer's geometry says about itself.
+ *
  * @param strain the embedder's total strain for this conformer
- * @param lengths every bond
  * @param angles every angle between two bonds at an atom whose ideal is known
  * @param torsions the torsions about bonds outside rings between atoms whose ideal is known
  * @param clashes non-bonded pairs closer than their contact distance
- * @param lonePairs where the lone pairs point
  * @param conjugations the π orbitals of each conjugated system, as this conformer holds them
  * @param atomStrain each node's share of the deviation, where 1 is one term at its tolerance
  */
@@ -80,8 +80,7 @@ public record Diagnostics(
 
     /**
      * The torsion in degrees, from -180 to 180, about the bond between {@code second} and {@code third}.
-     * Its ideal is the eclipsed-free value: 0 or 180 between flat atoms, or the nearest staggered one
-     * between tetrahedral atoms.
+     * Its ideal is 0 or 180 between flat atoms, or the nearest staggered value between tetrahedral ones.
      */
     public record Torsion(int first, int second, int third, int fourth, double actual, double ideal)
     {
@@ -107,9 +106,8 @@ public record Diagnostics(
     }
 
     /**
-     * One atom's π orbital: a lobe either side of the plane its σ bonds lie in.
+     * One atom's π orbital, a lobe either side of the plane its σ bonds lie in.
      *
-     * @param node the node the orbital sits on
      * @param electrons how many π electrons the atom lends its system
      * @param above where the lobe on one side of the plane reaches
      * @param below where the lobe on the other side reaches
@@ -119,11 +117,8 @@ public record Diagnostics(
     }
 
     /**
-     * One bond's share of a π system's cloud: the lozenge lying over the bond, on each face of
-     * the system. It runs the length of the bond, which its ends give.
+     * One bond's share of a π system's cloud, a lozenge over the bond on each face of the system.
      *
-     * @param first the node at one end of the bond
-     * @param second the node at the other
      * @param above the middle of the lozenge on one face of the system
      * @param below the middle of the one on the other face
      */
@@ -132,12 +127,11 @@ public record Diagnostics(
     }
 
     /**
-     * One conjugated π system, as the two pictures chemistry draws of one: the p orbital standing
-     * on each atom, and the cloud they overlap into.
+     * One conjugated π system as the p orbital on each atom and the cloud they overlap into.
      *
      * @param orbitals one π orbital per atom of the system, in the molecule's own order
-     * @param clouds the cloud over each of the system's bonds, in the molecule's own order; a bond
-     *     whose atoms give no plane to lie either side of is left out
+     * @param clouds the cloud over each of the system's bonds in the molecule's own order, leaving out a bond
+     *     whose atoms give no plane
      * @param piElectrons the π electrons counted over the system's atoms
      * @param aromaticity what the system amounts to as written
      * @see PiSystem
@@ -148,10 +142,9 @@ public record Diagnostics(
     }
 
     /**
-     * @param molecule the molecule the structure was embedded from
-     * @param structure the embedded structure
+     * Examines a conformer's geometry.
+     *
      * @param conformer the index of the conformer to examine
-     * @return what its geometry says
      * @throws IllegalArgumentException if the structure is not of this molecule, or there is no such conformer
      */
     public static Diagnostics of(Molecule molecule, Structure3D structure, int conformer)
@@ -278,8 +271,9 @@ public record Diagnostics(
     }
 
     /**
-     * @param scale how many times the tolerances to allow; 1 is the default and 0 includes everything
-     * @return a readable account: the totals, then each term beyond its tolerance, worst first
+     * Returns the totals, then each term beyond its tolerance, worst first.
+     *
+     * @param scale how many times the tolerances to allow, with 1 the default and 0 including everything
      */
     public String report(double scale)
     {
@@ -472,7 +466,7 @@ public record Diagnostics(
         }
         else
         {
-            // neighbours cancel out, as in a flat atom: the pairs lie above and below the plane
+            // neighbours cancel out, as in a flat atom, so the pairs lie above and below the plane
             Vec3 normal = at.get(around[0]).minus(centre).cross(at.get(around[1]).minus(centre));
             axis = normal.normalised();
             side = perpendicular(axis);
@@ -517,14 +511,9 @@ public record Diagnostics(
     }
 
     /**
-     * Stands one π system's orbitals up on the conformer.
-     * <p>
-     * A π orbital is the p orbital left over once an atom's σ bonds are accounted for, so it points
-     * along the normal of the plane those bonds lie in.
+     * Stands one π system's orbitals up on the conformer, each along the normal of its atom's σ-bond plane.
      *
-     * @param molecule the molecule the system belongs to
      * @param topology the molecule restated as nodes, whose written atoms are numbered as its own are
-     * @param system one of its π systems
      * @param at where every node sits
      * @return the system's orbitals and cloud, with its electron count and what it amounts to
      */
@@ -554,7 +543,7 @@ public record Diagnostics(
             }
             else if (normal.dot(reference) < 0)
             {
-                // ensure they point the same way
+                // make them point the same way
                 normal = normal.times(-1);
             }
 
@@ -584,12 +573,9 @@ public record Diagnostics(
     }
 
     /**
-     * Fits a plane to the bonds at one atom and takes its normal.
+     * Fits a plane to the bonds at one atom and returns its unit normal, or {@link Vec3#ZERO} if they give no plane.
      *
-     * @param topology the molecule restated as nodes
-     * @param node the node to fit the plane at
      * @param at where every node sits
-     * @return the unit normal, or {@link Vec3#ZERO} if its bonds give no plane
      */
     private static Vec3 normalAt(Topology topology, int node, List<Vec3> at)
     {

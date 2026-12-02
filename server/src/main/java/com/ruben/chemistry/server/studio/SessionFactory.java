@@ -26,14 +26,10 @@ final class SessionFactory
     }
 
     /**
-     * Opens a workspace on a stored molecule.
+     * Opens a workspace on a stored molecule, at version 1.
      *
-     * @param sessionId what to call the session
-     * @param source the molecule to open
-     * @param conformers how many conformers to embed if the molecule has no shape yet
-     * @return the open session, at version 1
      * @throws IllegalArgumentException if {@code conformers} is outside 1 to {@link StudioSession#MAX_CONFORMERS}
-     * @throws IllegalStateException if no shape could be embedded, or the shape found does not describe the molecule's atoms one for one
+     * @throws IllegalStateException if the shape found does not describe the molecule's atoms one for one
      */
     static StudioSession open(String sessionId, StoredMolecule source, int conformers)
     {
@@ -51,14 +47,10 @@ final class SessionFactory
     }
 
     /**
-     * Makes a session of the same name on a different molecule.
+     * Makes a session of the same name on a different molecule, one version on.
      *
-     * @param from the session to take the name, source, camera and version from
-     * @param molecule the molecule to rebuild on, whose hydrogens may still be counts
-     * @param conformers how many conformers to embed
-     * @return the new session, one version on from {@code from}
      * @throws IllegalArgumentException if {@code conformers} is outside 1 to {@link StudioSession#MAX_CONFORMERS}
-     * @throws IllegalStateException if no shape could be embedded, or the shape found does not describe the molecule's atoms one for one
+     * @throws IllegalStateException if the shape found does not describe the molecule's atoms one for one
      */
     static StudioSession rebuilt(StudioSession from, Molecule molecule, int conformers)
     {
@@ -77,15 +69,8 @@ final class SessionFactory
     }
 
     /**
-     * @param sessionId what to call the session
-     * @param sourceMoleculeId the stored molecule it is said to have come from
-     * @param source the molecule to work on, whose hydrogens may still be counts
-     * @param structure a shape of {@code source}
-     * @param lockedSites the sites of {@code structure} to start with locked, by position; any past its end are ignored
-     * @param pose where the molecule sits in the scene
-     * @param camera where the client's camera is, or {@code null} if it has never said
-     * @param version the version to start at
-     * @return the session
+     * @param lockedSites by position; any past the end are ignored
+     * @param camera {@code null} if the client has never said
      * @throws IllegalStateException if the structure holds no conformer, or does not describe the molecule's atoms one for one
      */
     private static StudioSession build(
@@ -134,7 +119,7 @@ final class SessionFactory
             bondIds.put(Graph.endpoints(atomIds, bonds.get(bond)), "b" + (bond + 1));
         }
 
-        // a site's atom is named by its position, as every atom is above
+        // a site's atom is named by its position
         Set<String> locked = new LinkedHashSet<>();
         lockedSites.stream().filter(site -> site >= 0 && site < atoms.size()).sorted().forEach(site -> locked.add("a" + (site + 1)));
 

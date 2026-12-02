@@ -77,8 +77,7 @@ class LexerTest
         @Test
         void does_not_greedily_match_a_two_character_atom_that_is_not_in_the_organic_subset()
         {
-            // "Cs" is not an organic-subset symbol, so this should lex as "C" then "s"
-            // (aromatic sulfur), not fail to match at all
+            // "Cs" is not an organic-subset symbol, so it lexes as "C" then aromatic "s"
             assertThat(tokenizeWithoutEof("Cs"))
                 .extracting(Token::type, Token::text)
                 .containsExactly(tuple(TokenType.ATOM, "C"), tuple(TokenType.ATOM, "s"));
@@ -316,8 +315,7 @@ class LexerTest
         @Test
         void resumes_lexing_the_organic_subset_after_a_bracket_atom_closes()
         {
-            // regression test: the lexer must leave bracket mode once ']' is consumed,
-            // otherwise subsequent organic-subset text is misread as bracket contents
+            // regression: the lexer must leave bracket mode once ']' is consumed
             assertThat(tokenizeWithoutEof("[O-]CC"))
                 .extracting(Token::type, Token::text)
                 .containsExactly(
@@ -485,8 +483,7 @@ class LexerTest
         @Test
         void does_not_itself_validate_that_a_bracket_atom_is_terminated()
         {
-            // the lexer leaves bracket-closure validation to the parser; it just lexes
-            // through to EOF
+            // bracket-closure validation is the parser's job, so the lexer just lexes to EOF
             assertThat(tokenizeWithoutEof("[C"))
                 .extracting(Token::type, Token::text)
                 .containsExactly(

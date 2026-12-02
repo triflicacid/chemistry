@@ -6,18 +6,10 @@ import {FlyDial} from "./flyDial";
 import {OrbitDial} from "./orbitDial";
 import {ACTIVE, type HudHandle, type HudPoint, HOVERED, type Look, RESTING} from "./dial";
 
-/**
- * Three dials in the lower right corner of the canvas to move the camera with, drawn like the triad and the roll ring: an
- * orbit sphere, a fly stick and a field-of-view cone. They are in a row, the orbit sphere on the right.
- */
+/** Fly, field-of-view and orbit dials in the lower right corner. */
 export class CameraHud {
-  /** Whether to draw them, and take presses. */
   visible = false;
-
-  /** What the pointer is over, which brightens it. */
   hovered: HudHandle | null = null;
-
-  /** What is being dragged, which brightens it further. */
   active: HudHandle | null = null;
 
   private readonly camera = new OrthographicCamera(-HUD_SIZE / 2, HUD_SIZE / 2, HUD_SIZE / 2, -HUD_SIZE / 2, -200, 200);
@@ -25,7 +17,7 @@ export class CameraHud {
  private readonly fly = new FlyDial();
   private readonly fov = new FovDial();
 
-  /** Where the fly stick's ball is, from its centre, in pixels with y up, which the view sets as it is pulled. */
+  /** The ball's offset from the centre, in pixels with y up. */
   get stick(): HudPoint {
     return this.fly.ball;
   }
@@ -34,7 +26,7 @@ export class CameraHud {
     this.fly.ball = point;
   }
 
-  /** How far the fly stick's lift ring is turned, from -1 to 1 with rising positive, which the view sets as it is turned. */
+  /** The lift ring's turn, from -1 to 1, rising positive. */
   get lift(): number {
     return this.fly.lift;
   }
@@ -43,47 +35,23 @@ export class CameraHud {
     this.fly.lift = amount;
   }
 
-  /**
-   * The angle a pointer is at round the fly stick, which is what turns its lift ring.
-   *
-   * @param canvas the canvas's box on the page
-   * @param x the pointer's horizontal position on the page
-   * @param y the pointer's vertical position on the page
-   * @returns the angle in radians, counterclockwise from the right
-   */
+  /** The pointer's angle round the fly stick, in radians counterclockwise from the right. */
   flyAngleAt(canvas: DOMRect, x: number, y: number): number {
     const offset = this.offsetFrom(canvas, x, y, this.flyCentre(canvas.width));
     return Math.atan2(offset.y, offset.x);
   }
 
-  /**
-   * The field of view a pointer at a place on the slider asks for.
-   *
-   * @param canvas the canvas's box on the page
-   * @param x the pointer's horizontal position on the page
-   * @returns the field of view in degrees, which is the end's if the pointer is beyond the track
-   */
+  /** The field of view in degrees for a pointer on the slider; the end's beyond the track. */
   fovAt(canvas: DOMRect, x: number): number {
     return fovOfSliderOffset(x - canvas.left - this.fovCentre(canvas.width));
   }
 
-  /**
-   * The field of view a pointer at a place asks for by pulling the cone.
-   *
-   * @param canvas the canvas's box on the page
-   * @param x the pointer's horizontal position on the page
-   * @param y the pointer's vertical position on the page
-   */
+  /** The field of view in degrees for a pointer pulling the cone. */
   fovOfCone(canvas: DOMRect, x: number, y: number): number {
     return this.fov.fovOfCone(this.offsetFrom(canvas, x, y, this.fovCentre(canvas.width)));
   }
 
-  /**
-   * @param canvas the canvas's box on the page
-   * @param x the pointer's horizontal position on the page
-   * @param y the pointer's vertical position on the page
-   * @returns what the pointer is over, or null if they are hidden or it is over none
-   */
+  /** The part under the pointer, or null if none or the dials are hidden. */
   hit(canvas: DOMRect, x: number, y: number): HudHandle | null {
     if (!this.visible) {
       return null;
@@ -94,7 +62,6 @@ export class CameraHud {
     return this.orbit.hit(orbit.x, orbit.y) ?? this.fly.hit(fly.x, fly.y) ?? this.fov.hit(fov.x, fov.y);
   }
 
-  /** The distance between the dials' centres, which are in a row. */
   private get spacing(): number {
     return HUD_SIZE + HUD_GAP;
   }
@@ -118,13 +85,7 @@ export class CameraHud {
   private look = (handle: HudHandle): Look =>
     this.active === handle ? ACTIVE : this.hovered === handle && this.active === null ? HOVERED : RESTING;
 
-  /**
-   * Draws them over what the renderer has already drawn.
-   *
-   * @param renderer the renderer, which has just drawn the scene
-   * @param from the camera the scene was drawn with, whose orientation the orbit sphere takes and whose field of view the
-   *     cone shows
-   */
+  /** Draws the dials over the scene, turned and opened as `from` is. */
   draw(renderer: WebGLRenderer, from: PerspectiveCamera): void {
     if (!this.visible) {
       return;
@@ -154,7 +115,7 @@ export class CameraHud {
     renderer.render(scene, this.camera);
   }
 
-  /** Frees what they are drawn from. */
+  /** Frees the dials' resources. */
   dispose(): void {
     [this.orbit, this.fly, this.fov].forEach((widget) => widget.dispose());
   }

@@ -13,10 +13,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/**
- * Reports {@link Rule#AROMATIC_SYSTEM_NOT_KEKULIZABLE} and {@link Rule#AROMATIC_SYSTEM_ANTIAROMATIC}:
- * structure written with aromatic bonds that will not stand as an aromatic system.
- */
+/** Reports {@link Rule#AROMATIC_SYSTEM_NOT_KEKULIZABLE} and {@link Rule#AROMATIC_SYSTEM_ANTIAROMATIC}. */
 public final class SystemAromaticityCheck implements Check
 {
     @Override
@@ -52,7 +49,7 @@ public final class SystemAromaticityCheck implements Check
         for (Molecule ring : molecule.rings())
         {
             RingAnalysis analysis = molecule.ringAnalysisOf(ring);
-            // a ring whose atoms cannot all join a system is in none of them, so no system above has spoken for it
+            // a ring whose atoms cannot all join a system is in none, so no system above spoke for it
             if (analysis.notation() == RingAnalysis.Notation.AROMATIC && analysis.system().isEmpty())
             {
                 findings.accept(new Finding(Rule.AROMATIC_SYSTEM_NOT_KEKULIZABLE,
@@ -62,23 +59,17 @@ public final class SystemAromaticityCheck implements Check
         }
     }
 
-    /**
-     * @param bonds a system's bonds
-     * @return whether every one of them is written as an aromatic bond, so claims to be aromatic
-     */
+    /** Whether every bond of the system is written as aromatic, so claims to be aromatic. */
     private static boolean isWrittenAromatic(List<Bond> bonds)
     {
         return !bonds.isEmpty() && bonds.stream().allMatch(bond -> bond.order() == BondOrder.AROMATIC);
     }
 
-    /**
-     * @param system a system with no assignment
-     * @return the finding in words, saying which of the two reasons it is
-     */
+    /** The finding in words for a system with no assignment, saying which of the two reasons it is. */
     private static String describe(PiSystem system)
     {
         String subject = "A π system of " + system.atoms().size() + " atoms is written as aromatic, but ";
-        // an odd count cannot pair however the bonds fall, which makes the structure a radical
+        // an odd count cannot pair however the bonds fall, so it is a radical
         if (system.piElectrons() % 2 != 0)
         {
             return subject + "its " + system.piElectrons() + " π electrons are an odd number, so no assignment of single and double bonds can pair them";

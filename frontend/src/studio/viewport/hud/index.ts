@@ -1,5 +1,2 @@
-/**
- * The HUD is screen-space, drawn in corner viewports, and drives the camera only.
- * Handles (see `../handles`) are world-space, attached to scene content, and drag the molecule or its measurements.
- */
+/** The HUD is screen-space and drives the camera; handles (see `../handles`) are world-space. */
 export {};

@@ -12,9 +12,8 @@ public final class LinearSolver
     }
 
     /**
-     * @param matrix the square coefficient matrix, which is not changed
-     * @param rhs the right-hand side, which is not changed
-     * @return {@code x} such that {@code matrix * x = rhs}
+     * Solves {@code matrix * x = rhs} without changing either argument.
+     *
      * @throws IllegalArgumentException if the shapes do not agree
      * @throws ArithmeticException if the matrix is singular to working precision
      */

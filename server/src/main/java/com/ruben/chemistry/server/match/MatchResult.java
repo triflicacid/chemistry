@@ -7,9 +7,7 @@ import java.util.List;
 /**
  * The matches of a SMARTS pattern in a molecule.
  *
- * @param matching how the matches were found and are to be shown
- * @param total how many matches the pattern has
- * @param shown the matches to show, the first of them
+ * @param total how many matches the pattern has, of which {@code shown} are kept
  */
 public record MatchResult(MatchOptionsMapper.Matching matching, int total, List<Match> shown)
 {

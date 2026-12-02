@@ -1,9 +1,9 @@
 package com.ruben.chemistry.quantum.integrals;
 
 /**
- * Calculates the McMurchie-Davidson Hermite expansion coefficients for products of one-dimensional Cartesian Gaussian functions.
+ * The McMurchie-Davidson Hermite expansion coefficients for products of one-dimensional Cartesian Gaussians.
  * <p>
- * The coefficients depend on the Gaussian exponents, angular momentum powers and distance between the Gaussian centres.
+ * They depend on the exponents, the powers and the distance between the centres.
  */
 public final class HermiteExpansion
 {
@@ -12,15 +12,12 @@ public final class HermiteExpansion
     }
 
     /**
-     * Calculates the Hermite expansion coefficient E_t^{ij} using the McMurchie-Davidson recurrence relations.
+     * Returns the Hermite expansion coefficient {@code E_t^{ij}} from the McMurchie-Davidson recurrences.
      *
      * @param i power of the first Gaussian
      * @param j power of the second Gaussian
-     * @param t Hermite expansion order
-     * @param separation distance between the Gaussian centres (bohr)
-     * @param a exponent of the first Gaussian
-     * @param b exponent of the second Gaussian
-     * @return the expansion coefficient E_t^{ij}
+     * @param t Hermite order
+     * @param separation distance between the centres, in bohr
      */
     public static double coefficient(int i, int j, int t, double separation, double a, double b)
     {

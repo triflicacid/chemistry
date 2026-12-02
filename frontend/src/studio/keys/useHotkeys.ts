@@ -1,11 +1,7 @@
 import { useEffect, useRef } from "react";
 import { type Binding, dispatchKey } from "./binding";
 
-/**
- * Listens for shortcuts on the window for as long as the component is mounted.
- *
- * @param bindings the shortcuts; one that is not wanted at the moment is left out
- */
+/** Listens for shortcuts on the window while mounted; omit bindings that are not wanted. */
 export function useHotkeys(bindings: readonly Binding[]): void {
   const latest = useRef(bindings);
   latest.current = bindings;

@@ -21,22 +21,20 @@ import java.util.Optional;
 import java.util.TreeMap;
 
 /**
- * The WebSocket opening handshake (RFC 6455 section 4.2): the client's upgrade request and the {@code 101} answer that completes it.
+ * The WebSocket opening handshake (RFC 6455 section 4.2).
  *
- * @param path the path asked for, without its query string
- * @param rawQuery the query string, or an empty string if there was none
- * @param key the {@code Sec-WebSocket-Key} the client sent
- * @param headers every header sent, looked up without regard to case
+ * @param path without its query string
+ * @param rawQuery still percent-encoded, empty if none
+ * @param headers looked up case-insensitively
  */
 public record Handshake(String path, String rawQuery, String key, Map<String, List<String>> headers)
 {
-    /** Appended to the client's key before hashing, fixed by RFC 6455 section 1.3. */
+    /** Fixed by RFC 6455 section 1.3. */
     private static final String MAGIC = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
-    /** The largest upgrade request accepted, in bytes, bounding what an unknown peer can make us buffer. */
+    /** In bytes; bounds what an unknown peer can make us buffer. */
     private static final int MAX_REQUEST = 16 * 1024;
 
-    /** The most headers accepted on an upgrade request. */
     private static final int MAX_HEADERS = 64;
 
     public Handshake
@@ -51,14 +49,7 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
         headers = Collections.unmodifiableMap(immutableHeaders);
     }
 
-    /**
-     * Reads the client's upgrade request and checks that it is one.
-     *
-     * @param in the client's stream
-     * @return the request, if it is a well-formed WebSocket upgrade
-     * @throws IOException if the stream cannot be read
-     * @throws HandshakeException if it is not a WebSocket upgrade this server can accept
-     */
+    /** Throws {@link HandshakeException} if the request is not an acceptable upgrade. */
     public static Handshake read(InputStream in) throws IOException
     {
         RequestReader reader = new RequestReader(in);
@@ -122,7 +113,7 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
             throw new HandshakeException(426, "This path serves WebSocket connections; the request must ask to upgrade to one");
         }
 
-        // Connection is a comma-separated list, and a browser may send "keep-alive, Upgrade"
+        // a browser may send "keep-alive, Upgrade"
         if (!hasToken(headers, "Connection", "upgrade"))
         {
             throw new HandshakeException(400, "An upgrade request needs a 'Connection: Upgrade' header");
@@ -175,13 +166,7 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
         return parts[1];
     }
 
-    /**
-     * Writes the {@code 101} response that completes the handshake. Everything written to
-     * the socket after this is WebSocket frames.
-     *
-     * @param out the client's stream
-     * @throws IOException if the stream cannot be written
-     */
+    /** Everything written to the socket afterwards is WebSocket frames. */
     public void accept(OutputStream out) throws IOException
     {
         String response = "HTTP/1.1 101 Switching Protocols\r\n"
@@ -194,9 +179,6 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
         out.flush();
     }
 
-    /**
-     * @return the {@code Sec-WebSocket-Accept} value that proves this server read the key
-     */
     public String acceptKey()
     {
         try
@@ -210,18 +192,12 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
         }
     }
 
-    /**
-     * @param name a header name, in any case
-     * @return its first value, if sent
-     */
     public Optional<String> header(String name)
     {
         return first(headers, name);
     }
 
-    /**
-     * @return the query parameters, decoded, keeping the first value given for a repeated name
-     */
+    /** Keeps the first value of a repeated name. */
     public Map<String, String> query()
     {
         Map<String, String> query = new LinkedHashMap<>();
@@ -269,7 +245,7 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
     {
         try
         {
-            // URLDecoder uses form encoding, where '+' means a space. Preserve literal plus signs.
+            // URLDecoder turns '+' into a space; keep literal plus signs
             return URLDecoder.decode(encoded.replace("+", "%2B"), StandardCharsets.UTF_8);
         }
         catch (IllegalArgumentException malformed)
@@ -343,9 +319,7 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
         return version.isEmpty() ? "none" : "'" + version + "'";
     }
 
-    /**
-     * Reads CRLF-terminated lines while enforcing a limit across the entire request.
-     */
+    /** Enforces {@link #MAX_REQUEST} across the whole request. */
     private static final class RequestReader
     {
         private final InputStream in;
@@ -406,30 +380,17 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
         }
     }
 
-    /**
-     * A request that is not a WebSocket upgrade this server can accept, carrying the HTTP
-     * status to refuse it with.
-     * <p>
-     * The listener answers these as ordinary HTTP, because the connection has not become a
-     * WebSocket yet and so cannot carry a close frame.
-     */
+    /** Answered as plain HTTP, as no close frame can be sent yet. */
     public static final class HandshakeException extends RuntimeException
     {
         private final int status;
 
-        /**
-         * @param status the HTTP status to refuse the request with
-         * @param message a human-readable explanation, sent as the response body
-         */
         public HandshakeException(int status, String message)
         {
             super(message);
             this.status = status;
         }
 
-        /**
-         * @return the HTTP status to refuse the request with
-         */
         public int status()
         {
             return status;

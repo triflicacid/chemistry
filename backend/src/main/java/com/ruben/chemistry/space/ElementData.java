@@ -3,8 +3,7 @@ package com.ruben.chemistry.space;
 import com.ruben.chemistry.core.Elements;
 
 /**
- * Per-element constants the 3D embedder needs: covalent and van der Waals radii and the
- * count of valence electrons.
+ * Per-element constants the 3D embedder needs: covalent and van der Waals radii.
  */
 public final class ElementData
 {
@@ -36,28 +35,19 @@ public final class ElementData
     {
     }
 
-    /**
-     * @param element an element symbol
-     * @return the atomic number, or 0 if the symbol is not an element (e.g. a wildcard)
-     */
+    /** Returns the atomic number, or 0 if the symbol is not an element, such as a wildcard. */
     public static int numberOf(String element)
     {
         return Elements.isSymbol(element) ? Elements.atomicNumberOf(element) : 0;
     }
 
-    /**
-     * @param atomicNumber an atomic number, or 0 if unknown
-     * @return the covalent radius in angstroms
-     */
+    /** Returns the covalent radius in angstroms, for an atomic number of 0 if unknown. */
     public static double covalentRadius(int atomicNumber)
     {
         return atomicNumber >= 1 && atomicNumber <= COVALENT.length ? COVALENT[atomicNumber - 1] : DEFAULT_COVALENT;
     }
 
-    /**
-     * @param atomicNumber an atomic number, or 0 if unknown
-     * @return the van der Waals radius in angstroms
-     */
+    /** Returns the van der Waals radius in angstroms, for an atomic number of 0 if unknown. */
     public static double vanDerWaalsRadius(int atomicNumber)
     {
         return atomicNumber >= 1 && atomicNumber <= VAN_DER_WAALS.length ? VAN_DER_WAALS[atomicNumber - 1] : DEFAULT_VAN_DER_WAALS;

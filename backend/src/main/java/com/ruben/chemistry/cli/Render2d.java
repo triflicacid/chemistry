@@ -78,10 +78,6 @@ final class Render2d
     {
     }
 
-    /**
-     * @param args the SMILES string to draw, followed by any options
-     * @throws IOException if the document cannot be written
-     */
     public static void main(String[] args) throws IOException
     {
         List<String> arguments = List.of(args);
@@ -124,8 +120,6 @@ final class Render2d
     /**
      * Draws the molecule the arguments name.
      *
-     * @param arguments the SMILES string to draw, followed by any options
-     * @return the SVG document
      * @throws IllegalArgumentException if the arguments name no one molecule, or an option is not understood
      */
     public static String render(List<String> arguments)
@@ -137,9 +131,6 @@ final class Render2d
     /**
      * Draws one molecule.
      *
-     * @param smiles the molecule, written in SMILES
-     * @param options how to draw it
-     * @return the SVG document
      * @throws IllegalArgumentException if the molecule cannot be read or laid out
      */
     static String render(String smiles, CliOptions options)

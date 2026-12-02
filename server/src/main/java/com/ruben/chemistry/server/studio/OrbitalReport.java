@@ -9,28 +9,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The molecular orbitals of a session, or of some of its molecules each on its own, as the energy levels of Hartree-Fock
- * calculations.
+ * Molecular orbitals (Hartree-Fock energy levels) of a session, or of some of its molecules each on its own.
  *
- * @param type always {@code orbitals.result}
- * @param sessionId the session this describes
- * @param version the version of the session whose geometry the orbitals were calculated from
- * @param status {@code complete}, {@code unavailable} if there are no orbitals of the kind asked for, as when a closed-shell
- *     calculation is asked of electrons that do not pair up, or {@code failed}
- * @param requested the model the client asked for, which is not always the one that was used
- * @param fragments the molecules the client asked for, each as an atom of it, in the order asked; empty for the whole session
- *     calculated as one
- * @param model the kind of calculation that was made: {@code rhf}, {@code uhf} or {@code rohf}, or {@code mixed} if the
- *     molecules were not all calculated the same way; {@code null} if there was none
- * @param electrons how many electrons the calculations treat explicitly, which is every electron less those of any core
- *     replaced by a core potential; zero if there are no orbitals
- * @param channels the sets of orbitals: one, or a set for each spin in an unrestricted calculation, for each molecule asked
- *     for; empty if there are none
- * @param totalEnergy the total energy of the calculation, in hartree, which for several molecules is the sum of theirs, or
- *     {@code null} if there are no orbitals
- * @param iterations how many Fock builds it took, all together, or {@code null} if there are no orbitals
- * @param elapsedMs how long the calculation took, in milliseconds
- * @param message why there are no orbitals, or {@code null} if there are
+ * @param status {@code complete}, {@code unavailable} or {@code failed}
+ * @param fragments each molecule asked for as an atom of it; empty for the whole session as one
+ * @param model {@code mixed} if molecules differ; {@code null} if none
+ * @param electrons electrons treated explicitly, excluding any core replaced by a core potential
+ * @param totalEnergy in hartree, summed over molecules; {@code null} if no orbitals
+ * @param iterations total Fock builds; {@code null} if no orbitals
+ * @param elapsedMs milliseconds
  */
 public record OrbitalReport(
         String type,
@@ -56,13 +43,11 @@ public record OrbitalReport(
     /**
      * One set of orbitals.
      *
-     * @param fragment an atom of the molecule the set is of, or {@code null} if it is of the session calculated as one
-     * @param spin {@code restricted} where both spins share the set, or {@code alpha} or {@code beta}
-     * @param homo the index of the highest orbital that holds electrons, or {@code null} if none does
-     * @param atoms the atoms the calculation was of, whose order the orbitals' weights follow
-     * @param flatness how far the atoms lie off the plane they lie closest to, as a root mean square distance in ångström, or
-     *     {@code null} if there are fewer than three or they lie on a line, where there is no one plane
-     * @param levels the orbitals, the lowest in energy first
+     * @param fragment {@code null} for the session as one
+     * @param homo {@code null} if no orbital is occupied
+     * @param atoms in the order of the orbitals' weights
+     * @param flatness RMS distance from the best-fit plane, in ångström; {@code null} if fewer than three atoms or collinear
+     * @param levels lowest energy first
      */
     public record Channel(String fragment, String spin, Integer homo, List<String> atoms, Double flatness, List<Level> levels)
     {
@@ -71,13 +56,10 @@ public record OrbitalReport(
     /**
      * One orbital.
      *
-     * @param index which orbital it is, counting from the lowest in energy at zero
-     * @param energy its energy, in hartree
-     * @param occupancy how many electrons it holds: two, one or none
-     * @param weights how much of the orbital is on each atom, in the order of the channel's atoms, each as the share in its s
-     *     functions, then its p, then its d and higher, so three numbers an atom; they add up to one
-     * @param pi how much of the orbital is pi, from zero for a sigma orbital to one for a pi orbital, which is its share in the p
-     *     functions that point out of the plane of the atoms; {@code null} if the atoms are not flat enough for sigma and pi to mean something
+     * @param energy in hartree
+     * @param occupancy electrons held: 0, 1 or 2
+     * @param weights per atom in the channel's atom order, the share in its s, then p, then d and higher functions; sums to one
+     * @param pi 0 for sigma to 1 for pi, the share in p functions out of the atoms' plane; {@code null} if the atoms are not flat
      */
     public record Level(int index, double energy, int occupancy, List<Double> weights, Double pi)
     {
@@ -86,24 +68,15 @@ public record OrbitalReport(
     /**
      * The orbitals of one molecule, or of the whole session.
      *
-     * @param fragment an atom of the molecule, or {@code null} for the whole session
-     * @param model the kind of calculation that made them
-     * @param orbitals the orbitals
-     * @param atoms the atom each site of the calculation is, in site order
-     * @param positions where each of those atoms is, in ångström
+     * @param fragment {@code null} for the whole session
+     * @param atoms the atom of each site, in site order
+     * @param positions in ångström
      */
     public record Piece(String fragment, String model, MolecularOrbitals orbitals, List<String> atoms, List<Vec3> positions)
     {
     }
 
-    /**
-     * @param session the session the geometry is of
-     * @param described the geometry that was calculated from
-     * @param requested the model the client asked for
-     * @param fragments the molecules the client asked for
-     * @param pieces the orbitals of each, in that order
-     * @return the levels, with no time taken yet: see {@link #elapsed}
-     */
+    /** Builds the levels with no time taken yet. */
     public static OrbitalReport of(StudioSession session, StudioSession.Described described, String requested, List<String> fragments, List<Piece> pieces)
     {
         List<Channel> channels = new ArrayList<>();
@@ -135,12 +108,7 @@ public record OrbitalReport(
                 List.copyOf(channels), energy, iterations, 0, null);
     }
 
-    /**
-     * @param piece the calculation
-     * @param channel a set of its orbitals
-     * @param index which orbital of the set
-     * @return how much of the orbital is on each atom, by kind of function, to four places, which is as fine as can be read
-     */
+    /** The share of an orbital on each atom by kind of function, rounded to four places. */
     private static List<Double> weights(Piece piece, MolecularOrbitals.Channel channel, int index)
     {
         double[][] shares = OrbitalComposition.gross(piece.orbitals(), channel, index, piece.atoms().size());
@@ -155,37 +123,18 @@ public record OrbitalReport(
         return List.copyOf(flat);
     }
 
-    /**
-     * @param milliseconds how long the calculation took
-     * @return this report, saying it took that long
-     */
     public OrbitalReport elapsed(long milliseconds)
     {
         return new OrbitalReport(type, sessionId, version, status, requested, fragments, model, electrons, channels, totalEnergy, iterations, milliseconds, message);
     }
 
-    /**
-     * @param session the session that has no orbitals to show
-     * @param version the version of the geometry
-     * @param requested the model the client asked for
-     * @param fragments the molecules the client asked for
-     * @param message why
-     * @return a report that says so and nothing else
-     */
+    /** A report with no orbitals to show. */
     public static OrbitalReport unavailable(StudioSession session, long version, String requested, List<String> fragments, String message)
     {
         return new OrbitalReport(TYPE, session.sessionId(), version, "unavailable", requested, List.copyOf(fragments), null, 0, List.of(), null, null, 0, message);
     }
 
-    /**
-     * @param session the session whose orbitals could not be calculated
-     * @param version the version of the geometry
-     * @param requested the model the client asked for
-     * @param fragments the molecules the client asked for
-     * @param elapsedMs how long it was tried for, in milliseconds
-     * @param message why
-     * @return a report that says so and nothing else
-     */
+    /** A report that the orbitals failed. */
     public static OrbitalReport failed(StudioSession session, long version, String requested, List<String> fragments, long elapsedMs, String message)
     {
         return new OrbitalReport(TYPE, session.sessionId(), version, "failed", requested, List.copyOf(fragments), null, 0, List.of(), null, null, elapsedMs, message);

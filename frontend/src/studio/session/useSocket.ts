@@ -19,7 +19,7 @@ export interface SocketEvents {
 /** What the other session hooks need of the connection. */
 export interface SessionLink {
   socketRef: RefObject<StudioSocket | null>;
-  /** The latest state, which is ahead of `state` between a change and the render that shows it. */
+  /** The latest state, ahead of `state` until the next render. */
   held: RefObject<SessionState | null>;
   adopt: (next: SessionState) => void;
   note: (message: string, failed?: boolean, preformatted?: boolean) => void;
@@ -37,11 +37,7 @@ export interface Socket extends SessionLink {
 }
 
 /**
- * Connects to the editing channel and opens whatever the URL asks for, keeping the state the
- * server sends. A molecule ID that no longer exists falls back to the SMILES beside it.
- *
- * @param api the client to store molecules with
- * @param events how the optimisation is told of what happens to the session
+ * Connects to the editing channel and opens what the URL asks for; a missing molecule ID falls back to the SMILES beside it.
  */
 export function useSocket(api: ChemistryApi, events: RefObject<SocketEvents>): Socket {
   const [phase, setPhase] = useState<SessionPhase>({ kind: "connecting" });
@@ -67,7 +63,7 @@ export function useSocket(api: ChemistryApi, events: RefObject<SocketEvents>): S
         setGeometry(null);
         events.current.reset();
       }
-      // the molecule saved is what a reload should open, since it holds the edits and the molecule opened does not
+      // reload should open the saved molecule, since it holds the edits
       if (next.saved_molecule_id && next.saved_molecule_id !== held.current?.saved_molecule_id) {
         describing(next.saved_molecule_id, next.smiles);
       }
@@ -91,7 +87,7 @@ export function useSocket(api: ChemistryApi, events: RefObject<SocketEvents>): S
       } catch (cause) {
         const message = reason(cause);
         setPhase(isUnknownMolecule(cause) ? { kind: "wanted", message } : { kind: "failed", message });
-        // the server's SMILES errors point at the fault with a caret, which only lines up in a fixed-width font
+        // SMILES error carets only line up in a fixed-width font
         note(message, true, true);
       }
     },
@@ -137,7 +133,7 @@ export function useSocket(api: ChemistryApi, events: RefObject<SocketEvents>): S
       onReady: () => {
         greetings += 1;
 
-        // the first greeting is the one connect() resolves on; a later one means the socket dropped and came back
+        // a greeting after the first means the socket reconnected
         if (greetings === 1 || !held.current) {
           return;
         }
@@ -153,8 +149,7 @@ export function useSocket(api: ChemistryApi, events: RefObject<SocketEvents>): S
           });
       },
       onDrop: (why) => {
-        // the server finishes the optimisation and sends its result to whichever connection holds the session, which
-        // may be the next one, so what is shown stops here and the result is still applied if it arrives
+        // a result may arrive on the next connection, so stop showing progress but still apply it
         events.current.dropped();
         note(`The connection dropped (${why}); reconnecting`, true);
       },
@@ -167,7 +162,7 @@ export function useSocket(api: ChemistryApi, events: RefObject<SocketEvents>): S
     });
     socketRef.current = socket;
 
-    // the server says how strained the geometry is whenever it has had time to work it out; one older than what is held is stale
+    // a strain older than the one held is stale
     const hearGeometry = socket.on<GeometryResult>("geometry.result", (result) => {
       if (held.current && held.current.session_id !== result.session_id) {
         return;

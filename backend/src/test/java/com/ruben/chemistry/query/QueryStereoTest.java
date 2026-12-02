@@ -179,8 +179,7 @@ class QueryStereoTest
                 .setDoubleBondStereo(qCa, qCb, DoubleBondStereo.SAME_SIDE)
                 .build();
 
-            // qCb has nothing to measure against, so it contributes no reference position
-            // so the set stays one a search can complete
+            // qCb has nothing to measure against, so it adds no reference position and the set stays completable
             assertDependenciesAre(only(QueryStereo.of(query).reading(qCa)), qC, qCa, qCb);
         }
 
@@ -194,8 +193,7 @@ class QueryStereoTest
             assertThat(only(stereo.reading(nthAtom(query, 0)))).isInstanceOf(QueryStereo.ChiralityConstraint.class);
             assertThat(only(stereo.reading(nthAtom(query, 5)))).isInstanceOf(QueryStereo.DoubleBondConstraint.class);
 
-            // the stereocentre is the reference the configuration is measured against at its end of
-            // the double bond, and that endpoint is in turn one of its neighbours, so both read both
+            // the stereocentre is the endpoint's reference and the endpoint is its neighbour, so both read both
             assertThat(stereo.reading(nthAtom(query, 1))).hasSize(2);
             assertThat(stereo.reading(nthAtom(query, 3))).hasSize(2);
         }
@@ -289,9 +287,7 @@ class QueryStereoTest
         assertThat(IdentitySet.copyOf(constraint.dependencies())).isEqualTo(IdentitySet.copyOf(List.of(expected)));
     }
 
-    /**
-     * @return the position {@code bond}'s configuration is measured against at {@code endpoint}
-     */
+    /** The position {@code bond}'s configuration is measured against at {@code endpoint}. */
     private static QueryAtom referenceAtom(Query query, QueryBond bond, QueryAtom endpoint)
     {
         return query.referenceBondOf(bond, endpoint).orElseThrow().getOther(endpoint);

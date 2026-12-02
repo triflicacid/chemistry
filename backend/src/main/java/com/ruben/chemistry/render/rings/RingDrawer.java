@@ -8,27 +8,21 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * Draws ring systems: places their rings, then redraws the system if the first drawing collides with itself.
- * Drawings are cached.
- */
+/** Draws ring systems by placing their rings, then redrawing a system that collides with itself; drawings are cached. */
 public final class RingDrawer
 {
     private final RingEffort effort;
     private final Map<List<List<Identity>>, List<Map<Atom, Point>>> found = new HashMap<>();
 
-    /**
-     * @param effort what to try and how hard
-     * @throws NullPointerException if {@code effort} is {@code null}
-     */
     public RingDrawer(RingEffort effort)
     {
         this.effort = Objects.requireNonNull(effort, "effort");
     }
 
     /**
-     * @param rings the rings of one connected ring system, each as its atoms in the order they are joined around it
-     * @return where every atom of the system sits in each drawing, best first, with at most as many as the effort wants
+     * Draws one connected ring system, giving each drawing's atom positions, best first.
+     *
+     * @param rings each ring as its atoms in the order they are joined around it
      */
     public List<Map<Atom, Point>> draw(List<List<Atom>> rings)
     {

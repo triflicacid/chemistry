@@ -19,11 +19,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-/**
- * A SMARTS substructure pattern: a graph of {@link QueryAtom} positions connected by
- * {@link QueryBond}s, each matched against a real molecule by its own predicate rather than
- * a fixed element or bond order.
- */
+/** A SMARTS substructure pattern: {@link QueryAtom} positions connected by {@link QueryBond}s. */
 public final class Query implements MatchingQuery
 {
     private final List<QueryAtom> atoms;
@@ -37,8 +33,6 @@ public final class Query implements MatchingQuery
     /**
      * Reads a query written in SMARTS.
      *
-     * @param smarts the SMARTS pattern
-     * @return the query it describes
      * @throws com.ruben.chemistry.notation.InvalidNotationException if the pattern is not valid SMARTS
      */
     public static Query fromSmarts(String smarts)
@@ -46,14 +40,7 @@ public final class Query implements MatchingQuery
         return new SmartsParser(smarts).parseQuery();
     }
 
-    /**
-     * Creates a query from already-built atom and bond lists.
-     *
-     * @param atoms the atom positions of the query, in the order they were added
-     * @param bonds the bond positions of the query
-     * @param chirality each stereocentre's declared chirality and hydrogen slot, keyed by atom identity
-     * @param doubleBondStereo each bond's declared stereo configuration, keyed by bond identity
-     */
+    /** Chirality and double bond stereo maps are keyed by reference identity. */
     Query(List<QueryAtom> atoms, List<QueryBond> bonds, Map<QueryAtom, DeclaredChirality> chirality, Map<QueryBond, DoubleBondStereo> doubleBondStereo)
     {
         this.atoms = List.copyOf(atoms);
@@ -63,69 +50,43 @@ public final class Query implements MatchingQuery
         this.doubleBondStereoByBond = IdentityMap.copyOf(doubleBondStereo);
     }
 
-    /**
-     * Searches {@code molecule} for every occurrence of this query, as {@link SubstructureMatcher#findMatches(Query)} does.
-     *
-     * @param molecule the molecule to search
-     * @return every way this query matched {@code molecule}, empty if it didn't match at all
-     */
     @Override
     public List<Match> findMatches(Molecule molecule)
     {
         return new SubstructureMatcher(molecule).findMatches(this);
     }
 
-    /**
-     * Tests whether this query matches {@code molecule} at all, stopping at the first match
-     * found rather than enumerating every one.
-     *
-     * @param molecule the molecule to test
-     * @return {@code true} if this query matches some substructure of {@code molecule}
-     */
+    /** Stops at the first match rather than enumerating every one. */
     @Override
     public boolean matches(Molecule molecule)
     {
         return new SubstructureMatcher(molecule).matches(this);
     }
 
-    /**
-     * @return this query's atom positions
-     */
     public List<QueryAtom> atoms()
     {
         return atoms;
     }
 
-    /**
-     * @return this query's bond positions
-     */
     public List<QueryBond> bonds()
     {
         return bonds;
     }
 
-    /**
-     * @return the number of atom positions in this query
-     */
     public int atomCount()
     {
         return atoms.size();
     }
 
-    /**
-     * Returns this query's first atom position - the position a recursive sub-pattern
-     * binds to the atom it's being tested against.
-     *
-     * @return this query's first atom position, or empty if it has none
-     */
+    /** The first atom position, which a recursive sub-pattern binds to its tested atom; empty if there is none. */
     public Optional<QueryAtom> anchorAtom()
     {
         return atoms.isEmpty() ? Optional.empty() : Optional.of(atoms.getFirst());
     }
 
     /**
-     * @param atom an atom position of this query, by reference identity
-     * @return the bond positions incident to {@code atom}, in no particular order
+     * The bond positions incident to {@code atom}, in no particular order.
+     *
      * @throws IllegalArgumentException if {@code atom} is not part of this query
      */
     public List<QueryBond> bondsOf(QueryAtom atom)
@@ -139,9 +100,8 @@ public final class Query implements MatchingQuery
     }
 
     /**
-     * @param first one atom position, by reference identity
-     * @param second the other atom position, by reference identity
-     * @return the bond position between {@code first} and {@code second}, or empty if they are not directly bonded
+     * The bond position between two atom positions, or empty if they aren't directly bonded.
+     *
      * @throws IllegalArgumentException if {@code first} is not part of this query
      */
     public Optional<QueryBond> bondBetween(QueryAtom first, QueryAtom second)
@@ -149,27 +109,20 @@ public final class Query implements MatchingQuery
         return Optional.ofNullable(bondsByNeighbour.apply(first).get(second));
     }
 
-    /**
-     * @param atom an atom position of this query, by reference identity
-     * @return every bonded neighbour position, mapped against the bond position between them
-     * @throws IllegalArgumentException if {@code atom} is not part of this query
-     */
     private Map<QueryAtom, QueryBond> buildBondsByNeighbour(QueryAtom atom)
     {
         Map<QueryAtom, QueryBond> byNeighbour = new IdentityHashMap<>();
         for (QueryBond bond : bondsOf(atom))
         {
-            // putIfAbsent so a repeated pair resolves to the same bond a scan of bondsOf would find
+            // a repeated pair keeps the first bond, as a scan of bondsOf would
             byNeighbour.putIfAbsent(bond.getOther(atom), bond);
         }
         return byNeighbour;
     }
 
     /**
-     * Returns the declared chirality requirement for a query atom, if any.
+     * The declared chirality of a query atom, if any.
      *
-     * @param atom an atom position of this query, by reference identity
-     * @return the declared chirality
      * @throws IllegalArgumentException if {@code atom} is not part of this query
      */
     public Optional<Chirality> chiralityOf(QueryAtom atom)
@@ -179,10 +132,8 @@ public final class Query implements MatchingQuery
     }
 
     /**
-     * Returns whether a stereocentre's declared chirality counts an implicit hydrogen among its neighbours,
+     * Whether the declared chirality counts an implicit hydrogen among the neighbours.
      *
-     * @param atom an atom position of this query, by reference identity
-     * @return {@code true} if {@code atom}'s declared chirality counts an implicit hydrogen
      * @throws IllegalArgumentException if {@code atom} is not part of this query
      */
     public boolean chiralityIncludesImplicitHydrogen(QueryAtom atom)
@@ -192,9 +143,6 @@ public final class Query implements MatchingQuery
         return declared != null && declared.includesImplicitHydrogen();
     }
 
-    /**
-     * @throws IllegalArgumentException if {@code atom} is not one of this query's atom positions
-     */
     private void requireAtom(QueryAtom atom)
     {
         if (!incidentBonds.get().containsKey(atom))
@@ -203,48 +151,32 @@ public final class Query implements MatchingQuery
         }
     }
 
-    /**
-     * Returns only the atom positions that declare a chirality requirement.
-     *
-     * @return each stereocentre's declared chirality, keyed by atom reference identity
-     */
+    /** Declared chirality of the stereocentres only, keyed by atom identity. */
     Map<QueryAtom, DeclaredChirality> declaredChirality()
     {
         return chiralityByAtom;
     }
 
-    /**
-     * Returns only the bond positions that declare a stereo configuration requirement.
-     *
-     * @return each stereo bond's declared configuration, relative to the references described by {@link #doubleBondStereoOf}
-     */
+    /** Declared configuration of the stereo bonds only, relative to the references of {@link #doubleBondStereoOf}. */
     Map<QueryBond, DoubleBondStereo> declaredDoubleBondStereo()
     {
         return doubleBondStereoByBond;
     }
 
-    /**
-     * @return query's declared stereochemistry requirements.
-     */
     QueryStereo stereo()
     {
         return stereo.get();
     }
 
-    /**
-     * @param chirality the declared chirality
-     * @param includesImplicitHydrogen whether an implicit hydrogen is the first of the neighbours
-     */
+    /** @param includesImplicitHydrogen whether an implicit hydrogen is the first of the neighbours */
     record DeclaredChirality(Chirality chirality, boolean includesImplicitHydrogen)
     {
     }
 
     /**
-     * Returns the declared stereo configuration requirement for a query bond, if any.
+     * The declared stereo configuration of a query bond, relative to each endpoint's default
+     * reference substituent (the first other bond in {@link #bondsOf} order); empty if none.
      *
-     * @param bond a bond position of this query, by reference identity
-     * @return the declared configuration, relative to each endpoint's default reference
-     *     substituent (the first other bond in {@link #bondsOf} insertion order), or empty if none
      * @throws IllegalArgumentException if {@code bond} is not part of this query
      */
     public Optional<DoubleBondStereo> doubleBondStereoOf(QueryBond bond)
@@ -254,13 +186,9 @@ public final class Query implements MatchingQuery
     }
 
     /**
-     * Returns the bond position to an endpoint's default reference substituent, the one a
-     * configuration declared on {@code bond} is measured against at that end.
+     * The bond to {@code endpoint}'s default reference substituent: its first bond other than
+     * {@code bond}, or empty if it has none.
      *
-     * @param bond a bond position of this query, by reference identity
-     * @param endpoint one of {@code bond}'s endpoints, by reference identity
-     * @return the first of {@code endpoint}'s bonds in {@link #bondsOf} order other than
-     *     {@code bond} itself, or empty if it has none
      * @throws IllegalArgumentException if {@code endpoint} is not part of this query
      */
     Optional<QueryBond> referenceBondOf(QueryBond bond, QueryAtom endpoint)
@@ -275,9 +203,6 @@ public final class Query implements MatchingQuery
         return Optional.empty();
     }
 
-    /**
-     * @throws IllegalArgumentException if {@code bond} is not one of this query's bonds
-     */
     private void requireBond(QueryBond bond)
     {
         if (bonds.stream().noneMatch(candidate -> candidate == bond))
@@ -286,11 +211,6 @@ public final class Query implements MatchingQuery
         }
     }
 
-    /**
-     * @param atoms the atom positions of the query
-     * @param bonds the bond positions of the query
-     * @return a map from each atom position to its incident-bond list
-     */
     private static Map<QueryAtom, List<QueryBond>> buildIncidentBonds(List<QueryAtom> atoms, List<QueryBond> bonds)
     {
         Map<QueryAtom, List<QueryBond>> adjacency = new IdentityHashMap<>();
@@ -321,10 +241,6 @@ public final class Query implements MatchingQuery
         private final Map<QueryAtom, DeclaredChirality> chirality = new IdentityHashMap<>();
         private final Map<QueryBond, DoubleBondStereo> doubleBondStereo = new IdentityHashMap<>();
 
-        /**
-         * @param atom the atom position to add
-         * @return this builder, for chaining
-         */
         public Builder addAtom(QueryAtom atom)
         {
             added.add(atom);
@@ -332,10 +248,6 @@ public final class Query implements MatchingQuery
             return this;
         }
 
-        /**
-         * @param atoms the atom positions to add
-         * @return this builder, for chaining
-         */
         public Builder addAtoms(QueryAtom... atoms)
         {
             for (QueryAtom atom : atoms)
@@ -346,10 +258,8 @@ public final class Query implements MatchingQuery
         }
 
         /**
-         * @param first one endpoint, previously added
-         * @param second the other endpoint, previously added
-         * @param predicate the condition a real bond must satisfy to match this position
-         * @return this builder, for chaining
+         * Adds a bond between two previously added atom positions.
+         *
          * @throws IllegalArgumentException if either atom was not added via {@link #addAtom}
          */
         public Builder addBond(QueryAtom first, QueryAtom second, BondPredicate predicate)
@@ -361,12 +271,9 @@ public final class Query implements MatchingQuery
         }
 
         /**
-         * Declares a previously added atom position as a stereocentre, relative to the
-         * fixed neighbour order documented on {@link Query#chiralityOf(QueryAtom)}.
+         * Declares an atom position as a stereocentre.
          *
-         * @param atom a previously added atom position, by reference identity
-         * @param chirality the declared chirality, or {@code null} to remove any previously declared chirality
-         * @return this builder, for chaining
+         * @param chirality the declared chirality, or {@code null} to remove it
          * @throws IllegalArgumentException if {@code atom} was not added via {@link #addAtom}
          */
         public Builder setChirality(QueryAtom atom, Chirality chirality)
@@ -375,14 +282,9 @@ public final class Query implements MatchingQuery
         }
 
         /**
-         * Declares a previously added atom position as a stereocentre whose neighbours include an
-         * implicit hydrogen, as {@code [C@H]} writes, held first in the order the chirality is
-         * relative to.
+         * Declares a stereocentre whose neighbours include an implicit hydrogen held first, as {@code [C@H]} writes.
          *
-         * @param atom a previously added atom position, by reference identity
-         * @param chirality the declared chirality, or {@code null} to remove any previously declared chirality
-         * @param includesImplicitHydrogen whether an implicit hydrogen is the first of {@code atom}'s neighbours
-         * @return this builder, for chaining
+         * @param chirality the declared chirality, or {@code null} to remove it
          * @throws IllegalArgumentException if {@code atom} was not added via {@link #addAtom}
          */
         public Builder setChirality(QueryAtom atom, Chirality chirality, boolean includesImplicitHydrogen)
@@ -400,14 +302,9 @@ public final class Query implements MatchingQuery
         }
 
         /**
-         * Declares the stereo configuration of the bond between two previously bonded atom
-         * positions, relative to the default reference substituent documented on
-         * {@link Query#doubleBondStereoOf(QueryBond)}.
+         * Declares the stereo configuration of a bond, relative to the default reference substituents of {@link Query#doubleBondStereoOf(QueryBond)}.
          *
-         * @param first one endpoint
-         * @param second the other endpoint
-         * @param stereo the declared configuration, or {@code null} to remove any previously declared stereo
-         * @return this builder, for chaining
+         * @param stereo the declared configuration, or {@code null} to remove it
          * @throws IllegalArgumentException if no bond exists between {@code first} and {@code second}
          */
         public Builder setDoubleBondStereo(QueryAtom first, QueryAtom second, DoubleBondStereo stereo)
@@ -428,28 +325,16 @@ public final class Query implements MatchingQuery
             return this;
         }
 
-        /**
-         * @return the built query
-         */
         public Query build()
         {
             return new Query(atoms, bonds, chirality, doubleBondStereo);
         }
 
-        /**
-         * @param first one endpoint
-         * @param second the other endpoint
-         * @return the bond between the two positions, in either direction, or {@code null} if they are not bonded
-         */
         private QueryBond findBond(QueryAtom first, QueryAtom second)
         {
             return bonds.stream().filter(bond -> bond.matches(first, second)).findFirst().orElse(null);
         }
 
-        /**
-         * @param atom the atom position to check, by reference identity
-         * @throws IllegalArgumentException if {@code atom} was not added via {@link #addAtom}
-         */
         private void requireAdded(QueryAtom atom)
         {
             if (!added.contains(atom))

@@ -8,17 +8,14 @@ import java.util.OptionalInt;
 /**
  * One atom of a {@link Depiction}.
  *
- * @param placementIndex this placement's own index within its depiction's atoms, which a {@link BondPlacement} refers to
- * @param element the canonical element symbol, e.g. {@code "C"}, {@code "Cl"}, or {@code "*"} for a wildcard atom
- * @param isotope the mass number to label this atom with, or empty to leave it unlabelled
- * @param charge the net formal charge, {@code 0} if uncharged
- * @param hydrogens how many hydrogens are gathered into this atom's own label
- * @param aromatic whether this atom is aromatic
- * @param vertex whether this atom is left as a bare corner of the drawing rather than written out (skeletal carbon)
- * @param sourceAtom the index of the {@link Molecule#atoms() molecule atom} this came from, or empty if it is a hydrogen the depiction made up
- * @param fragment the index of the disconnected part of the molecule this belongs to, counting from {@code 0} in order of
- *     each part's first atom in {@link Molecule#atoms()}
- * @param position where this atom sits, in depiction space
+ * @param placementIndex index within the depiction's atoms
+ * @param element canonical element symbol, {@code "*"} for a wildcard atom
+ * @param isotope mass number to label, or empty for none
+ * @param hydrogens hydrogens gathered into the atom's label
+ * @param vertex whether the atom is a bare corner rather than written out
+ * @param sourceAtom index of the {@link Molecule#atoms() molecule atom}, or empty for a hydrogen the depiction made up
+ * @param fragment index of the disconnected part, counted from 0 by first atom
+ * @param position position in depiction space
  */
 public record AtomPlacement(
     int placementIndex,
@@ -48,16 +45,7 @@ public record AtomPlacement(
         }
     }
 
-    /**
-     * @param placementIndex this placement's own index within its depiction
-     * @param element the canonical element symbol
-     * @param isotope the mass number to label this atom with, or empty to leave it unlabelled
-     * @param charge the net formal charge
-     * @param aromatic whether this atom is aromatic
-     * @param sourceAtom the molecule atom this came from, or empty for a made-up hydrogen
-     * @param position where this atom sits
-     * @return that atom, carrying no hydrogens in its own label
-     */
+    /** An atom with no hydrogens in its own label. */
     public static AtomPlacement of(
         int placementIndex,
         String element,
@@ -70,45 +58,31 @@ public record AtomPlacement(
         return new AtomPlacement(placementIndex, element, isotope, charge, 0, aromatic, false, sourceAtom, 0, position);
     }
 
-    /**
-     * @return whether this atom stands for a hydrogen the molecule left implicit, so has no atom of its own
-     */
+    /** Whether this atom is an implicit hydrogen the depiction made explicit. */
     public boolean isGeneratedHydrogen()
     {
         return sourceAtom.isEmpty();
     }
 
-    /**
-     * @param vertex whether the atom is left as a bare corner of the drawing rather than written out
-     * @return this placement, drawn that way
-     */
+    /** This placement drawn as a vertex or not. */
     public AtomPlacement asVertex(boolean vertex)
     {
         return new AtomPlacement(placementIndex, element, isotope, charge, hydrogens, aromatic, vertex, sourceAtom, fragment, position);
     }
 
-    /**
-     * @param fragment the index of the disconnected part of the molecule the atom belongs to
-     * @return this placement, in that fragment
-     */
+    /** This placement in another fragment. */
     public AtomPlacement inFragment(int fragment)
     {
         return new AtomPlacement(placementIndex, element, isotope, charge, hydrogens, aromatic, vertex, sourceAtom, fragment, position);
     }
 
-    /**
-     * @param placementIndex the index the atom should have instead
-     * @return this placement, renumbered
-     */
+    /** This placement renumbered. */
     public AtomPlacement withIndex(int placementIndex)
     {
         return new AtomPlacement(placementIndex, element, isotope, charge, hydrogens, aromatic, vertex, sourceAtom, fragment, position);
     }
 
-    /**
-     * @param position where the atom should sit instead
-     * @return this placement, moved
-     */
+    /** This placement moved. */
     public AtomPlacement at(Point position)
     {
         return new AtomPlacement(placementIndex, element, isotope, charge, hydrogens, aromatic, vertex, sourceAtom, fragment, position);

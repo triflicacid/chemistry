@@ -19,10 +19,7 @@ final class SvgPanels
     {
     }
 
-    /**
-     * @param documents SVG document contents
-     * @return them in a row
-     */
+    /** Returns the documents in a row. */
     static String row(List<String> documents)
     {
         if (documents.size() == 1)

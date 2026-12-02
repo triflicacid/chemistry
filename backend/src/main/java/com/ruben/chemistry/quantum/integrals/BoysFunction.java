@@ -1,14 +1,9 @@
 package com.ruben.chemistry.quantum.integrals;
 
-/**
- * The Boys function {@code F_n(x) = \int_0^1 t^(2n) exp(-x t^2) dt}, which turns the Coulomb
- * integrals over Gaussians into closed forms.
- */
+/** The Boys function {@code F_n(x) = \int_0^1 t^(2n) exp(-x t^2) dt}, which gives closed forms for Gaussian Coulomb integrals. */
 public final class BoysFunction
 {
-    /**
-     * Above this {@code x} the error function in {@code F_0(x) = sqrt(pi / x) erf(sqrt(x)) / 2} is one to machine precision.
-     */
+    /** Above this {@code x} the error function in {@code F_0(x) = sqrt(pi / x) erf(sqrt(x)) / 2} is one to machine precision. */
     private static final double LARGE = 35.0;
 
     private static final double CONVERGENCE = 1.0e-17;
@@ -19,9 +14,10 @@ public final class BoysFunction
     }
 
     /**
-     * @param maxOrder the highest order wanted, at least 0
-     * @param x the argument, at least 0
-     * @return {@code F_0(x)} to {@code F_maxOrder(x)}, with {@code F_n(x)} at index {@code n}
+     * Returns {@code F_0(x)} to {@code F_maxOrder(x)}, with {@code F_n(x)} at index {@code n}.
+     *
+     * @param maxOrder at least 0
+     * @param x at least 0
      * @throws IllegalArgumentException if {@code maxOrder} is negative or {@code x} is negative or not a number
      */
     public static double[] values(int maxOrder, double x)
@@ -38,8 +34,7 @@ public final class BoysFunction
         double decay = Math.exp(-x);
         if (x < LARGE)
         {
-            // the series for the highest order has only positive terms, so it loses no precision, and the lower
-            // orders follow by recursing downwards, which does not amplify errors
+            // the top-order series has only positive terms so loses no precision, and lower orders follow by stable downward recursion
             values[maxOrder] = series(maxOrder, x) * decay;
             for (int n = maxOrder; n > 0; n--)
             {
@@ -48,7 +43,7 @@ public final class BoysFunction
         }
         else
         {
-            // the highest orders are tiny here, and recursing upwards from the exact F_0 is stable for large x
+            // the highest orders are tiny here, and upward recursion from the exact F_0 is stable for large x
             values[0] = 0.5 * Math.sqrt(Math.PI / x);
             for (int n = 0; n < maxOrder; n++)
             {
@@ -58,9 +53,7 @@ public final class BoysFunction
         return values;
     }
 
-    /**
-     * @return the sum over k of {@code (2x)^k / ((2n + 1)(2n + 3)...(2n + 2k + 1))}, which is {@code F_n(x) / exp(-x)}
-     */
+    /** Returns the sum over k of {@code (2x)^k / ((2n + 1)(2n + 3)...(2n + 2k + 1))}, which is {@code F_n(x) / exp(-x)}. */
     private static double series(int n, double x)
     {
         double term = 1.0 / (2.0 * n + 1.0);

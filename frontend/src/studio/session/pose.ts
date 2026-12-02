@@ -2,16 +2,13 @@ import {Euler, MathUtils, Quaternion} from "three";
 import type {Vec3} from "../../api/types/structure";
 import type {Pose} from "./messages";
 
-/** Where a molecule sits before anything has moved it: at the scene's origin, not turned. */
+/** Where a molecule sits before it is moved: at the origin, not turned. */
 export const IDENTITY_POSE: Pose = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 
-/** The order the Inspector's angles are applied in. */
+/** The order in which the x, y and z angles are applied. */
 const ORDER = "XYZ";
 
-/**
- * @param pose a pose
- * @returns its rotation as angles about x, y and z in degrees, for showing and editing
- */
+/** A pose's rotation as angles about x, y and z in degrees. */
 export function eulerOf(pose: Pose): Vec3 {
   const { x, y, z, w } = pose.rotation;
   const angles = new Euler().setFromQuaternion(new Quaternion(x, y, z, w), ORDER);
@@ -19,21 +16,13 @@ export function eulerOf(pose: Pose): Vec3 {
   return { x: MathUtils.radToDeg(angles.x), y: MathUtils.radToDeg(angles.y), z: MathUtils.radToDeg(angles.z) };
 }
 
-/**
- * @param pose a pose
- * @param angles the rotation to give it, as angles about x, y and z in degrees
- * @returns the pose with that rotation, and the same position
- */
+/** Sets a pose's rotation from x, y, z angles in degrees, keeping its position. */
 export function withEuler(pose: Pose, angles: Vec3): Pose {
   const turn = new Quaternion().setFromEuler(new Euler(MathUtils.degToRad(angles.x), MathUtils.degToRad(angles.y), MathUtils.degToRad(angles.z), ORDER));
   return { position: pose.position, rotation: { x: turn.x, y: turn.y, z: turn.z, w: turn.w } };
 }
 
-/**
- * @param first a pose
- * @param second another
- * @returns whether they put the molecule in the same place
- */
+/** Whether two poses put the molecule in the same place. */
 export function samePose(first: Pose, second: Pose): boolean {
   const a = first.position;
   const b = second.position;

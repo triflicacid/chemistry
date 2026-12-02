@@ -13,39 +13,33 @@ import {
 } from "three";
 import type { Constraint } from "./dragPlane";
 
-/** How far a guide reaches from the atom it is drawn on, in angstroms. */
+/** Reach of a guide from its atom, in angstroms. */
 export const GUIDE_REACH = 2.5;
 
-/** The colour of each axis, as the scene's own axes draw them. */
+/** The colour of each axis, matching the scene's axes. */
 const AXIS_COLOUR = { x: 0xe41a1c, y: 0x2ca02c, z: 0x1f4fd8 };
 
-/** The colour of the plane that free movement is held to, which belongs to no axis. */
+/** The colour of the free-movement plane. */
 const FREE_COLOUR = 0xb0b0b0;
 
-/** How opaque the plane is. It is faint, so that the molecule shows through it. */
+/** Plane opacity; faint so the molecule shows through. */
 const PLANE_OPACITY = 0.16;
 
-/** What a guide drawn for a constraint is made of, and what it is facing. */
+/** What a guide is made of and whether it faces the camera. */
 export interface Guide {
-  /** The guide, centred on the origin for the caller to place on an atom. */
+  /** Centred on the origin for the caller to place on an atom. */
   group: Group;
-  /** Whether the guide turns to face the camera, as the plane for free movement does. */
+  /** Whether the guide turns to face the camera. */
   facesCamera: boolean;
-  /** Releases what the guide holds. */
+  /** Frees the guide's resources. */
   dispose(): void;
 }
 
-/**
- * Draws how a move held to a constraint would go.
- *
- * @param constraint what a move is held to
- * @returns the guide, which is drawn through everything, since it is there to show where an atom can go
- */
+/** Draws where a move held to `constraint` can go. */
 export function makeGuide(constraint: Constraint): Guide {
   const group = new Group();
   const geometries: BufferGeometry[] = [];
 
-  // arrow along that direction
   if (constraint === "x" || constraint === "y" || constraint === "z") {
     const direction = new Vector3(constraint === "x" ? 1 : 0, constraint === "y" ? 1 : 0, constraint === "z" ? 1 : 0);
     for (const sign of [1, -1]) {
@@ -58,7 +52,6 @@ export function makeGuide(constraint: Constraint): Guide {
     return { group, facesCamera: false, dispose: () => release(group, geometries) };
   }
 
-  // plane
   const colour = constraint === "free" ? FREE_COLOUR : AXIS_COLOUR[normalAxis(constraint)];
   const size = GUIDE_REACH * 2;
   const plane = new PlaneGeometry(size, size);
@@ -70,7 +63,7 @@ export function makeGuide(constraint: Constraint): Guide {
   sheet.renderOrder = outline.renderOrder = 10;
   group.add(sheet, outline);
 
-  // a plane geometry faces +z, so turn it to face the axis the constraint leaves out
+  // a plane faces +z, so turn it to face the omitted axis
   if (constraint !== "free") {
     const normal = new Vector3(normalAxis(constraint) === "x" ? 1 : 0, normalAxis(constraint) === "y" ? 1 : 0, normalAxis(constraint) === "z" ? 1 : 0);
     group.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), normal);
@@ -79,7 +72,7 @@ export function makeGuide(constraint: Constraint): Guide {
   return { group, facesCamera: constraint === "free", dispose: () => release(group, geometries) };
 }
 
-/** The axis a plane constraint leaves out, which is the plane's normal. */
+/** The axis a plane constraint omits, which is its normal. */
 function normalAxis(constraint: "xy" | "yz" | "xz" | Exclude<Constraint, "x" | "y" | "z">): "x" | "y" | "z" {
   switch (constraint) {
     case "yz":
@@ -91,7 +84,7 @@ function normalAxis(constraint: "xy" | "yz" | "xz" | Exclude<Constraint, "x" | "
   }
 }
 
-/** Makes a material see-through and drawn over whatever is in front of it. */
+/** Makes a material see-through and drawn over everything. */
 function overlay<T extends LineBasicMaterial | MeshBasicMaterial>(material: T, opacity: number): T {
   material.transparent = true;
   material.opacity = opacity;

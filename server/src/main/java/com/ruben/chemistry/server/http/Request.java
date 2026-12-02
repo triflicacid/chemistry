@@ -54,35 +54,21 @@ public final class Request
         return Collections.unmodifiableMap(copy);
     }
 
-    /**
-     * @return the request method
-     */
     public HttpMethod method()
     {
         return method;
     }
 
-    /**
-     * @return the path asked for
-     */
     public String path()
     {
         return path;
     }
 
-    /**
-     * @return the values of the {@code :name} segments of the route that matched
-     */
     public Map<String, String> pathParameters()
     {
         return pathParameters;
     }
 
-    /**
-     * @param name a {@code :name} segment of the route
-     * @return its value
-     * @throws IllegalArgumentException if the route has no such segment
-     */
     public String pathParameter(String name)
     {
         String value = pathParameters.get(name);
@@ -93,73 +79,44 @@ public final class Request
         return value;
     }
 
-    /**
-     * @return the query parameters ({@code ?x=y&z=1})
-     */
     public Map<String, String> query()
     {
         return query;
     }
 
-    /**
-     * @param name a query parameter
-     * @return its value, if given
-     */
     public Optional<String> queryParameter(String name)
     {
         return Optional.ofNullable(query.get(name));
     }
 
-    /**
-     * @param name a query parameter, which may be repeated ({@code ?x=a&x=b})
-     * @return every value given for it, in order, or empty if not given
-     */
     public List<String> queryParameters(String name)
     {
         return queryValues.getOrDefault(name, List.of());
     }
 
-    /**
-     * @return every header sent, looked up without regard to case
-     */
+    /** Header names are looked up case-insensitively. */
     public Map<String, List<String>> headers()
     {
         return headers;
     }
 
-    /**
-     * @param name a header name, in any case
-     * @return its first value, if sent
-     */
     public Optional<String> header(String name)
     {
         List<String> values = headers.get(name);
         return values == null || values.isEmpty() ? Optional.empty() : Optional.of(values.getFirst());
     }
 
-    /**
-     * @return whether the request carried a body
-     */
     public boolean hasBody()
     {
         return hasBody;
     }
 
-    /**
-     * @return the body parsed as a JSON object, or empty if there was no body
-     */
     public Optional<Map<String, Object>> body()
     {
         return Optional.ofNullable(body);
     }
 
-    /**
-     * @param type the record the body should fit
-     * @param <T> the record type
-     * @return the body bound to {@code type}
-     * @throws HttpException 400 if there is no body or it does not fit {@code type}
-     * @see RecordConverter#bind
-     */
+    /** Binds the body to a record, answering 400 if it is missing or does not fit. */
     public <T extends Record> T body(Class<T> type)
     {
         try
@@ -172,10 +129,6 @@ public final class Request
         }
     }
 
-    /**
-     * @return the body, for a handler that requires one
-     * @throws HttpException 400 if there is no body
-     */
     public Map<String, Object> requireBody()
     {
         if (body == null)

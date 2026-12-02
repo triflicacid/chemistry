@@ -28,9 +28,6 @@ final class Topology
     /**
      * A bond between two nodes.
      *
-     * @param first one node
-     * @param second the other node
-     * @param order the bond order
      * @param source the index of the molecule bond this is, or -1 for a bond to an implied hydrogen
      */
     record Link(int first, int second, BondOrder order, int source)
@@ -40,9 +37,7 @@ final class Topology
     /**
      * A declared tetrahedral centre.
      *
-     * @param centre the centre node
-     * @param ligands four ligand nodes, so that the triple product of the last three, taken from the centre, has the sign of {@code sign}
-     * @param sign the sign that triple product must have
+     * @param ligands four ligand nodes, where the triple product of the last three from the centre has the sign of {@code sign}
      */
     record Centre(int centre, int[] ligands, int sign)
     {
@@ -51,8 +46,6 @@ final class Topology
     /**
      * A double bond with a declared configuration.
      *
-     * @param first one end
-     * @param second the other end
      * @param firstReference the reference substituent of {@code first}
      * @param secondReference the reference substituent of {@code second}
      * @param sameSide whether the references lie on the same side
@@ -64,7 +57,6 @@ final class Topology
     /**
      * A ring of the molecule.
      *
-     * @param nodes the nodes in the ring
      * @param planar whether every atom of the ring is planar, so the ring is flat
      */
     record Ring(Set<Integer> nodes, boolean planar)
@@ -118,9 +110,6 @@ final class Topology
 
     final List<Configured> configured = new ArrayList<>();
 
-    /**
-     * @param molecule the molecule to restate
-     */
     Topology(Molecule molecule)
     {
         this.molecule = molecule;
@@ -220,30 +209,19 @@ final class Topology
         readStereochemistry(firstHydrogen);
     }
 
-    /**
-     * @param first one node
-     * @param second another node
-     * @return a key identifying the pair, whichever way round it is given
-     */
+    /** Returns a key identifying the pair of nodes, whichever way round it is given. */
     static long pair(int first, int second)
     {
         return StereoDeclaration.DoubleBond.pairKey(first, second);
     }
 
-    /**
-     * @param first one node
-     * @param second another node
-     * @return the link joining them, or {@code null} if they are not bonded
-     */
+    /** Returns the link joining two nodes, or {@code null} if they are not bonded. */
     Link link(int first, int second)
     {
         return linkBetween.get(pair(first, second));
     }
 
-    /**
-     * @param node a node
-     * @return whether it is anything but hydrogen
-     */
+    /** Returns whether the node is anything but hydrogen. */
     boolean isHeavy(int node)
     {
         return atomicNumber[node] != 1;
@@ -257,9 +235,7 @@ final class Topology
         adjacent.get(link.second()).add(link.first());
     }
 
-    /**
-     * Works out how many lone pairs a node has and so how its bonds are arranged.
-     */
+    /** Works out how many lone pairs a node has and so how its bonds are arranged. */
     private void type(int node, Atom source)
     {
         int bonds = neighbours[node].length;
@@ -278,7 +254,7 @@ final class Topology
         int domains = bonds + lonePairs[node];
         int period = Elements.periodOf(number);
 
-        // a lone pair on nitrogen or oxygen next to a multiple bond is shared with it, which flattens the atom
+        // a lone pair on nitrogen or oxygen beside a multiple bond is shared with it, flattening the atom
         if (!aromatic && electrons >= 0 && period == 2 && lonePairs[node] > 0 && domains == 4 && bonds <= 3
             && (number == 7 || number == 8) && neighbourHasMultipleBond(node))
         {
@@ -378,8 +354,8 @@ final class Topology
                     int ligand = tetrahedral.ligands()[slot];
                     ligands[slot] = ligand == StereoDeclaration.IMPLICIT_HYDROGEN ? firstHydrogen[centre] : ligand;
                 }
-                // a parity is the sense the last three ligands go round when seen from the first, and
-                // anticlockwise from the viewer is a negative triple product of the three
+                // a parity is the sense the last three ligands go round seen from the first,
+                // and anticlockwise from the viewer is a negative triple product
                 centres.add(new Centre(centre, ligands, tetrahedral.parity() == Chirality.CLOCKWISE ? 1 : -1));
             }
             else if (declaration instanceof StereoDeclaration.DoubleBond bond)

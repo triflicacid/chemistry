@@ -10,9 +10,7 @@ import com.ruben.chemistry.validate.Rule;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/**
- * Reports {@link Rule#AROMATIC_BOND_NOT_IN_RING}: an aromatic bond with no ring to be aromatic in.
- */
+/** Reports {@link Rule#AROMATIC_BOND_NOT_IN_RING}: an aromatic bond on no ring. */
 public final class AromaticBondNotInRingCheck implements Check
 {
     @Override

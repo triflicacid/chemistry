@@ -163,8 +163,7 @@ class MoleculeComparatorTest
         @Test
         void treats_an_achiral_molecule_as_equal_to_its_mirror_image()
         {
-            // meso-2,3-dibromobutane: a symmetry of its constitution maps one stereocentre onto the
-            // other and inverts it, so reflecting the molecule reproduces the molecule itself
+            // meso-2,3-dibromobutane: a symmetry inverts one stereocentre onto the other, so reflection reproduces it
             Molecule meso = Molecule.fromSmiles("C[C@H](Br)[C@H](Br)C");
             Molecule reflected = Molecule.fromSmiles("C[C@@H](Br)[C@@H](Br)C");
 

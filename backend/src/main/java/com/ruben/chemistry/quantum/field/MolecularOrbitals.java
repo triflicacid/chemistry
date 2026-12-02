@@ -14,20 +14,19 @@ import java.util.List;
 /**
  * The molecular orbitals of a Hartree-Fock calculation of any kind.
  * <p>
- * A restricted calculation has one set of orbitals for both spins, as has a restricted open-shell one, though its orbitals
- * are not all filled the same: some hold two electrons and some one. An unrestricted calculation has a set for each spin.
+ * Restricted and restricted open-shell calculations have one set of orbitals for both spins, unrestricted ones a set for each.
  *
- * @param basis the basis functions the orbitals are combinations of, placed on the molecule, in bohr
- * @param overlap the overlap of each basis function with each other, which the orbitals are normalised with
- * @param density the density matrix of all the electrons, both spins together, over the basis functions
- * @param nuclei the nuclei as the point charges the electrons see, which are the effective charges where a core is replaced by a potential, in bohr
- * @param channels the sets of orbitals: one, or two for an unrestricted calculation, the spin-up set first
- * @param totalEnergy the total energy of the calculation, in hartree
- * @param iterations how many Fock builds it took
+ * @param basis the basis functions placed on the molecule, in bohr
+ * @param overlap the basis function overlap matrix
+ * @param density the total (both spins) density matrix over the basis functions
+ * @param nuclei the point charges the electrons see, effective charges where a core potential applies, in bohr
+ * @param channels one set of orbitals, or two for an unrestricted calculation with spin up first
+ * @param totalEnergy in hartree
+ * @param iterations the number of Fock builds
  */
 public record MolecularOrbitals(BasisSet basis, Matrix overlap, Matrix density, List<PointCharge> nuclei, List<Channel> channels, double totalEnergy, int iterations)
 {
-    /** The name of the one set of orbitals that both spins share. */
+    /** The name of the one set of orbitals both spins share. */
     public static final String RESTRICTED = "restricted";
 
     /** The name of the set of spin-up orbitals of an unrestricted calculation. */
@@ -45,15 +44,13 @@ public record MolecularOrbitals(BasisSet basis, Matrix overlap, Matrix density, 
      * One set of orbitals.
      *
      * @param spin {@link #RESTRICTED}, {@link #ALPHA} or {@link #BETA}
-     * @param energies the orbital energies in ascending order, in hartree
+     * @param energies in ascending order, in hartree
      * @param coefficients the orbitals as columns over the basis functions, in the order of the energies
-     * @param occupancy how many electrons each orbital holds, which is two, one or none
+     * @param occupancy electrons per orbital: two, one or none
      */
     public record Channel(String spin, double[] energies, Matrix coefficients, int[] occupancy)
     {
-        /**
-         * @return the index of the highest orbital that holds electrons, or -1 if none does
-         */
+        /** Returns the index of the highest occupied orbital, or -1 if none is. */
         public int homo()
         {
             int homo = -1;
@@ -68,10 +65,7 @@ public record MolecularOrbitals(BasisSet basis, Matrix overlap, Matrix density, 
         }
     }
 
-    /**
-     * @param calculation a closed-shell restricted calculation
-     * @return its orbitals, the lowest half of the electrons' worth filled
-     */
+    /** Returns the orbitals of a closed-shell restricted calculation, the lowest ones filled twice. */
     public static MolecularOrbitals of(RhfMullikenCharges.Calculation calculation)
     {
         var result = calculation.result();
@@ -85,10 +79,7 @@ public record MolecularOrbitals(BasisSet basis, Matrix overlap, Matrix density, 
                 result.totalEnergy(), result.iterations());
     }
 
-    /**
-     * @param calculation an unrestricted calculation
-     * @return its orbitals, a set for each spin
-     */
+    /** Returns the orbitals of an unrestricted calculation, a set for each spin. */
     public static MolecularOrbitals of(UhfMullikenCharges.Calculation calculation)
     {
         UnrestrictedScfResult result = calculation.result();
@@ -99,10 +90,7 @@ public record MolecularOrbitals(BasisSet basis, Matrix overlap, Matrix density, 
                 result.totalEnergy(), result.iterations());
     }
 
-    /**
-     * @param calculation a restricted open-shell calculation
-     * @return its one set of orbitals, the closed ones holding two electrons, the open ones one, and the rest none
-     */
+    /** Returns the one set of orbitals of a restricted open-shell calculation: closed hold two electrons, open one, the rest none. */
     public static MolecularOrbitals of(RohfMullikenCharges.Calculation calculation)
     {
         RestrictedOpenShellScfResult result = calculation.result();
@@ -116,10 +104,7 @@ public record MolecularOrbitals(BasisSet basis, Matrix overlap, Matrix density, 
                 result.totalEnergy(), result.iterations());
     }
 
-    /**
-     * @return the density matrix of the spin density, the electrons of spin up less those of spin down, over the basis functions; which is
-     *     zero throughout for a closed-shell calculation, and for a restricted open-shell one is made of the singly occupied orbitals alone
-     */
+    /** Returns the spin-density matrix (spin up less spin down) over the basis functions, zero for closed shells. */
     public Matrix spinDensity()
     {
         int size = density.rows();
@@ -153,21 +138,13 @@ public record MolecularOrbitals(BasisSet basis, Matrix overlap, Matrix density, 
         return spin;
     }
 
-    /**
-     * @param spin which set of orbitals
-     * @return that set, or {@code null} if there is no such set
-     */
+    /** Returns the set of orbitals for the spin, or {@code null} if there is none. */
     public Channel channel(String spin)
     {
         return channels.stream().filter(channel -> channel.spin().equals(spin)).findFirst().orElse(null);
     }
 
-    /**
-     * @param size how many orbitals there are
-     * @param from the first filled orbital
-     * @param count how many are filled, each with one electron
-     * @return the occupancy of each orbital
-     */
+    /** Returns an occupancy array with {@code count} orbitals from {@code from} holding one electron each. */
     private static int[] filled(int size, int from, int count)
     {
         int[] occupancy = new int[size];

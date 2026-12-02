@@ -4,9 +4,7 @@ import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.Set;
 
-/**
- * Which {@link Rule}s a {@link MoleculeValidator} reports.
- */
+/** Which {@link Rule}s a {@link MoleculeValidator} reports. */
 public final class ValidationOptions
 {
     private final Set<Rule> enabled;
@@ -16,9 +14,7 @@ public final class ValidationOptions
         this.enabled = enabled;
     }
 
-    /**
-     * @return the rules that are on unless asked otherwise
-     */
+    /** The rules that are on by default. */
     public static ValidationOptions defaults()
     {
         EnumSet<Rule> rules = EnumSet.noneOf(Rule.class);
@@ -26,18 +22,13 @@ public final class ValidationOptions
         return new ValidationOptions(rules);
     }
 
-    /**
-     * @return every rule, including those a caller normally has to opt into
-     */
+    /** Every rule, including those a caller has to opt into. */
     public static ValidationOptions all()
     {
         return new ValidationOptions(EnumSet.allOf(Rule.class));
     }
 
-    /**
-     * @param rules the rules to report
-     * @return just those rules
-     */
+    /** Reports just the given rules. */
     public static ValidationOptions only(Rule... rules)
     {
         EnumSet<Rule> chosen = EnumSet.noneOf(Rule.class);
@@ -45,10 +36,7 @@ public final class ValidationOptions
         return new ValidationOptions(chosen);
     }
 
-    /**
-     * @param rules the rules to add
-     * @return these options with those rules reported as well
-     */
+    /** These options with the given rules reported as well. */
     public ValidationOptions with(Rule... rules)
     {
         EnumSet<Rule> chosen = EnumSet.copyOf(enabled);
@@ -56,10 +44,7 @@ public final class ValidationOptions
         return new ValidationOptions(chosen);
     }
 
-    /**
-     * @param rules the rules to drop
-     * @return these options with those rules no longer reported
-     */
+    /** These options with the given rules no longer reported. */
     public ValidationOptions without(Rule... rules)
     {
         EnumSet<Rule> chosen = EnumSet.copyOf(enabled);
@@ -67,19 +52,12 @@ public final class ValidationOptions
         return new ValidationOptions(chosen);
     }
 
-    /**
-     * @param rule a rule
-     * @return whether it is reported
-     */
     public boolean reports(Rule rule)
     {
         return enabled.contains(rule);
     }
 
-    /**
-     * @param rules the rules a check is responsible for
-     * @return whether any of them is reported, i.e. whether the check is worth running
-     */
+    /** Whether any of the rules is reported, i.e. whether a check for them is worth running. */
     public boolean reportsAnyOf(Set<Rule> rules)
     {
         return rules.stream().anyMatch(this::reports);

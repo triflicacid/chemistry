@@ -7,8 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Pulay's direct inversion in the iterative subspace: remembers recent Fock matrices with their error vectors
- * and returns the combination whose error is smallest.
+ * Pulay's direct inversion in the iterative subspace, which combines recent Fock matrices to minimise the error.
  */
 final class Diis
 {
@@ -16,17 +15,14 @@ final class Diis
     private final List<Matrix> focks = new ArrayList<>();
     private final List<Matrix> errors = new ArrayList<>();
 
-    /**
-     * @param capacity the number of entries kept; the oldest is dropped when it is exceeded
-     */
+    /** @param capacity the number of entries kept, the oldest dropped first */
     Diis(int capacity)
     {
         this.capacity = capacity;
     }
 
     /**
-     * @param fock a Fock matrix
-     * @param error its error vector, which is zero at self-consistency
+     * @param error the error vector of the Fock matrix, zero at self-consistency
      */
     void add(Matrix fock, Matrix error)
     {
@@ -39,9 +35,7 @@ final class Diis
         }
     }
 
-    /**
-     * @return the combination of stored Fock matrices, with coefficients summing to one, that minimises the norm of the combined error
-     */
+    /** Returns the combination of stored Fock matrices, with coefficients summing to one, that minimises the combined error norm. */
     Matrix extrapolate()
     {
         int count = focks.size();

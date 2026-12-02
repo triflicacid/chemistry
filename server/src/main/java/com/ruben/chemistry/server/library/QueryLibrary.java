@@ -3,9 +3,7 @@ package com.ruben.chemistry.server.library;
 import java.io.UncheckedIOException;
 import java.util.List;
 
-/**
- * The library of SMARTS patterns.
- */
+/** The SMARTS pattern library. */
 public final class QueryLibrary extends Library<QueryEntry>
 {
     private static final char SEPARATOR = '|';
@@ -17,8 +15,6 @@ public final class QueryLibrary extends Library<QueryEntry>
     }
 
     /**
-     * @param resource the classpath location of a {@code name|smarts|classes|description|example} file
-     * @return the library it holds
      * @throws IllegalStateException if the resource is missing
      * @throws UncheckedIOException if it cannot be read
      * @throws IllegalArgumentException if it is malformed
@@ -28,21 +24,13 @@ public final class QueryLibrary extends Library<QueryEntry>
         return new QueryLibrary(LibraryTable.load(resource, SEPARATOR, COLUMNS, QueryLibrary::entry));
     }
 
-    /**
-     * @param text the contents of a {@code name|smarts|classes|description|example} file
-     * @return the library it holds
-     * @throws IllegalArgumentException if it is malformed
-     */
+    /** @throws IllegalArgumentException if it is malformed */
     public static QueryLibrary parse(String text)
     {
         return new QueryLibrary(LibraryTable.parse(text, SEPARATOR, COLUMNS, QueryLibrary::entry));
     }
 
-    /**
-     * @param columns a line's {@code name|smarts|classes|description|example} columns
-     * @return the pattern they describe
-     * @throws IllegalArgumentException if the name, the pattern or the description is missing
-     */
+    /** @throws IllegalArgumentException if the name, the pattern or the description is missing */
     private static QueryEntry entry(String[] columns)
     {
         if (columns[0].isEmpty() || columns[1].isEmpty())

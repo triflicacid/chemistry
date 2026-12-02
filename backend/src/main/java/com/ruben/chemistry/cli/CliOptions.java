@@ -32,9 +32,6 @@ public final class CliOptions
         this.subjects = List.copyOf(subjects);
     }
 
-    /**
-     * Returns all positional arguments.
-     */
     public List<String> subjects()
     {
         return subjects;
@@ -43,7 +40,7 @@ public final class CliOptions
     /**
      * Returns the only positional argument.
      *
-     * @throws IllegalStateException if there is not exactly one subject
+     * @throws IllegalStateException if there is not exactly one
      */
     public String onlySubject()
     {
@@ -55,17 +52,13 @@ public final class CliOptions
         return subjects.getFirst();
     }
 
-    /**
-     * Returns whether an option was explicitly supplied.
-     */
+    /** Returns whether an option was supplied. */
     public boolean has(String name)
     {
         return values.containsKey(name);
     }
 
-    /**
-     * Returns the last supplied value, or the given fallback.
-     */
+    /** Returns the last supplied value, or the fallback. */
     public String get(String name, String fallback)
     {
         List<Object> entries = values.get(name);
@@ -77,9 +70,7 @@ public final class CliOptions
         return Objects.toString(entries.getLast());
     }
 
-    /**
-     * Returns the parsed value for an option, or its default.
-     */
+    /** Returns the parsed value of an option, or its default. */
     public <T> T get(CliOption<T> option)
     {
         List<Object> entries = values.get(option.name());
@@ -91,10 +82,7 @@ public final class CliOptions
         return cast(entries.getLast());
     }
 
-    /**
-     * Returns all values supplied for a repeatable option.
-     * If the option was not supplied, returns an empty list.
-     */
+    /** Returns every value supplied for a repeatable option, empty when none. */
     public <T> List<T> getAll(CliOption<T> option)
     {
         List<Object> entries = values.get(option.name());
@@ -112,17 +100,12 @@ public final class CliOptions
         return List.copyOf(result);
     }
 
-    /**
-     * Returns a boolean option.
-     */
     public boolean flag(String name)
     {
         return flag(name, false);
     }
 
-    /**
-     * Returns a boolean option, or the given fallback.
-     */
+    /** Returns a boolean option, or the fallback. */
     public boolean flag(String name, boolean fallback)
     {
         List<Object> entries = values.get(name);
@@ -140,9 +123,7 @@ public final class CliOptions
         return Boolean.parseBoolean(value.toString());
     }
 
-    /**
-     * Returns a numeric option, or the given fallback.
-     */
+    /** Returns a numeric option, or the fallback. */
     public double number(String name, double fallback)
     {
         String value = get(name, null);
@@ -151,17 +132,11 @@ public final class CliOptions
                 : Double.parseDouble(value);
     }
 
-    /**
-     * Returns the option definitions used to parse these arguments.
-     */
     public Map<String, CliOption<?>> definitions()
     {
         return definitions;
     }
 
-    /**
-     * Returns the raw parsed values.
-     */
     public Map<String, List<Object>> values()
     {
         return values;

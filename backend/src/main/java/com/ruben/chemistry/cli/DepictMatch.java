@@ -51,10 +51,6 @@ final class DepictMatch
     {
     }
 
-    /**
-     * @param args the SMILES string, the SMARTS pattern, then any options
-     * @throws IOException if the document cannot be written
-     */
     public static void main(String[] args) throws IOException
     {
         String destination;
@@ -94,8 +90,8 @@ final class DepictMatch
     }
 
     /**
-     * @param arguments the SMILES string, the SMARTS pattern, then any options
-     * @return the SVG document
+     * Draws the matches as an SVG document.
+     *
      * @throws IllegalArgumentException if the arguments are not understood, or the pattern matches nothing
      */
     public static String render(List<String> arguments)

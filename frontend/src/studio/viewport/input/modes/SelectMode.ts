@@ -6,6 +6,7 @@ import type {ScreenPoint, ScreenRect} from "../../StudioViewListener";
 import {CLICK_SLOP, DOUBLE_CLICK_MS} from "../constants";
 import type {ModeHost, ModeOptions, ToolMode} from "./ToolMode";
 
+/** Selects by click and rectangle, and centres the view. */
 export class SelectMode implements ToolMode {
   readonly swallows = false;
 
@@ -13,7 +14,7 @@ export class SelectMode implements ToolMode {
     return this.boxing;
   }
 
-  /** The rectangle Shift and a left-drag draws. */
+  /** The rectangle drawn by Shift and a left-drag. */
   private selectionBox: { from: ScreenPoint; active: boolean } | null = null;
 
   /** Where the left button was pressed. */
@@ -24,16 +25,12 @@ export class SelectMode implements ToolMode {
   /** What the pointer is over in the molecule, found as it moves. */
   protected hoveredPick: PartItem | null = null;
 
-  /**
-   * @param host the view the mode is for
-   * @param tool the tool the mode is for
-   */
   constructor(
     protected readonly host: ModeHost,
     readonly tool: Tool = "select",
   ) {}
 
-  /** Whether hovering and clicking say what is under the pointer, which a mode that only moves the view does not. */
+  /** Whether hovering and clicking pick what is under the pointer. */
   protected get picks(): boolean {
     return true;
   }
@@ -42,7 +39,7 @@ export class SelectMode implements ToolMode {
     return true;
   }
 
-  /** Is the shift+click select rectangle enabled? */
+  /** Whether Shift+drag draws a select rectangle. */
   protected get selectArea(): boolean {
     return this.tool === "select" || this.tool === "move" || this.tool === "rotate";
   }
@@ -88,7 +85,7 @@ export class SelectMode implements ToolMode {
 
     if (event.button === 0 && event.shiftKey && this.selectArea) {
       this.selectionBox = { from: { x: event.clientX, y: event.clientY }, active: false };
-      // we don't want to pan the camera
+      // keep the camera from panning
       this.host.lock.hold("marquee");
       this.host.stage.canvas.setPointerCapture(event.pointerId);
     }
@@ -165,8 +162,7 @@ export class SelectMode implements ToolMode {
       return x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;
     });
 
-    // nearest the camera first, which is the order a ray through the rectangle meets them in, and the first is what decides
-    // which molecule the rectangle is selecting from
+    // nearest the camera first, so the first molecule decides the selection
     const forward = stage.camera.getWorldDirection(new Vector3());
     const depthOf = (node: (typeof inside)[number]) => scene.worldOf(node).sub(stage.camera.position).dot(forward);
     const nearestFirst = [...inside].sort((a, b) => depthOf(a) - depthOf(b));
@@ -189,11 +185,7 @@ export class SelectMode implements ToolMode {
     this.host.emit((listener) => listener.updateSelectionArea?.(null));
   }
 
-  /**
-   * @param from where the rectangle began
-   * @param event where the pointer is now
-   * @returns the rectangle between them, in pixels from the canvas's top left corner
-   */
+  /** The rectangle from `from` to the pointer, in canvas pixels. */
   private rectTo(from: ScreenPoint, event: PointerEvent): ScreenRect {
     const canvas = this.host.stage.canvas.getBoundingClientRect();
     return {
@@ -204,10 +196,7 @@ export class SelectMode implements ToolMode {
     };
   }
 
-  /**
-   * @param local a place in the molecule's own frame
-   * @returns where it is on the screen, in the same pixels as a pointer event
-   */
+  /** Where a point in the molecule's frame is on screen, in pointer-event pixels. */
   protected screenOf(local: Vector3): ScreenPoint {
     const { stage, scene } = this.host;
     const ndc = scene.content.localToWorld(local.clone()).project(stage.camera);
@@ -218,12 +207,12 @@ export class SelectMode implements ToolMode {
   private click(event: PointerEvent): void {
     const down = this.down;
     this.down = null;
-    // a left drag orbits the camera, and the release that ends one must not also select what is under it
+    // the release ending a camera drag is not a click
     if (event.button !== 0 || !down || Math.hypot(event.clientX - down.x, event.clientY - down.y) > CLICK_SLOP) {
       return;
     }
 
-    // the second click of a double-click centres the view and is not also a single click
+    // the second click of a double-click only centres the view
     const now = performance.now();
     const last = this.lastClick;
     if (this.centresOnDoubleClick && last && now - last.at < DOUBLE_CLICK_MS && Math.hypot(event.clientX - last.x, event.clientY - last.y) <= CLICK_SLOP) {
@@ -253,11 +242,7 @@ export class SelectMode implements ToolMode {
     this.centreOn(event);
   }
 
-  /**
-   * Brings the atom nearest where the pointer is to the middle of the view.
-   *
-   * @param event the pointer event that says where
-   */
+  /** Brings the atom nearest the pointer to the middle of the view. */
   private centreOn(event: PointerEvent): void {
     const { scene, stage, rig } = this.host;
     const hit = scene.hitPoint(event);

@@ -10,7 +10,7 @@ export interface ForceDebugProps {
   label: (id: string) => string;
 }
 
-/** The numbers behind the force arrows: where they came from, how they are scaled, and every force and torque. */
+/** The force arrows' scale and every force and torque. */
 export function ForceDebug({ forces, scale, label }: ForceDebugProps) {
   const biggest = largest(forces);
   const perAngstrom = biggest.atom > 0 ? (ATOM_ARROW * scale) / toKcalPerAngstrom(biggest.atom) : 0;

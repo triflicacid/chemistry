@@ -5,10 +5,9 @@ import java.util.List;
 /**
  * Everything a basis-set file says about one element.
  *
- * @param symbol the element symbol in standard capitalisation, such as {@code "Ne"}
- * @param atomicNumber the nuclear charge
+ * @param symbol in standard capitalisation, such as {@code "Ne"}
  * @param shells the valence shells, in file order
- * @param ecp the effective core potential, or {@code null} if the atom keeps all its electrons
+ * @param ecp the core potential, or {@code null} if the atom keeps all its electrons
  */
 public record ElementBasis(String symbol, int atomicNumber, List<Shell> shells, EffectiveCorePotential ecp)
 {
@@ -25,25 +24,19 @@ public record ElementBasis(String symbol, int atomicNumber, List<Shell> shells, 
         }
     }
 
-    /**
-     * @return how many electrons the core potential replaces, 0 if there is none
-     */
+    /** Returns how many electrons the core potential replaces, 0 if there is none. */
     public int coreElectrons()
     {
         return ecp == null ? 0 : ecp.coreElectrons();
     }
 
-    /**
-     * @return the nuclear charge the valence electrons see
-     */
+    /** Returns the nuclear charge the valence electrons see. */
     public int effectiveNuclearCharge()
     {
         return atomicNumber - coreElectrons();
     }
 
-    /**
-     * @return the number of basis functions this element contributes to a molecule
-     */
+    /** Returns the number of basis functions this element contributes to a molecule. */
     public int functionCount()
     {
         int count = 0;

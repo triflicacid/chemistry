@@ -6,18 +6,13 @@ export interface LibraryTab {
   readonly label: string;
   /** What to show in the empty search box. */
   readonly placeholder: string;
-  /** The singular and the plural of what the tab holds, for the count beside the filters. */
+  /** The singular and plural name of what the tab holds. */
   readonly nouns: readonly [string, string];
   /** The column headings, not counting the one the buttons sit under. */
   readonly headings: readonly string[];
   /** Every category the tab's entries use. */
   categories(): Promise<string[]>;
-  /**
-   * Finds entries and builds a row for each.
-   *
-   * @param name the part of a name to look for, or blank for any
-   * @param categories the categories an entry must all belong to; may be empty
-   */
+  /** Finds entries and builds a row for each; `name` may be blank and `categories` empty. */
   rows(name: string, categories: string[]): Promise<HTMLTableRowElement[]>;
 }
 
@@ -27,12 +22,7 @@ interface Filters {
   categories: Set<string>;
 }
 
-/**
- * A row of a library tab.
- *
- * @param cells one per heading; a string becomes a plain cell
- * @param actions the buttons to put in the last cell
- */
+/** A row of a library tab; `cells` has one per heading. */
 export function libraryRow(cells: (string | HTMLElement)[], actions: HTMLElement[]): HTMLTableRowElement {
   const row = document.createElement("tr");
   for (const content of cells) {
@@ -51,7 +41,7 @@ export function libraryRow(cells: (string | HTMLElement)[], actions: HTMLElement
   return row;
 }
 
-/** A cell whose text is shown in the given style, such as the monospace used for notation. */
+/** A cell whose text is shown in the given style. */
 export function libraryCell(text: string, className: string): HTMLElement {
   const span = document.createElement("span");
   span.className = className;
@@ -59,13 +49,7 @@ export function libraryCell(text: string, className: string): HTMLElement {
   return span;
 }
 
-/**
- * A button on a row, which reports what it did by ticking until it is ready again.
- *
- * @param label the text on it
- * @param hint what it does, shown on hovering
- * @param run what it does
- */
+/** A row button that ticks briefly when done; `hint` is shown on hover. */
 export function libraryAction(label: string, hint: string, run: () => Promise<void> | void): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
@@ -106,7 +90,7 @@ export class LibraryDialog {
   private request = 0;
   private timer: number | undefined;
 
-  /** @param tabs the libraries to show, the first of them to begin on */
+  /** `tabs` are the libraries to show, beginning on the first. */
   constructor(tabList: LibraryTab[]) {
     const [first] = tabList;
     if (!first) {

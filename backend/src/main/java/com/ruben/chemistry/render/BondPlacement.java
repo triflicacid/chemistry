@@ -9,12 +9,10 @@ import java.util.OptionalInt;
 /**
  * One bond of a {@link Depiction}, drawn between two {@link AtomPlacement}s.
  *
- * @param first the index of the atom the bond is drawn from, which is the stereocentre of a {@link BondStyle#isStereo() stereo} bond
- * @param second the index of the atom the bond is drawn to
- * @param order the bond order
+ * @param first index of the atom the bond is drawn from, the stereocentre of a stereo bond
+ * @param second index of the atom the bond is drawn to
  * @param style how the bond leaves the plane of the page
- * @param sourceBond the index of the {@link Molecule#bonds() molecule bond} this came from, or empty if it
- *     is the bond to a hydrogen the depiction made up
+ * @param sourceBond index of the {@link Molecule#bonds() molecule bond}, or empty for a bond to a made-up hydrogen
  */
 public record BondPlacement(int first, int second, BondOrder order, BondStyle style, OptionalInt sourceBond)
 {
@@ -30,30 +28,18 @@ public record BondPlacement(int first, int second, BondOrder order, BondStyle st
         }
     }
 
-    /**
-     * @param first the index of the atom the bond is drawn from
-     * @param second the index of the atom the bond is drawn to
-     * @param order the bond order
-     * @param style how the bond leaves the plane of the page
-     * @see #BondPlacement(int, int, BondOrder, BondStyle, OptionalInt)
-     */
     public BondPlacement(int first, int second, BondOrder order, BondStyle style)
     {
         this(first, second, order, style, OptionalInt.empty());
     }
 
-    /**
-     * @param style how the bond leaves the plane of the page
-     * @return this placement, with that style
-     */
+    /** This placement with another style. */
     public BondPlacement styled(BondStyle style)
     {
         return new BondPlacement(first, second, order, style, sourceBond);
     }
 
-    /**
-     * @return this placement with its endpoints the other way around
-     */
+    /** This placement with its endpoints swapped. */
     public BondPlacement reversed()
     {
         return new BondPlacement(second, first, order, style, sourceBond);

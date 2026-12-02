@@ -7,58 +7,35 @@ import com.ruben.chemistry.quantum.linalg.Matrix;
  */
 public interface SpinDensities
 {
-    /**
-     * @return the spin-up density matrix
-     */
     Matrix alphaDensity();
 
-    /**
-     * @return the spin-down density matrix
-     */
     Matrix betaDensity();
 
-    /**
-     * @return the basis-function overlap matrix {@code S}
-     */
     Matrix overlap();
 
-    /**
-     * @return the number of spin-up electrons
-     */
     int alphaElectrons();
 
-    /**
-     * @return the number of spin-down electrons
-     */
     int betaElectrons();
 
-    /**
-     * @return the density of all electrons, {@code P_alpha + P_beta}
-     */
+    /** Returns the density of all electrons, {@code P_alpha + P_beta}. */
     default Matrix totalDensity()
     {
         return alphaDensity().plus(betaDensity());
     }
 
-    /**
-     * @return the density of the unpaired electrons, {@code P_alpha - P_beta}
-     */
+    /** Returns the density of the unpaired electrons, {@code P_alpha - P_beta}. */
     default Matrix spinDensity()
     {
         return alphaDensity().minus(betaDensity());
     }
 
-    /**
-     * @return the expectation value of the spin component, {@code (N_alpha - N_beta) / 2}
-     */
+    /** Returns the spin component, {@code (N_alpha - N_beta) / 2}. */
     default double spinProjection()
     {
         return 0.5 * (alphaElectrons() - betaElectrons());
     }
 
-    /**
-     * @return the spin eigenvalue the state would have if it were a pure spin state, {@code S (S + 1)} with {@code S} the spin projection
-     */
+    /** Returns {@code S (S + 1)} for a pure spin state with {@code S} the spin projection. */
     default double idealSpinSquared()
     {
         double s = spinProjection();
@@ -66,10 +43,9 @@ public interface SpinDensities
     }
 
     /**
-     * The expectation value of the total spin is {@code S_z (S_z + 1) + N_beta - sum_ij |<i_alpha|j_beta>|^2}, the last
-     * sum running over occupied orbitals and equal to {@code Tr(P_alpha S P_beta S)}.
+     * Returns the expectation value of the squared total spin, {@code S_z (S_z + 1) + N_beta - sum_ij |<i_alpha|j_beta>|^2}.
      *
-     * @return the expectation value of the squared total spin
+     * <p>The sum runs over occupied orbitals and equals {@code Tr(P_alpha S P_beta S)}.
      */
     default double spinSquared()
     {
@@ -77,9 +53,7 @@ public interface SpinDensities
         return idealSpinSquared() + betaElectrons() - overlapSum;
     }
 
-    /**
-     * @return how far the expectation value of the squared total spin lies above the pure-state value, zero for no contamination
-     */
+    /** Returns how far the squared total spin lies above the pure-state value, zero for no contamination. */
     default double spinContamination()
     {
         return spinSquared() - idealSpinSquared();

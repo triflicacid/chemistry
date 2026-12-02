@@ -47,7 +47,7 @@ export function basinColour(kind: BasinMessage["kind"]): string {
   return BASIN_COLOURS[kind];
 }
 
-/** The function zeroed outside the basin, so a surface of it is bounded by the basin. */
+/** The function zeroed outside each basin, so a surface of it is bounded by the basin. */
 const masked = new WeakMap<DecodedBasins, Map<number, DecodedField>>();
 
 function within(field: DecodedBasins, id: number): DecodedField {
@@ -77,18 +77,14 @@ export function pairsShown(basins: readonly BasinMessage[], which: PairsShown): 
   return basins.filter((basin) => which === "pairs" || (which === "lone" ? basin.kind === "lone pair" : basin.kind === "bond" || basin.kind === "multicentre bond"));
 }
 
-/** A basin's surface. */
+/** An electron pair's basin and its surface. */
 export interface BasinSurface {
   basin: BasinMessage;
   /** Empty if the function never reaches the level inside the basin. */
   surface: Surface;
 }
 
-/**
- * Surfaces each basin separately, so neighbouring pairs are distinct lobes.
- *
- * @param level function value, 0 to 1
- */
+/** Surfaces each basin on its own at `level` (0 to 1). */
 export function basinSurfaces(field: DecodedBasins, level: number, which: PairsShown = "pairs"): BasinSurface[] {
   return pairsShown(field.basins, which).map((basin) => ({ basin, surface: fieldSurface(within(field, basin.id), level) }));
 }
@@ -113,11 +109,7 @@ export function basinElectrons(basin: BasinMessage): string {
   return basin.population.toFixed(1);
 }
 
-/**
- * The basin of the nearest of the eight surrounding grid points that is in one, or null.
- *
- * @param x structure frame, in angstroms (likewise y, z)
- */
+/** The basin of the nearest surrounding grid point, or null; x, y, z in ångströms. */
 export function basinAt(field: DecodedBasins, x: number, y: number, z: number): BasinMessage | null {
   const { nx, ny, nz, origin, spacing } = field.shape;
   const [fx, fy, fz] = [(x - origin.x) / spacing, (y - origin.y) / spacing, (z - origin.z) / spacing];

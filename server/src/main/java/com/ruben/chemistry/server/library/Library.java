@@ -9,11 +9,7 @@ import java.util.Locale;
 import java.util.TreeMap;
 import java.util.function.Function;
 
-/**
- * A library of named entries, indexed for searching by name and by category.
- *
- * @param <E> the kind of entry held
- */
+/** A library of named entries, searchable by name and by category. */
 public abstract class Library<E>
 {
     private final Function<E, String> name;
@@ -22,9 +18,7 @@ public abstract class Library<E>
     private final TreeMap<String, List<E>> byCategory = new TreeMap<>();
 
     /**
-     * @param entries the entries to hold
-     * @param name reads an entry's unique name
-     * @param categories reads the lower-cased categories an entry belongs to
+     * @param categories reads an entry's lower-cased categories
      * @throws IllegalArgumentException if two entries share a name, ignoring case
      */
     protected Library(List<E> entries, Function<E, String> name, Function<E, List<String>> categories)
@@ -46,34 +40,27 @@ public abstract class Library<E>
         }
     }
 
-    /**
-     * @return the number of entries held
-     */
     public final int size()
     {
         return byName.size();
     }
 
-    /**
-     * @return every category in use, in alphabetical order
-     */
+    /** Returns every category in use. */
     public final Collection<String> categories()
     {
         return byCategory.keySet();
     }
 
-    /**
-     * @return every entry held, ordered by name
-     */
     public final List<E> all()
     {
         return List.copyOf(byName.values());
     }
 
     /**
-     * @param namePart if not blank, only entries whose name contains this anywhere, ignoring case
-     * @param wanted only entries belonging to all of these categories, ignoring case; may be empty
-     * @return the matches ordered by name
+     * Returns entries matching a name part and all wanted categories.
+     *
+     * @param namePart if not blank, matched as a case-insensitive substring
+     * @param wanted case-insensitive categories; may be empty
      */
     public final List<E> search(String namePart, Collection<String> wanted)
     {

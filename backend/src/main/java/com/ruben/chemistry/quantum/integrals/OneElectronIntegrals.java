@@ -5,10 +5,7 @@ import com.ruben.chemistry.quantum.linalg.Matrix;
 
 import java.util.List;
 
-/**
- * Integrals over a pair of Cartesian Gaussian basis functions, for any angular momentum.
- * Lengths are in bohr and energies in hartree.
- */
+/** Integrals over pairs of Cartesian Gaussian basis functions, in bohr and hartree. */
 public final class OneElectronIntegrals
 {
     private OneElectronIntegrals()
@@ -18,81 +15,47 @@ public final class OneElectronIntegrals
     @FunctionalInterface
     private interface PrimitiveIntegral
     {
-        /**
-         * @param a the function the first primitive belongs to
-         * @param i the index of the first primitive within {@code a}
-         * @param b the function the second primitive belongs to
-         * @param j the index of the second primitive within {@code b}
-         * @return the integral between the unnormalised Cartesian primitive {@code a_i} and {@code b_j}
-         */
+        /** Returns the integral between primitive {@code i} of {@code a} and primitive {@code j} of {@code b}, both unnormalised. */
         double evaluate(ContractedGaussian a, int i, ContractedGaussian b, int j);
     }
 
-    /**
-     * @param a one basis function
-     * @param b another basis function
-     * @return the integral over all space of the product of the two functions
-     */
+    /** Returns the integral over all space of the product of the two functions. */
     public static double overlap(ContractedGaussian a, ContractedGaussian b)
     {
         return contract(OneElectronIntegrals::overlapPrimitive, a, b);
     }
 
-    /**
-     * @param basis the basis functions, in order
-     * @return the symmetric matrix of overlaps between every pair
-     */
+    /** Returns the symmetric overlap matrix over the basis. */
     public static Matrix overlapMatrix(List<ContractedGaussian> basis)
     {
         return matrix(OneElectronIntegrals::overlapPrimitive, basis);
     }
 
-    /**
-     * @param a the function on the left of the integral
-     * @param b the function the kinetic-energy operator acts on
-     * @return the integral of {@code a} times {@code -1/2 nabla^2} of {@code b}
-     */
+    /** Returns the integral of {@code a} times {@code -1/2 nabla^2} of {@code b}. */
     public static double kinetic(ContractedGaussian a, ContractedGaussian b)
     {
         return contract(OneElectronIntegrals::kineticPrimitive, a, b);
     }
 
-    /**
-     * @param basis the basis functions, in order
-     * @return the symmetric matrix of kinetic-energy integrals between every pair
-     */
+    /** Returns the symmetric kinetic-energy matrix over the basis. */
     public static Matrix kineticMatrix(List<ContractedGaussian> basis)
     {
         return matrix(OneElectronIntegrals::kineticPrimitive, basis);
     }
 
-    /**
-     * @param a one basis function
-     * @param b another basis function
-     * @param nuclei the point charges the electron is attracted to
-     * @return the integral of {@code a} times {@code b} times the Coulomb attraction to the nuclei, which is
-     *     negative for positive charges
-     */
+    /** Returns the integral of {@code a b} times the Coulomb attraction to the nuclei, negative for positive charges. */
     public static double nuclearAttraction(ContractedGaussian a, ContractedGaussian b, List<PointCharge> nuclei)
     {
         return contract((first, i, second, j) -> nuclearAttractionPrimitive(first, i, second, j, nuclei), a, b);
     }
 
-    /**
-     * @param basis the basis functions, in order
-     * @param nuclei the point charges the electron is attracted to
-     * @return the symmetric matrix of nuclear-attraction integrals between every pair
-     */
+    /** Returns the symmetric nuclear-attraction matrix over the basis. */
     public static Matrix nuclearAttractionMatrix(List<ContractedGaussian> basis, List<PointCharge> nuclei)
     {
         return matrix((first, i, second, j) -> nuclearAttractionPrimitive(first, i, second, j, nuclei), basis);
     }
 
-    /**
-     * @param basis the basis functions, in order
-     * @param nuclei the point charges the electron is attracted to
-     * @return the one-electron Hamiltonian, the kinetic-energy matrix plus the nuclear-attraction matrix
-     */
+    /** Returns the one-electron Hamiltonian, the kinetic-energy matrix plus the nuclear-attraction matrix. */
     public static Matrix coreHamiltonian(List<ContractedGaussian> basis, List<PointCharge> nuclei)
     {
         return kineticMatrix(basis).plus(nuclearAttractionMatrix(basis, nuclei));
@@ -117,7 +80,7 @@ public final class OneElectronIntegrals
         Matrix result = new Matrix(n, n);
         for (int row = 0; row < n; row++)
         {
-            // the operators are symmetric, so only the upper triangle is worked out
+            // the operators are symmetric, so only the upper triangle is computed
             for (int column = row; column < n; column++)
             {
                 double value = contract(integral, basis.get(row), basis.get(column));
@@ -128,18 +91,14 @@ public final class OneElectronIntegrals
         return result;
     }
 
-    /**
-     * @return the overlap of two unnormalised Cartesian primitives, one from each function
-     */
+    /** Returns the overlap of two unnormalised primitives, one from each function. */
     private static double overlapPrimitive(ContractedGaussian a, int i, ContractedGaussian b, int j)
     {
         double[] overlap = overlapsByAxis(a, i, b, j);
         return overlap[0] * overlap[1] * overlap[2];
     }
 
-    /**
-     * @return the kinetic-energy integral between two unnormalised Cartesian primitives, one from each function
-     */
+    /** Returns the kinetic-energy integral between two unnormalised primitives, one from each function. */
     private static double kineticPrimitive(ContractedGaussian a, int i, ContractedGaussian b, int j)
     {
         double exponentA = a.exponent(i);
@@ -155,13 +114,11 @@ public final class OneElectronIntegrals
             kinetic[axis] = kinetic1d(powersA[axis], powersB[axis], separation[axis], exponentA, exponentB);
         }
 
-        // the three-dimensional operator is a sum over axes, and each term only changes the factor on its own axis
+        // the operator is a sum over axes, and each term only changes the factor on its own axis
         return kinetic[0] * overlap[1] * overlap[2] + overlap[0] * kinetic[1] * overlap[2] + overlap[0] * overlap[1] * kinetic[2];
     }
 
-    /**
-     * @return the attraction to every nucleus between two unnormalised Cartesian primitives, one from each function
-     */
+    /** Returns the attraction to every nucleus between two unnormalised primitives, one from each function. */
     private static double nuclearAttractionPrimitive(ContractedGaussian a, int i, ContractedGaussian b, int j, List<PointCharge> nuclei)
     {
         HermitePair pair = HermitePair.of(a, i, b, j);
@@ -190,30 +147,23 @@ public final class OneElectronIntegrals
         return 2.0 * Math.PI / p * sum;
     }
 
-    /**
-     * @return the one-dimensional integral of {@code -1/2 d^2/dx^2} between two Cartesian Gaussians
-     */
+    /** Returns the one-dimensional integral of {@code -1/2 d^2/dx^2} between two Cartesian Gaussians. */
     private static double kinetic1d(int i, int j, double separation, double a, double b)
     {
-        // differentiating (x - B)^j exp(-b (x - B)^2) twice gives j(j-1) times the power j-2, minus 2b(2j+1) times
-        // the same power, plus 4b^2 times the power j+2, so the result needs only overlaps with shifted powers
+        // d^2/dx^2 of (x - B)^j exp(-b (x - B)^2) is j(j-1) power j-2, minus 2b(2j+1) power j, plus 4b^2 power j+2, so only shifted-power overlaps are needed
         double lower = j >= 2 ? j * (j - 1) * overlap1d(i, j - 2, separation, a, b) : 0.0;
         double same = -2.0 * b * (2 * j + 1) * overlap1d(i, j, separation, a, b);
         double upper = 4.0 * b * b * overlap1d(i, j + 2, separation, a, b);
         return -0.5 * (lower + same + upper);
     }
 
-    /**
-     * @return the one-dimensional overlap of two unnormalised Cartesian Gaussians
-     */
+    /** Returns the one-dimensional overlap of two unnormalised Cartesian Gaussians. */
     private static double overlap1d(int i, int j, double separation, double a, double b)
     {
         return HermiteExpansion.coefficient(i, j, 0, separation, a, b) * Math.sqrt(Math.PI / (a + b));
     }
 
-    /**
-     * @return the one-dimensional overlap on each of x, y and z between one primitive of each function
-     */
+    /** Returns the one-dimensional overlaps on x, y and z between one primitive of each function. */
     private static double[] overlapsByAxis(ContractedGaussian a, int i, ContractedGaussian b, int j)
     {
         int[] powersA = powers(a);

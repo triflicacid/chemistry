@@ -4,9 +4,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * What to change about a molecule a rule has faulted.
- */
+/** What to change about a molecule a rule has faulted. */
 public final class Hints
 {
     private static final Map<Rule, String> BY_RULE = hints();
@@ -15,18 +13,13 @@ public final class Hints
     {
     }
 
-    /**
-     * @param rule a rule
-     * @return what to change about a molecule it faulted, or empty where it asks for no change
-     */
+    /** What to change about a molecule the rule faulted, or empty where it asks for no change. */
     public static Optional<String> forRule(Rule rule)
     {
         return Optional.ofNullable(BY_RULE.get(rule));
     }
 
-    /**
-     * @return each rule's hint, naming what to change and leaving the fault itself to the message
-     */
+    /** Each rule's hint, naming what to change and leaving the fault to the message. */
     private static Map<Rule, String> hints()
     {
         Map<Rule, String> hints = new EnumMap<>(Rule.class);

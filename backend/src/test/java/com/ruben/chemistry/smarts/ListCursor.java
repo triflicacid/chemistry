@@ -2,17 +2,12 @@ package com.ruben.chemistry.smarts;
 
 import java.util.List;
 
-/**
- * A {@link TokenCursor} over a fixed list of tokens already extracted elsewhere.
- */
+/** A {@link TokenCursor} over a fixed list of tokens already extracted elsewhere. */
 final class ListCursor implements TokenCursor
 {
     private final List<Token> tokens;
     private int index;
 
-    /**
-     * @param tokens the tokens to parse, excluding any terminating end-of-source marker
-     */
     ListCursor(List<Token> tokens)
     {
         this.tokens = tokens;

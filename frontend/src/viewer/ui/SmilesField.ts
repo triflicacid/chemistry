@@ -9,11 +9,7 @@ export class SmilesField {
   private readonly error = document.createElement("pre");
   private busy = false;
 
-  /**
-   * @param display the text shown while not editing
-   * @param commit applies a new SMILES; resolves to why it was refused, or null if it was taken
-   * @param editing whether to start with the input open
-   */
+  /** `commit` applies a new SMILES and resolves to why it was refused, or null; `editing` starts open. */
   constructor(
     private readonly display: SmilesText,
     private readonly commit: (smiles: string) => Promise<string | null>,
@@ -82,7 +78,7 @@ export class SmilesField {
     });
   }
 
-  /** Goes back to showing the text; a blank one stays open, as there is nothing to show. */
+  /** Shows the text again; a blank field stays open. */
   private close(): void {
     if (this.busy || this.display.value === "") {
       return;

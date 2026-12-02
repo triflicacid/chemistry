@@ -7,22 +7,14 @@ export class HoverModel extends Observable<Item | null> {
     super(null);
   }
 
-  /**
-   * Sets what is hovered.
-   *
-   * @param item what the pointer is over, or null if it is over nothing
-   */
+  /** Sets what is hovered; null for nothing. */
   hover(item: Item | null): void {
     if (!sameItem(this.get(), item)) {
       this.set(item);
     }
   }
 
-  /**
-   * Stops hovering what no longer exists.
-   *
-   * @param state anything that can say whether an item still exists
-   */
+  /** Clears the hover if its item no longer exists. */
   prune(state: { has(item: Item): boolean }): void {
     const item = this.get();
     if (item && !state.has(item)) {

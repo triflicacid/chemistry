@@ -52,13 +52,10 @@ public final class ElectronDensityForceField
     }
 
     /**
-     * Reads a bundled coefficient file. Each file starts with a header line, then one record per element: a line
-     * of symbol, atomic number and effective nuclear charge followed by three coefficient and exponent pairs.
-     * The ECP file has just that line per element. The full-electron file adds two lines of three further pairs,
-     * and pads elements that need fewer Gaussians with all-zero pairs.
+     * Reads a bundled coefficient file with a header line, then one record per element.
+     * <p>
+     * A record starts with a line of symbol, atomic number and effective nuclear charge plus three pairs; the full-electron file adds two lines of three pairs, zero-padded.
      *
-     * @param type the parameterization
-     * @return the atomic parameters from the bundled coefficient file, by element symbol
      * @throws IOException if the resource is missing, cannot be read, or does not have the expected layout
      */
     private static Map<String, AtomicParameters> loadAtomicParameters(ModelType type) throws IOException
@@ -96,9 +93,8 @@ public final class ElectronDensityForceField
     }
 
     /**
-     * @param record the lines of one element's record, the first holding the symbol, atomic number and effective
-     *     nuclear charge before its pairs
-     * @return the element's parameters, without the all-zero padding pairs
+     * Parses one element's record without its all-zero padding pairs.
+     *
      * @throws IOException if a line has the wrong number of fields, an exponent is not positive, or the
      *     coefficients do not sum to the effective nuclear charge
      */
@@ -150,14 +146,10 @@ public final class ElectronDensityForceField
         return new AtomicParameters(symbol, z, zeff, coefficients.stream().mapToDouble(Double::doubleValue).toArray(), exponents.stream().mapToDouble(Double::doubleValue).toArray());
     }
 
-    /**
-     * @param type the parameterization
-     * @return the published table S3 fit for {@code type}
-     */
+    /** Returns the published table S3 fit for {@code type}. */
     public static XCParameters xcParameters(ModelType type)
     {
-        // the fitting code solves for the electron-nuclear weights first, so the first row of table S3 multiplies
-        // the electron-nuclear kernels and the second row the electron-electron kernels
+        // the fitting code solves for the electron-nuclear weights first, so table S3's first row is electron-nuclear
         if (type == ModelType.FULL)
         {
             return new XCParameters(
@@ -187,10 +179,8 @@ public final class ElectronDensityForceField
     }
 
     /**
-     * @param forceField the force field to build the density with
-     * @param name the molecule's name
-     * @param atoms the atoms, with positions in bohr
-     * @return the molecule
+     * Builds a molecule's density from atoms positioned in bohr.
+     *
      * @throws IllegalArgumentException if an element has no parameters
      */
     public static ForceFieldMolecule buildMolecule(ForceField forceField, String name, List<ForceFieldAtom> atoms)
@@ -198,22 +188,15 @@ public final class ElectronDensityForceField
         return forceField.molecule(name, atoms);
     }
 
-    /**
-     * @param a the first molecule
-     * @param b the second molecule
-     * @param xc the exchange-correlation fit
-     * @return the pair energy, without calculating forces
-     */
+    /** Returns the pair energy without calculating forces. */
     public static Energy interaction(ForceFieldMolecule a, ForceFieldMolecule b, XCParameters xc)
     {
         return interactionWithForces(a, b, xc).energy();
     }
 
     /**
-     * @param a the first molecule
-     * @param b the second molecule
-     * @param xc the exchange-correlation fit
-     * @return the pair energy and the analytical forces on both molecules
+     * Returns the pair energy and the analytical forces on both molecules.
+     *
      * @throws IllegalArgumentException if two nuclei coincide
      */
     public static InteractionResult interactionWithForces(ForceFieldMolecule a, ForceFieldMolecule b, XCParameters xc)
@@ -345,11 +328,7 @@ public final class ElectronDensityForceField
         return new InteractionResult(energy, vectors(forceA), vectors(forceB));
     }
 
-    /**
-     * @param molecules the molecules in the system
-     * @param xc the exchange-correlation fit
-     * @return the sum of every pair interaction energy
-     */
+    /** Returns the sum of every pair interaction energy. */
     public static double totalEnergy(List<ForceFieldMolecule> molecules, XCParameters xc)
     {
         double energy = 0.0;
@@ -364,9 +343,8 @@ public final class ElectronDensityForceField
     }
 
     /**
-     * @param molecules the molecules in the system
-     * @param xc the exchange-correlation fit
-     * @return the total intermolecular energy and the force on every atom
+     * Returns the total intermolecular energy and the force on every atom.
+     *
      * @throws IllegalArgumentException if there are no molecules
      */
     public static SystemResult systemEnergyAndForces(List<ForceFieldMolecule> molecules, XCParameters xc)
@@ -406,10 +384,6 @@ public final class ElectronDensityForceField
     /**
      * Minimises the rigid translations of the molecules using limited-memory BFGS.
      *
-     * @param initial the molecules at their starting positions
-     * @param forceField the force field
-     * @param options the optimiser settings
-     * @return the molecules at the final geometry and the convergence history
      * @throws IllegalArgumentException if there are no molecules, or a fixed molecule is not in the system
      */
     public static OptimisationResult optimise(List<ForceFieldMolecule> initial, ForceField forceField, OptimiserOptions options)
@@ -518,12 +492,7 @@ public final class ElectronDensityForceField
         return new OptimisationResult(current, energy, completed, converged, maxForce, history);
     }
 
-    /**
-     * @param templates the molecules before any translation
-     * @param translations the x, y and z translation of each molecule in turn
-     * @param forceField the force field to rebuild the densities with
-     * @return the molecules with the translations applied
-     */
+    /** Rebuilds the molecules with {@code translations}, an x, y and z shift per molecule in turn. */
     private static List<ForceFieldMolecule> rebuildSystem(List<ForceFieldMolecule> templates, double[] translations, ForceField forceField)
     {
         List<ForceFieldMolecule> rebuilt = new ArrayList<>();
@@ -543,11 +512,7 @@ public final class ElectronDensityForceField
         return List.copyOf(rebuilt);
     }
 
-    /**
-     * @param forces the force on each atom, listed by molecule
-     * @param fixed whether each molecule is fixed
-     * @return the energy gradient of the translation of each molecule in turn, zero for fixed molecules
-     */
+    /** Returns the energy gradient of each molecule's translation in turn, zero for fixed molecules. */
     private static double[] translationGradient(List<List<Vec3>> forces, boolean[] fixed)
     {
         double[] result = new double[fixed.length * 3];
@@ -567,11 +532,7 @@ public final class ElectronDensityForceField
         return result;
     }
 
-    /**
-     * @param forces the force on each atom, listed by molecule
-     * @param fixed whether each molecule is fixed
-     * @return the largest net force magnitude on a movable molecule
-     */
+    /** Returns the largest net force magnitude on a movable molecule. */
     private static double maximumMolecularForce(List<List<Vec3>> forces, boolean[] fixed)
     {
         double maximum = 0.0;
@@ -595,15 +556,7 @@ public final class ElectronDensityForceField
         return maximum;
     }
 
-    /**
-     * Applies the two-loop limited-memory BFGS recursion.
-     *
-     * @param gradient the current gradient
-     * @param sHistory the recent position changes
-     * @param yHistory the recent gradient changes
-     * @param rhoHistory the reciprocal of each position change dotted with its gradient change
-     * @return the search direction
-     */
+    /** Applies the two-loop limited-memory BFGS recursion to get the search direction. */
     private static double[] lbfgsDirection(double[] gradient, List<double[]> sHistory, List<double[]> yHistory, List<Double> rhoHistory)
     {
         double[] q = gradient.clone();
@@ -637,13 +590,6 @@ public final class ElectronDensityForceField
         return negate(q);
     }
 
-    /**
-     * Adds a scaled vector in place.
-     *
-     * @param target the vector to add to
-     * @param vector the vector to add
-     * @param scale what {@code vector} is multiplied by first
-     */
     private static void axpy(double[] target, double[] vector, double scale)
     {
         for (int i = 0; i < target.length; i++)
@@ -652,11 +598,6 @@ public final class ElectronDensityForceField
         }
     }
 
-    /**
-     * @param a the first vector
-     * @param b the second vector
-     * @return the dot product
-     */
     private static double dot(double[] a, double[] b)
     {
         double value = 0.0;
@@ -667,10 +608,6 @@ public final class ElectronDensityForceField
         return value;
     }
 
-    /**
-     * @param values a vector
-     * @return the vector with every component negated
-     */
     private static double[] negate(double[] values)
     {
         double[] result = values.clone();
@@ -681,11 +618,6 @@ public final class ElectronDensityForceField
         return result;
     }
 
-    /**
-     * @param a the first vector
-     * @param b the second vector
-     * @return {@code a} less {@code b}, component by component
-     */
     private static double[] subtract(double[] a, double[] b)
     {
         double[] result = new double[a.length];
@@ -696,12 +628,6 @@ public final class ElectronDensityForceField
         return result;
     }
 
-    /**
-     * @param a the first vector
-     * @param b the second vector
-     * @param scale what {@code b} is multiplied by
-     * @return {@code a} plus {@code b} scaled, component by component
-     */
     private static double[] addScaled(double[] a, double[] b, double scale)
     {
         double[] result = new double[a.length];
@@ -712,12 +638,7 @@ public final class ElectronDensityForceField
         return result;
     }
 
-    /**
-     * Accumulates one molecule's pair forces into its system force array.
-     *
-     * @param target the system force on each atom, as x, y and z
-     * @param source the pair force on each atom
-     */
+    /** Accumulates one molecule's pair forces into its system force array. */
     private static void addForces(double[][] target, List<Vec3> source)
     {
         for (int i = 0; i < target.length; i++)
@@ -728,21 +649,13 @@ public final class ElectronDensityForceField
         }
     }
 
-    /**
-     * @param alpha the exponent of the first Gaussian
-     * @param beta the exponent of the second Gaussian
-     * @return the exponent of the pair
-     */
+    /** Returns the exponent of a Gaussian pair. */
     private static double combinedExponent(double alpha, double beta)
     {
         return alpha * beta / (alpha + beta);
     }
 
-    /**
-     * @param lambda the combined Gaussian exponent
-     * @param r the distance
-     * @return the radial coulomb kernel erf(sqrt(lambda) r) / r
-     */
+    /** Returns the radial coulomb kernel erf(sqrt(lambda) r) / r. */
     private static double erfOverR(double lambda, double r)
     {
         if (r < SMALL_R)
@@ -752,11 +665,7 @@ public final class ElectronDensityForceField
         return erf(Math.sqrt(lambda) * r) / r;
     }
 
-    /**
-     * @param lambda the combined Gaussian exponent
-     * @param r the distance
-     * @return the derivative of {@link #erfOverR} with respect to {@code r}
-     */
+    /** Returns the derivative of {@link #erfOverR} with respect to {@code r}. */
     private static double erfOverRDerivative(double lambda, double r)
     {
         if (r < SMALL_R)
@@ -767,34 +676,19 @@ public final class ElectronDensityForceField
         return (2.0 * Math.sqrt(lambda) / SQRT_PI * Math.exp(-t * t) * r - erf(t)) / (r * r);
     }
 
-    /**
-     * @param k the order of the kernel
-     * @param lambda the combined Gaussian exponent
-     * @param r the distance
-     * @return the kth exchange-correlation radial kernel
-     */
+    /** Returns the kth exchange-correlation radial kernel. */
     private static double xcKernel(int k, double lambda, double r)
     {
         return k == 0 ? erfOverR(lambda, r) : laplacianKernel(k, lambda, r);
     }
 
-    /**
-     * @param k the order of the kernel
-     * @param lambda the combined Gaussian exponent
-     * @param r the distance
-     * @return the radial derivative of the kth exchange-correlation kernel
-     */
+    /** Returns the radial derivative of the kth exchange-correlation kernel. */
     private static double xcKernelDerivative(int k, double lambda, double r)
     {
         return k == 0 ? erfOverRDerivative(lambda, r) : laplacianKernelDerivative(k, lambda, r);
     }
 
-    /**
-     * @param k the number of Laplacians applied, at least one
-     * @param lambda the combined Gaussian exponent
-     * @param r the distance
-     * @return the kth repeated Laplacian of the Gaussian coulomb kernel
-     */
+    /** Returns the kth repeated Laplacian, with {@code k} at least one, of the Gaussian coulomb kernel. */
     private static double laplacianKernel(int k, double lambda, double r)
     {
         double x = lambda * r * r;
@@ -802,12 +696,7 @@ public final class ElectronDensityForceField
         return -FOUR_OVER_SQRT_PI * Math.pow(lambda, k + 0.5) * Math.exp(-x) * evaluate(polynomial, x);
     }
 
-    /**
-     * @param k the number of Laplacians applied, at least one
-     * @param lambda the combined Gaussian exponent
-     * @param r the distance
-     * @return the radial derivative of {@link #laplacianKernel}
-     */
+    /** Returns the radial derivative of {@link #laplacianKernel}. */
     private static double laplacianKernelDerivative(int k, double lambda, double r)
     {
         double x = lambda * r * r;
@@ -817,10 +706,7 @@ public final class ElectronDensityForceField
         return -FOUR_OVER_SQRT_PI * Math.pow(lambda, k + 0.5) * Math.exp(-x) * 2.0 * lambda * r * (derivative - value);
     }
 
-    /**
-     * @param order the number of further Laplacians applied
-     * @return the coefficients, in ascending order, of the polynomial the repeated radial Laplacians generate
-     */
+    /** Returns the ascending coefficients of the polynomial the repeated radial Laplacians generate. */
     private static double[] laplacianPolynomial(int order)
     {
         double[] p = {1.0};
@@ -842,11 +728,6 @@ public final class ElectronDensityForceField
         return p;
     }
 
-    /**
-     * @param coefficients the polynomial's coefficients, in ascending order
-     * @param x where to evaluate
-     * @return the polynomial's value at {@code x}
-     */
     private static double evaluate(double[] coefficients, double x)
     {
         double value = 0.0;
@@ -857,11 +738,6 @@ public final class ElectronDensityForceField
         return value;
     }
 
-    /**
-     * @param coefficients the polynomial's coefficients, in ascending order
-     * @param x where to evaluate
-     * @return the polynomial's derivative at {@code x}
-     */
     private static double evaluateDerivative(double[] coefficients, double x)
     {
         double value = 0.0;
@@ -875,16 +751,6 @@ public final class ElectronDensityForceField
     /**
      * Accumulates equal and opposite forces for one radial pair interaction.
      *
-     * @param forceA the force on each atom of the first molecule, as x, y and z
-     * @param indexA the atom of the first molecule the first point belongs to
-     * @param forceB the force on each atom of the second molecule, as x, y and z
-     * @param indexB the atom of the second molecule the second point belongs to
-     * @param ax the x coordinate of the first point
-     * @param ay the y coordinate of the first point
-     * @param az the z coordinate of the first point
-     * @param bx the x coordinate of the second point
-     * @param by the y coordinate of the second point
-     * @param bz the z coordinate of the second point
      * @param radialDerivative the derivative of the pair energy with respect to the distance
      */
     private static void addPairForce(double[][] forceA, int indexA, double[][] forceB, int indexB, double ax, double ay, double az, double bx, double by, double bz, double radialDerivative)
@@ -909,10 +775,6 @@ public final class ElectronDensityForceField
         forceB[indexB][2] -= fz;
     }
 
-    /**
-     * @param values the force on each atom, as x, y and z
-     * @return the forces as an immutable list of vectors
-     */
     private static List<Vec3> vectors(double[][] values)
     {
         List<Vec3> result = new ArrayList<>(values.length);
@@ -923,24 +785,12 @@ public final class ElectronDensityForceField
         return List.copyOf(result);
     }
 
-    /**
-     * @param ax the x coordinate of the first point
-     * @param ay the y coordinate of the first point
-     * @param az the z coordinate of the first point
-     * @param bx the x coordinate of the second point
-     * @param by the y coordinate of the second point
-     * @param bz the z coordinate of the second point
-     * @return the distance between the points
-     */
     private static double distance(double ax, double ay, double az, double bx, double by, double bz)
     {
         return Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by) + (az - bz) * (az - bz));
     }
 
-    /**
-     * @param x a number
-     * @return the error function of {@code x}, from the Cephes rational approximations
-     */
+    /** Returns the error function of {@code x}, from the Cephes rational approximations. */
     private static double erf(double x)
     {
         if (Double.isNaN(x))
@@ -961,10 +811,6 @@ public final class ElectronDensityForceField
         return x * polevl(z, t) / p1evl(z, u);
     }
 
-    /**
-     * @param x a number
-     * @return the complementary error function of {@code x}
-     */
     private static double erfc(double x)
     {
         if (x < 1.0)
@@ -983,11 +829,7 @@ public final class ElectronDensityForceField
         return Math.exp(-x * x) * ratio;
     }
 
-    /**
-     * @param x where to evaluate
-     * @param coefficients the polynomial's coefficients, leading coefficient first
-     * @return the polynomial's value at {@code x}
-     */
+    /** Evaluates a polynomial given leading coefficient first. */
     private static double polevl(double x, double[] coefficients)
     {
         double value = coefficients[0];
@@ -998,11 +840,7 @@ public final class ElectronDensityForceField
         return value;
     }
 
-    /**
-     * @param x where to evaluate
-     * @param coefficients the coefficients after the leading one, highest first
-     * @return the value at {@code x} of the polynomial whose leading coefficient is one
-     */
+    /** Evaluates a polynomial whose leading coefficient is one, given the remaining coefficients highest first. */
     private static double p1evl(double x, double[] coefficients)
     {
         double value = x + coefficients[0];
@@ -1014,9 +852,9 @@ public final class ElectronDensityForceField
     }
 
     /**
-     * @param value the field to parse
+     * Parses an integer field.
+     *
      * @param source the line the field came from, for the error message
-     * @return the integer
      * @throws IOException if {@code value} is not an integer
      */
     private static int parseInt(String value, String source) throws IOException
@@ -1032,9 +870,9 @@ public final class ElectronDensityForceField
     }
 
     /**
-     * @param value the field to parse
+     * Parses a numeric field.
+     *
      * @param source the line the field came from, for the error message
-     * @return the number
      * @throws IOException if {@code value} is not a finite number
      */
     private static double parseDouble(String value, String source) throws IOException

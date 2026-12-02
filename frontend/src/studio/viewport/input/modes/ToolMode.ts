@@ -20,14 +20,15 @@ import type {RingGuide} from "../../scene/RingGuide";
 import type {StudioViewListener} from "../../StudioViewListener";
 import type {InteractionHandler} from "../PointerRouter";
 
+/** Settings and selection a mode is configured with. */
 export interface ModeOptions {
   /** What a dragged atom is held to. */
   constraint: Constraint;
   /** Whether moving an atom carries the hydrogens bonded to it. */
   carryHydrogens: boolean;
-  /** Whether a dragged atom snaps to the grid, while one is shown. */
+  /** Whether a dragged atom snaps to the grid. */
   snap: boolean;
-  /** Whether the rotate tool turns the whole molecule, or what is inside it. */
+  /** Whether the rotate tool turns the whole molecule or what is inside it. */
   rotateTarget: RotateTarget;
   /** What a click does with the edit tool. */
   editClick: EditClick;
@@ -37,13 +38,13 @@ export interface ModeOptions {
   bondOrder: BondOrder;
   /** What is selected. */
   selection: readonly Item[];
-  /** What the session's structure holds, or null before it is known. */
+  /** What the session's structure holds; null before it is known. */
   index: StateIndex | null;
-  /** Which atom a bond's or an angle's handle keeps where it is. */
+  /** Which atom a bond or angle handle keeps in place. */
   hold: Hold;
-  /** The torsion the Inspector is showing, whose atoms the turn handle measures from. */
+  /** The torsion the Inspector shows. */
   torsion: TorsionView | null;
-  /** The angle the Inspector is showing, whose bonds the angle handle opens and closes. */
+  /** The angle the Inspector shows. */
   angle: AngleView | null;
 }
 
@@ -57,50 +58,50 @@ export interface ModeHost {
   readonly reference: ReferenceLayer;
   readonly annotations: Annotations;
   readonly cameraHud: CameraHud;
-  /** What debugging shows while the view is panned. */
+  /** Debug overlay shown while the view is panned. */
   readonly panGuide: PanGuide;
   /** The handles on the molecule as a whole. */
   readonly molecule: MoleculeHandleController;
   /** The handle on a bond or an angle. */
   readonly bonds: BondHandleController;
-  /** Whether constraints, and the molecule's handles, follow the scene's axes or the molecule's. */
+  /** Whether constraints and the molecule's handles follow the scene's axes or the molecule's. */
   space(): Space;
   /** Moves atoms, redrawing them and what is drawn about them. */
   moveAtoms(moves: Iterable<readonly [string, Vec3]>): void;
-  /** Draws, or stops drawing, the selection and hover as plain tints without lengths or names. */
+  /** Shows the selection and hover as plain tints, without lengths or names. */
   setPlain(plain: boolean): void;
-  /** Labels, or stops labelling, the lengths and names of what is selected or hovered. The tints are unchanged. */
+  /** Labels the lengths and names of what is selected or hovered. */
   setMeasured(measured: boolean): void;
   /** Tells every listener something. */
   emit(tell: (listener: StudioViewListener) => void): void;
-  /** Adds an atom, which answers with its name or null if none was made. */
+  /** Adds an atom; resolves to its name, or null if none was made. */
   place(placement: AtomPlacement): Promise<string | null>;
   /** Bonds two atoms. */
   join(first: string, second: string): Promise<void>;
-  /** The ring the edit tool draws, which grows an atom into a ring. */
+  /** The ring the edit tool draws. */
   readonly ringGuide: RingGuide;
 }
 
-/** How the viewport answers the pointer and the keyboard while one {@link Tool} is chosen. */
+/** How the viewport answers the pointer and keyboard while one {@link Tool} is chosen. */
 export interface ToolMode extends InteractionHandler {
   readonly tool: Tool;
   /** Takes up the mode: sets its cursor and camera button mapping. */
   enter(): void;
-  /** Puts the mode down, abandoning anything it had in hand and taking away its handles. */
+  /** Puts the mode down, abandoning anything held. */
   exit(): void;
-  /** Takes the tool's settings and the selection, and shows the handles they call for. */
+  /** Takes the tool's settings and selection. */
   configure(options: ModeOptions): void;
-  /** The molecule drawn was replaced by another, so nothing held of the old one is held any more. */
+  /** The drawn molecule was replaced, so anything held is stale. */
   reset(): void;
-  /** The shortcuts the mode adds while it is in use. */
+  /** The shortcuts the mode adds while in use. */
   keys(): Binding[];
-  /** Whether the mode has an atom in hand that the pointer is carrying. */
+  /** Whether the pointer is carrying an atom. */
   readonly dragging: boolean;
-  /** The atoms the mode is carrying, which are where it has put them and not where the session last said. */
+  /** The atoms being carried, at the positions the mode put them. */
   held(): string[];
-  /** Abandons a drag in progress, putting the atoms back where they were picked up. */
+  /** Abandons a drag, putting the atoms back. */
   cancelDrag(): void;
-  /** Puts away what the mode is showing that is not a drag, returning if anything was dismissed. */
+  /** Puts away what the mode shows that is not a drag; returns whether anything was dismissed. */
   dismiss?(): boolean;
   /** The cursor over the viewport when nothing is under the pointer. */
   resting(): string;

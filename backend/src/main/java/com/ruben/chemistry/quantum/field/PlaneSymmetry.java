@@ -12,13 +12,12 @@ import java.util.List;
 /**
  * Tells sigma orbitals from pi orbitals of a flat molecule by their symmetry in the plane of its atoms.
  * <p>
- * Reflecting a flat molecule in its own plane leaves a sigma orbital as it was and turns a pi orbital over, which is what makes a
- * pi orbital have a nodal plane there. The functions that turn over are the p functions that point out of the plane, so the share of an
- * orbital that is made of them is its pi character. The distinction means nothing for a molecule that is not flat.
+ * Reflection in the molecular plane leaves a sigma orbital unchanged and flips a pi orbital, so the share of an orbital in
+ * the out-of-plane p functions is its pi character. This means nothing for a molecule that is not flat.
  */
 public final class PlaneSymmetry
 {
-    /** The most the atoms may lie off their plane, as a root mean square distance in ångström, for the molecule to count as flat. */
+    /** The most the atoms may lie off their plane, as an RMS distance in ångström, for the molecule to count as flat. */
     public static final double MAX_FLATNESS = 0.35;
 
     private PlaneSymmetry()
@@ -26,16 +25,14 @@ public final class PlaneSymmetry
     }
 
     /**
-     * The plane through some atoms that they lie closest to.
+     * The plane that some atoms lie closest to.
      *
-     * @param normal the unit vector at right angles to it
-     * @param flatness how far the atoms lie off it, as a root mean square distance in the unit of the positions
+     * @param normal the unit normal
+     * @param flatness RMS distance of the atoms from the plane, in the unit of the positions
      */
     public record Plane(Vec3 normal, double flatness)
     {
-        /**
-         * @return whether the atoms lie flat enough for sigma and pi to mean something
-         */
+        /** Returns whether the atoms lie flat enough for sigma and pi to mean something. */
         public boolean flat()
         {
             return flatness <= MAX_FLATNESS;
@@ -43,9 +40,9 @@ public final class PlaneSymmetry
     }
 
     /**
-     * @param positions where the atoms are, in ångström
-     * @return the plane through them that they lie closest to, or {@code null} if there are fewer than three atoms or they lie on one line,
-     *     where there is no one plane
+     * Fits the plane the atoms lie closest to, or returns {@code null} for fewer than three atoms or atoms on one line.
+     *
+     * @param positions in ångström
      */
     public static Plane fit(List<Vec3> positions)
     {
@@ -61,7 +58,7 @@ public final class PlaneSymmetry
         }
         centre = centre.times(1.0 / positions.size());
 
-        // the plane's normal is the direction the atoms spread least in, which is the smallest axis of their covariance
+        // the normal is the direction the atoms spread least in, the smallest axis of their covariance
         double[][] covariance = new double[3][3];
         for (Vec3 position : positions)
         {
@@ -76,7 +73,7 @@ public final class PlaneSymmetry
         }
 
         SymmetricEigen eigen = SymmetricEigen.of(Matrix.of(covariance));
-        // atoms on a line spread in one direction only, so any plane through the line fits equally and none is the plane
+        // atoms on a line spread in one direction only, so no single plane fits
         if (eigen.values()[1] < 1.0e-6)
         {
             return null;
@@ -88,10 +85,7 @@ public final class PlaneSymmetry
     /**
      * How much of an orbital is pi.
      *
-     * @param orbitals the calculation the orbital is of
-     * @param channel the set of orbitals it is in
-     * @param orbital which orbital of the set
-     * @param normal the unit vector at right angles to the molecule's plane, in the frame the basis functions are placed in
+     * @param normal unit normal of the molecular plane, in the frame the basis functions are placed in
      * @return the share, from zero for a sigma orbital to one for a pi orbital
      * @throws IllegalArgumentException if the orbital is not in the set
      */
@@ -106,7 +100,7 @@ public final class PlaneSymmetry
         double[] c = channel.coefficients().column(orbital);
         double[] n = {normal.x(), normal.y(), normal.z()};
 
-        // an orbital's part along the out-of-plane p function of each shell
+        // the orbital's part along the out-of-plane p function of each shell
         double[] amplitude = new double[shells.size()];
         for (int t = 0; t < shells.size(); t++)
         {
@@ -114,7 +108,7 @@ public final class PlaneSymmetry
             amplitude[t] = n[0] * c[at] + n[1] * c[at + 1] + n[2] * c[at + 2];
         }
 
-        // and what those parts make together, with the overlap of the functions they are of
+        // those parts together, with the overlap of the functions they belong to
         double share = 0.0;
         for (int t = 0; t < shells.size(); t++)
         {
@@ -134,10 +128,7 @@ public final class PlaneSymmetry
         return Math.clamp(share, 0.0, 1.0);
     }
 
-    /**
-     * @param orbitals a calculation
-     * @return the index of the first function of each shell of p functions, whose three functions follow it as px, py and pz
-     */
+    /** Returns the index of the first function of each p shell, followed by its px, py and pz. */
     private static List<Integer> pShells(MolecularOrbitals orbitals)
     {
         List<ContractedGaussian> functions = orbitals.basis().functions();

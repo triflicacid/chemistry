@@ -7,9 +7,7 @@ import com.ruben.chemistry.space.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Turns a {@link Structure3D} and its {@link PartialCharges} into the atoms the force field works with.
- */
+/** Turns a {@link Structure3D} and its {@link PartialCharges} into force-field atoms. */
 public final class ForceFieldAtoms
 {
     /** How many bohr there are in an angstrom. */
@@ -23,11 +21,9 @@ public final class ForceFieldAtoms
     }
 
     /**
-     * @param structure the molecule in three dimensions
-     * @param conformer the index of the shape to take positions from
-     * @param charges the partial charge of every site
+     * Returns an atom for every site, in site order, with positions in bohr.
+     *
      * @param type the model the atoms are for, which fixes the convention the charges must follow
-     * @return an atom for every site, in site order, with positions in bohr
      * @throws IndexOutOfBoundsException if there is no such conformer
      * @throws IllegalArgumentException if the charges follow a different convention from the model, are not one per
      *     site, or do not add up to the sum of the sites' formal charges

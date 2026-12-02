@@ -11,15 +11,9 @@ import com.ruben.chemistry.server.options.OptionValues;
 
 import java.util.Locale;
 
-/**
- * Turns {@link Render2dOptions} into what the library draws with.
- */
+/** Maps {@link Render2dOptions} to drawing settings. */
 public final class Render2dOptionsMapper
 {
-    /**
-     * @param depiction how the molecule is laid out
-     * @param style how the layout is drawn
-     */
     public record Settings(DepictionOptions depiction, RenderStyle style)
     {
     }
@@ -28,11 +22,7 @@ public final class Render2dOptionsMapper
     {
     }
 
-    /**
-     * @param options what the client asked for
-     * @return what to draw with; atoms and bonds always carry their metadata
-     * @throws MoleculeException {@code INVALID_OPTIONS} if a value is not allowed
-     */
+    /** @throws MoleculeException {@code INVALID_OPTIONS} for a disallowed value */
     public static Settings map(Render2dOptions options)
     {
         String styleName = OptionValues.choice("style", options.style(), OptionSchema.STYLES);

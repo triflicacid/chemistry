@@ -58,8 +58,6 @@ class StudioSessionTest
 
         List<String> counted = ids(session).stream().filter(session::wasImplicit).toList();
 
-        // the deuterium is written as an atom; two hydrogens on the carbon and one on the
-        // oxygen are not
         assertThat(session.molecule().atomCount()).isEqualTo(6);
         assertThat(counted).hasSize(3);
         assertThat(session.wasImplicit(session.atomId(session.molecule().atoms().getFirst()))).isFalse();
@@ -310,7 +308,6 @@ class StudioSessionTest
         assertThat(session.positionOf(atom)).isEqualTo(new Vec3(1, 2, 3));
         assertThat(session.canRedo()).isFalse();
 
-        // an undo is a change too, so versions only ever grow
         assertThat(session.version()).isEqualTo(4);
     }
 
@@ -831,7 +828,6 @@ class StudioSessionTest
 
         session.setBondLength(bond, 1.9, ids(session).get(0), true);
 
-        // only the bond that was changed has a different length
         Map<String, Double> after = bondLengths(session);
         lengths.forEach((id, length) -> assertThat(after.get(id)).isCloseTo(id.equals(bond) ? 1.9 : length, within(1e-9)));
     }
@@ -886,7 +882,7 @@ class StudioSessionTest
         assertThat(session.molecule().atoms().getFirst().charge()).isEqualTo(-2);
         assertThat(session.molecule().atoms().getFirst().isotope()).hasValue(14);
 
-        // zero is how a charge or an isotope is taken away
+        // zero removes a charge or isotope
         session.setAtom(carbon, null, 0, 0);
         assertThat(session.molecule().atoms().getFirst().charge()).isZero();
         assertThat(session.molecule().atoms().getFirst().isotope()).isEmpty();
@@ -1051,7 +1047,6 @@ class StudioSessionTest
     @Test
     void should_leave_a_new_atom_clear_of_its_neighbours_wherever_it_is_attached()
     {
-        // methane's carbon, a carbon with one neighbour, and one with two, each fully crowded or not
         for (String smiles : List.of("C", "CC", "C=O", "CCO", "C(C)(C)(C)C", "c1ccccc1"))
         {
             StudioSession session = open(smiles);
@@ -1095,16 +1090,14 @@ class StudioSessionTest
         List<StudioState.FragmentState> parts = StudioState.of(session, null).fragments();
 
         assertThat(parts).hasSize(2);
-        // each is written as the whole is, from its own atoms, with hydrogens counted
         assertThat(parts.get(0).smiles()).isEqualTo("OC(=O)c1ccccc1");
         assertThat(parts.get(1).smiles()).isEqualTo("CCO");
         assertThat(parts.get(0).canonicalSmiles()).isNotBlank().doesNotContain(".");
         assertThat(parts.get(0).formula().molecular()).isEqualTo("C\u2087H\u2086O\u2082");
-        // ethanol's formulae, which are all different from one another
         assertThat(parts.get(1).formula().molecular()).isEqualTo("C\u2082H\u2086O");
         assertThat(parts.get(1).formula().empirical()).isEqualTo("C\u2082H\u2086O");
         assertThat(parts.get(1).formula().condensed()).isEqualTo("CH\u2083CH\u2082OH");
-        // an alkane shows the empirical formula is the simplest ratio and not the molecular one
+        // the empirical formula is the simplest ratio, not the molecular one
         assertThat(StudioState.of(open("CCCC"), null).fragments().getFirst().formula().empirical()).isEqualTo("C\u2082H\u2085");
         assertThat(parts.get(1).canonicalSmiles()).isEqualTo(new com.ruben.chemistry.smiles.SmilesWriter(parseOne("CCO"))
                 .setRanker(new com.ruben.chemistry.canonical.CanonicalRanker()).write());
@@ -1173,7 +1166,7 @@ class StudioSessionTest
     {
         StudioSession session = open("CC=CC");
         List<String> ids = ids(session);
-        // the second carbon, and the hydrogen it carries, are deleted and put back, which must leave the alkene flat
+        // the alkene must stay flat
         String middle = ids.get(1);
         List<String> its = session.molecule().neighboursOf(session.molecule().atoms().get(1)).stream().map(session::atomId)
                 .filter(id -> session.molecule().atoms().stream().filter(atom -> session.atomId(atom).equals(id)).anyMatch(atom -> atom.element().equals("H"))).toList();
@@ -1186,10 +1179,9 @@ class StudioSessionTest
         Vec3 partner = session.positionOf(ids.get(2));
         Vec3 methyl = session.positionOf(ids.getFirst());
         Vec3 hydrogen = session.positionOf(added.getFirst());
-        // trigonal: 120 degrees from the other two bonds at the carbon
+        // trigonal: 120 degrees to the other two bonds
         assertThat(Vec3.angle(hydrogen, carbon, partner)).isCloseTo(120, within(4.0));
         assertThat(Vec3.angle(hydrogen, carbon, methyl)).isCloseTo(120, within(6.0));
-        // and in the plane they make
         assertThat(Math.abs(hydrogen.minus(carbon).dot(methyl.minus(carbon).cross(partner.minus(carbon)).normalised()))).isLessThan(0.15);
     }
 
@@ -1210,13 +1202,12 @@ class StudioSessionTest
         List<String> ids = ids(session);
         long version = session.version();
 
-        // every hydrogen is there already, so nothing is added and nothing is filed
         StudioSession.Created full = session.fillValences(ids.subList(0, 3));
         assertThat(full.atoms()).isEmpty();
         assertThat(full.applied().version()).isEqualTo(version);
         assertThat(session.canUndo()).isFalse();
 
-        // a hydrogen's valence is not one the organic subset gives, so naming only it, or a metal, is refused
+        // hydrogen's valence is not in the organic subset
         assertThat(code(() -> session.fillValences(List.of(ids.get(3))))).isEqualTo("INVALID_EDIT");
         String metal = session.addAtom("Fe", null, null, new Vec3(9, 9, 9)).atoms().getFirst();
         assertThat(code(() -> session.fillValences(List.of(metal)))).isEqualTo("INVALID_EDIT");
@@ -1233,7 +1224,6 @@ class StudioSessionTest
         session.lock(List.of(ids.getFirst()), true);
 
         assertThat(code(() -> session.fillValences(List.of(ids.getFirst())))).isEqualTo("LOCKED");
-        // an atom that needs nothing is not refused for being locked
         session.lock(List.of(ids.get(1)), true);
         session.lock(List.of(ids.getFirst()), false);
         assertThat(session.fillValences(List.of(ids.get(1), ids.getFirst())).atoms()).hasSize(1);
@@ -1298,14 +1288,12 @@ class StudioSessionTest
         session.setBondOrder(bonds.get(0), BondOrder.DOUBLE);
         long before = session.version();
 
-        // one of the three is double already, which is not filed as a change
         StudioSession.Applied applied = session.setBondOrders(List.of(bonds.get(0), bonds.get(1), bonds.get(2)), BondOrder.DOUBLE);
 
         assertThat(applied.version()).isEqualTo(before + 1);
         assertThat(session.molecule().bonds().subList(0, 3).stream().map(Bond::order)).containsOnly(BondOrder.DOUBLE);
         assertThat(session.history().entries().getLast().label()).isEqualTo("Set bond orders");
 
-        // a single undo takes back both that changed, and leaves the one made before
         session.undo();
         assertThat(session.molecule().bonds().get(0).order()).isEqualTo(BondOrder.DOUBLE);
         assertThat(session.molecule().bonds().get(1).order()).isEqualTo(BondOrder.SINGLE);
@@ -1336,7 +1324,6 @@ class StudioSessionTest
 
         session.deleteAtoms(List.of(ids.get(1)), false);
 
-        // the middle carbon's two hydrogens stay, now bonded to nothing
         assertThat(session.molecule().atomCount()).isEqualTo(8);
         assertThat(session.molecule().bondCount()).isEqualTo(8 - 4);
         assertThat(ids(session)).doesNotContain(ids.get(1)).contains(ids.get(6), ids.get(7));
@@ -1374,7 +1361,6 @@ class StudioSessionTest
         StudioSession session = open("CCO");
         List<String> ids = ids(session);
 
-        // a carbon with a fifth bond, a hydrogen bonded to two atoms, and a bond between two hydrogens
         session.addAtom("N", ids.get(0), BondOrder.TRIPLE, null);
         session.addBond(ids.get(3), ids.get(2), BondOrder.SINGLE);
         session.addBond(ids.get(3), ids.get(7), BondOrder.DOUBLE);
@@ -1394,10 +1380,9 @@ class StudioSessionTest
         StudioSession far = open(alanine);
         StudioSession disturbed = open(alanine);
 
-        // a bond to a new atom far from the stereocentre
         String carboxylOxygen = ids(far).get(4);
         far.addAtom("C", carboxylOxygen, null, null);
-        // and one at the stereocentre itself, which leaves its chirality with nothing to be relative to
+        // a bond at the stereocentre has no chirality reference
         disturbed.addAtom("C", ids(disturbed).get(1), null, null);
 
         assertThat(untouched.smiles()).contains("@");
@@ -1420,7 +1405,6 @@ class StudioSessionTest
         assertThat(code(() -> session.setBondOrder(bond, BondOrder.DOUBLE))).isEqualTo("LOCKED");
         assertThat(code(() -> session.deleteAtoms(List.of(ids.get(0)), false))).isEqualTo("LOCKED");
         assertThat(code(() -> session.deleteBonds(List.of(bond)))).isEqualTo("LOCKED");
-        // a hydrogen carried with an atom is refused too, when it is the one that is locked
         session.lock(List.of(ids.get(0)), false);
         session.lock(List.of(ids.get(6)), true);
         assertThat(code(() -> session.deleteAtoms(List.of(ids.get(1)), true))).isEqualTo("LOCKED");
@@ -1524,7 +1508,6 @@ class StudioSessionTest
         session.setBondLength(bond, 1.7, ids.get(0), false);
         session.setBondLength(bond, 1.9, ids.get(0), false);
 
-        // the last of the drag puts nothing further anywhere, and still ends the edit
         StudioSession.Applied ended = session.setBondLength(bond, 1.9, ids.get(0), true);
         assertThat(ended.moved()).isEmpty();
         assertThat(session.canUndo()).isTrue();
@@ -1568,7 +1551,7 @@ class StudioSessionTest
         Vec3 held = session.positionOf(ids.get(0));
         Vec3 start = session.positionOf(ids.get(1));
 
-        // through zero to the other side and back, none of it committed, each change saying where the whole drag has got to
+        // through zero and back, uncommitted
         session.setBondLength(bond, 2.0, ids.get(0), false);
         session.setBondLength(bond, -0.8, ids.get(0), false);
         assertThat(session.positionOf(ids.get(1)).distanceTo(held)).isCloseTo(0.8, within(1e-9));
@@ -1611,7 +1594,7 @@ class StudioSessionTest
         String bond = session.bondId(session.molecule().bonds().getFirst());
         Vec3 start = session.positionOf(ids.get(1));
 
-        // holding the first atom moves the second and what is beyond it, and holding the second moves the first and what is beyond it
+        // holding one atom moves the other
         session.setBondLength(bond, 2.0, ids.get(0), false);
         session.setBondLength(bond, 2.0, ids.get(1), false);
 
@@ -1748,22 +1731,12 @@ class StudioSessionTest
         assertThat(session.version()).isEqualTo(version);
     }
 
-    /**
-     * @param session a session
-     * @param first an atom
-     * @param centre the atom the angle is at
-     * @param last another atom
-     * @return the angle, in degrees
-     */
+    /** The angle at {@code centre}, in degrees. */
     private static double angleAt(StudioSession session, String first, String centre, String last)
     {
         return Vec3.angle(session.positionOf(first), session.positionOf(centre), session.positionOf(last));
     }
 
-    /**
-     * @param session a session
-     * @return the length of each of its bonds, by bond
-     */
     private static Map<String, Double> bondLengths(StudioSession session)
     {
         Map<String, Double> lengths = new LinkedHashMap<>();
@@ -1774,10 +1747,6 @@ class StudioSessionTest
         return lengths;
     }
 
-    /**
-     * @param edit an edit the session should refuse
-     * @return the code it refused with
-     */
     private static String code(Runnable edit)
     {
         try
@@ -1801,19 +1770,11 @@ class StudioSessionTest
         return parser.parse(smiles).molecule();
     }
 
-    /**
-     * @param smiles a molecule
-     * @return a session opened on it
-     */
     private StudioSession open(String smiles)
     {
         return StudioSession.open("session-" + smiles.hashCode(), store(smiles), 1);
     }
 
-    /**
-     * @param smiles a molecule
-     * @return it, stored
-     */
     private StoredMolecule store(String smiles)
     {
         return molecules.add(parser.parse(smiles));

@@ -4,16 +4,14 @@ package com.ruben.chemistry.space;
  * Where a whole molecule sits in a scene.
  *
  * @param position where the molecule's origin is in the scene, in angstroms
- * @param rotation how the molecule is turned about its origin; a unit quaternion
+ * @param rotation how the molecule is turned about its origin, as a unit quaternion
  */
 public record Pose(Vec3 position, Quaternion rotation)
 {
     /** The pose of a molecule that sits where its own frame is the scene's. */
     public static final Pose IDENTITY = new Pose(Vec3.ZERO, Quaternion.IDENTITY);
 
-    /**
-     * @return whether the position and the rotation are all finite numbers
-     */
+    /** Returns whether the position and the rotation are all finite numbers. */
     public boolean isFinite()
     {
         Vec3 at = position;
@@ -21,7 +19,8 @@ public record Pose(Vec3 position, Quaternion rotation)
     }
 
     /**
-     * @return this pose with its rotation scaled to a unit quaternion, which is this very pose if it is one already
+     * Returns this pose with its rotation scaled to a unit quaternion, or this pose if it already is one.
+     *
      * @throws IllegalStateException if the rotation has no length
      */
     public Pose normalised()
@@ -30,10 +29,7 @@ public record Pose(Vec3 position, Quaternion rotation)
         return unit == rotation ? this : new Pose(position, unit);
     }
 
-    /**
-     * @param local a point in the molecule's own frame
-     * @return where that point is in the scene
-     */
+    /** Returns where a point in the molecule's own frame is in the scene. */
     public Vec3 apply(Vec3 local)
     {
         return rotation.rotate(local).plus(position);

@@ -8,17 +8,16 @@ import java.util.Set;
 /**
  * How a 3D layout is drawn.
  *
- * @param mode how atoms and bonds are shown
- * @param hydrogens whether hydrogens are drawn; they are kept when the molecule has nothing else
- * @param pixelsPerAngstrom how many pixels an angstrom is at the target's depth
+ * @param hydrogens whether hydrogens are drawn, though they are kept when the molecule has nothing else
+ * @param pixelsPerAngstrom the pixels an angstrom takes at the target's depth
  * @param margin the empty pixels around the drawing
  * @param background the colour behind the drawing, or null for none
  * @param depthCue whether things further away fade towards white
  * @param metadata whether atoms and bonds carry data-* attributes tracing them to the molecule
  * @param charges whether atoms with a formal charge are labelled with it
  * @param axes whether to draw the x (red), y (green) and z (blue) axes from the origin
- * @param debug which diagnostics to draw over the molecule; the layout must carry them
- * @param debugScale how many times the diagnostic tolerances to allow before something is drawn; 0 draws all
+ * @param debug the diagnostics to draw over the molecule, which the layout must carry
+ * @param debugScale the multiple of the diagnostic tolerances allowed before something is drawn, where 0 draws all
  */
 public record RenderStyle3D(
         Mode mode,
@@ -89,9 +88,7 @@ public record RenderStyle3D(
         debug = debug.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(debug));
     }
 
-    /**
-     * @return ball and stick with hydrogens and depth cueing, 50 pixels to the angstrom, and no diagnostics
-     */
+    /** Ball and stick with hydrogens and depth cueing, 50 pixels to the angstrom, and no diagnostics. */
     public static RenderStyle3D defaults()
     {
         return new RenderStyle3D(Mode.BALL_AND_STICK, true, 50, 12, null, true, false, true, false, false, Set.of(), 1);

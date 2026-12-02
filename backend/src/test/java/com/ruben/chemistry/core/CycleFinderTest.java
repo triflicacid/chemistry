@@ -34,9 +34,7 @@ class CycleFinderTest
         return first.atoms().stream().filter(second.atoms()::contains).count();
     }
 
-    /**
-     * Builds cubane with its bonds added starting {@code shift} places along, and optionally with every atom relabelled.
-     */
+    /** Builds cubane with its bonds added starting {@code shift} places along, and optionally with every atom relabelled. */
     private static Molecule cubane(Atom[] atoms, int shift, boolean relabelled)
     {
         Molecule.Builder builder = new Molecule.Builder();
@@ -64,9 +62,7 @@ class CycleFinderTest
         return atoms;
     }
 
-    /**
-     * @return each relevant cycle as the set of the positions in {@code atoms} of its atoms
-     */
+    /** Returns each relevant cycle as the positions in {@code atoms} of its atoms. */
     private static Set<Set<Integer>> cyclesByPosition(Cycles cycles, Atom[] atoms)
     {
         Set<Set<Integer>> result = new HashSet<>();

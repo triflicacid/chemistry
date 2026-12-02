@@ -144,11 +144,7 @@ export class MoleculePanel {
     return button;
   }
 
-  /**
-   * Leaves the viewer for Studio, naming the molecule shown so that Studio can load it.
-   *
-   * Studio is a separate page, so this is a navigation rather than a change to this one.
-   */
+  /** Opens Studio (a page navigation) on the molecule shown. */
   private openInStudio(): void {
     if (this.current) {
       window.location.href = `/studio/?molecule=${encodeURIComponent(this.current.id)}`;
@@ -175,7 +171,7 @@ export class MoleculePanel {
     this.validateAction.disabled = true;
     try {
       const report = await this.host.api.validate(id);
-      // the panel may have moved on to another molecule while the server was answering
+      // the panel may have changed molecule while waiting for the server
       if (request === this.validateRequest) {
         this.validation.show(report, smiles);
       }
@@ -195,7 +191,7 @@ export class MoleculePanel {
     return this.current?.smiles ?? null;
   }
 
-  /** What to keep so that this panel comes back as it is, or null while it holds no molecule. */
+  /** The state to save so the panel can be restored, or null if empty. */
   get stored(): PanelState | null {
     return this.current === null ? null : { id: this.current.id, smiles: this.current.smiles, mode: this.mode };
   }
@@ -232,7 +228,7 @@ export class MoleculePanel {
     }
   }
 
-  /** Creates the molecule on the server and draws it; a failure is shown in the panel rather than thrown. */
+  /** Creates the molecule on the server and draws it, showing failures in the panel. */
   async load(smiles: string): Promise<void> {
     this.results.showMessage(`Rendering ${smiles}...`);
     const problem = await this.open(smiles);
@@ -242,12 +238,7 @@ export class MoleculePanel {
     }
   }
 
-  /**
-   * Shows the molecule a panel was left holding, drawing it from the server's own copy where that is still there
-   * and making it again from its SMILES where it is not. A failure is shown in the panel rather than thrown.
-   *
-   * @param state what the panel was last storing
-   */
+  /** Restores the saved molecule, remaking it from its SMILES if the server lost it. */
   async restore(state: PanelState): Promise<void> {
     this.results.showMessage(`Rendering ${state.smiles}...`);
 
@@ -255,7 +246,7 @@ export class MoleculePanel {
     try {
       known = await this.host.api.metadata(state.id);
     } catch {
-      // the server has forgotten the molecule, a restart being the usual reason
+      // the server forgot the molecule, usually after a restart
       await this.load(state.smiles);
       return;
     }
@@ -271,11 +262,7 @@ export class MoleculePanel {
     this.showTools(true);
   }
 
-  /**
-   * Replaces the molecule shown with one made from this SMILES. If it cannot be made, the panel is left as it was.
-   *
-   * @returns why the SMILES was refused, or null if it is now shown
-   */
+  /** Replaces the molecule with one from this SMILES; returns the refusal reason, or null on success. */
   async open(smiles: string): Promise<string | null> {
     let created;
     try {
@@ -354,7 +341,7 @@ export class MoleculePanel {
     }
   }
 
-  /** Applies changed 3D options; only the number of conformers needs the server. */
+  /** Applies changed 3D options; only the conformer count needs the server. */
   async updateThree(): Promise<void> {
     const options = this.host.options3d();
     if (!this.three || !this.current || !options) {
@@ -395,7 +382,7 @@ export class MoleculePanel {
     return group;
   }
 
-  /** Draws the molecule in the current mode; with `reuse`, shows the view already made for this mode instead of fetching again. */
+  /** Draws the molecule in the current mode; `reuse` keeps the existing view for that mode. */
   private async display(
     id: MoleculeId,
     smiles: string,
@@ -433,10 +420,7 @@ export class MoleculePanel {
     void this.updateMatches();
   }
 
-  /**
-   * Shows where the SMARTS pattern matches: in 2D, a drawing per match or one with every match; in 3D, the matches
-   * highlighted in the view itself, one at a time or all together, as chosen.
-   */
+  /** Shows where the SMARTS pattern matches, in 2D or 3D. */
   async updateMatches(): Promise<void> {
     const request = ++this.matchRequest;
     this.host.matchFailed(this, null);
@@ -504,10 +488,7 @@ export class MoleculePanel {
     }
   }
 
-  /**
-   * Highlights the matches in a 3D view. Unless they are merged, a button per match picks the one highlighted, and
-   * pressing the one that is highlighted takes the highlights off.
-   */
+  /** Highlights the matches in a 3D view. */
   private showMatches3d(view: ThreeView, data: MatchData): void {
     const smiles = document.createElement("div");
     const show = (chosen: number | null) => {
@@ -553,7 +534,7 @@ export class MoleculePanel {
     return `${smarts}: ${counted}${result.merged ? " (merged)" : ""}`;
   }
 
-  /** Takes the match highlights off the 3D view, which is kept while the panel is in 2D. */
+  /** Removes the match highlights from the 3D view. */
   private clearHighlights(): void {
     this.cache?.three?.setMatches(null);
   }
@@ -579,7 +560,7 @@ export class MoleculePanel {
     return note;
   }
 
-  /** Remembers a freshly made view, disposing the one it replaces and everything of a different molecule. */
+  /** Keeps a new view, disposing the one it replaces. */
   private keep(id: MoleculeId, mode: "two" | "three", view: SvgView | ThreeView, conformers?: unknown): void {
     if (this.cache?.id !== id) {
       this.dropCache();
@@ -609,7 +590,7 @@ export class MoleculePanel {
 
   private dropCache(): void {
     if (this.cache) {
-      // lets the results view clean up the views before they are disposed
+      // lets the results view clean up before disposal
       this.results.showMessage("Drawing...");
     }
     this.cache?.two?.dispose();
@@ -617,7 +598,7 @@ export class MoleculePanel {
     this.cache = null;
   }
 
-  /** The 2D options for a projection: the user's own 2D choices, with the look of the 3D view carried over. */
+  /** The 2D options for a projection: the user's choices plus the 3D view's look. */
   private projectionOptions(): OptionValues {
     const own = this.host.options2d()?.resolved() ?? {};
     const seen = this.host.options3d()?.resolved() ?? {};
@@ -635,7 +616,7 @@ export class MoleculePanel {
     return { ...own, ...carried };
   }
 
-  /** Draws the current 3D structure flat, from its best direction or exactly as it is seen. */
+  /** Draws the 3D structure flat, from its best direction or as currently seen. */
   private async project(kind: "best" | "force"): Promise<void> {
     if (!this.three || !this.current) {
       return;
@@ -706,7 +687,7 @@ export class MoleculePanel {
     this.three = null;
     const { id } = this.current;
     const { generated } = projection;
-    // the stored molecule's metadata only describes the SMILES it was entered as, so it is only used where the reading agrees
+    // the stored metadata describes only the SMILES it was entered as, so use it only if the reading agrees
     const smiles = generated?.smiles ?? this.current.smiles;
     const canonical = generated?.canonical_smiles ?? this.current.canonical;
     const inspect = generated === null || generated.matches_source;
@@ -728,7 +709,7 @@ export class MoleculePanel {
     const [projection] = this.projections.splice(index, 1) as [Projection];
     projection.tab.remove();
     if (this.active === number) {
-      // back to the drawing it was made from, so that the view is not still showing when it is disposed
+      // detach from the drawing so the view is not still showing when disposed
       await this.setMode(this.mode);
     }
     projection.view.dispose();
@@ -740,7 +721,7 @@ export class MoleculePanel {
     return view;
   }
 
-  /** @param track whether this is the molecule's own drawing, which later switches of mode refetch from */
+  /** `track` marks the molecule's own drawing, which later mode switches refetch. */
   private async present(
     rendering: Promise<{ view: SvgView | ThreeView; moleculeId: MoleculeId }>,
     id: MoleculeId,
@@ -750,7 +731,7 @@ export class MoleculePanel {
     track = true,
     inspect = true,
   ): Promise<void> {
-    // fetching both at once keeps the card from growing a second time once the metadata lands
+    // fetching both together stops the card growing again when the metadata lands
     const [{ view, moleculeId }, metadata] = await Promise.all([rendering, known ?? (inspect ? this.inspectionOf(id) : null)]);
     if (track) {
       this.current = { id: moleculeId, smiles, canonical };
@@ -789,7 +770,7 @@ export class MoleculePanel {
     return this.host.api.structure3d(id, typeof count === "number" ? count : 1);
   }
 
-  /** Fetches the formula and what hovering needs; the drawing is usable without them, so failing is not an error to show. */
+  /** Fetches the formula and hover data; failing is silent since the drawing works without them. */
   private async inspectionOf(moleculeId: MoleculeId): Promise<MoleculeMetadata | null> {
     try {
       return await this.host.api.metadata(moleculeId);

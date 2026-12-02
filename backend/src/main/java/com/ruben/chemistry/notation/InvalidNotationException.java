@@ -6,8 +6,7 @@ import java.util.List;
 /**
  * Thrown when a chemical notation string cannot be parsed.
  *
- * <p>Carries the source text and the character offset where parsing failed,
- * optionally followed by a chain of enclosing-context frames:
+ * <p>Carries the source text, the failing offset and any enclosing-context frames:
  *
  * <pre>
  * Unexpected atom 'Hg' at line 1, column 10
@@ -21,20 +20,15 @@ import java.util.List;
 public class InvalidNotationException extends RuntimeException
 {
     /**
-     * One enclosing context the parser was inside when it failed.
+     * An enclosing context the parser was inside when it failed.
      *
-     * @param description a human-readable description of the context, e.g. "inside branch opened at ..."
+     * @param description e.g. "inside branch opened at ..."
      * @param position 0-based offset into the exception's {@link #source()} where the context began
      * @param endPosition 0-based offset just past the last character the context spans
      */
     public record ContextFrame(String description, int position, int endPosition)
     {
-        /**
-         * Creates a context frame spanning a single character at {@code position}.
-         *
-         * @param description a human-readable description of the context, e.g. "inside branch opened at ..."
-         * @param position 0-based offset into the exception's {@link #source()} where the context began
-         */
+        /** Creates a frame spanning a single character at {@code position}. */
         public ContextFrame(String description, int position)
         {
             this(description, position, position + 1);
@@ -47,10 +41,8 @@ public class InvalidNotationException extends RuntimeException
     private final List<ContextFrame> contextFrames;
 
     /**
-     * Creates an exception for a parse failure at a single position.
+     * Creates an exception for a failure at a single position.
      *
-     * @param message description of the parse failure
-     * @param source the notation string being parsed
      * @param position 0-based offset into {@code source} where the failure occurred
      */
     public InvalidNotationException(String message, String source, int position)
@@ -59,12 +51,9 @@ public class InvalidNotationException extends RuntimeException
     }
 
     /**
-     * Creates an exception for a parse failure at a single position, caused by another throwable.
+     * Creates an exception for a failure at a single position, with a cause.
      *
-     * @param message description of the parse failure
-     * @param source the notation string being parsed
      * @param position 0-based offset into {@code source} where the failure occurred
-     * @param cause the underlying cause of this exception
      */
     public InvalidNotationException(String message, String source, int position, Throwable cause)
     {
@@ -72,10 +61,8 @@ public class InvalidNotationException extends RuntimeException
     }
 
     /**
-     * Creates an exception for a parse failure with enclosing-context frames.
+     * Creates an exception for a failure with enclosing-context frames.
      *
-     * @param message description of the parse failure
-     * @param source the notation string being parsed
      * @param position 0-based offset into {@code source} where the failure occurred
      * @param contextFrames enclosing-context frames, innermost first
      */
@@ -89,13 +76,10 @@ public class InvalidNotationException extends RuntimeException
     }
 
     /**
-     * Creates an exception for a parse failure with enclosing-context frames, caused by another throwable.
+     * Creates an exception for a failure with enclosing-context frames, with a cause.
      *
-     * @param message description of the parse failure
-     * @param source the notation string being parsed
      * @param position 0-based offset into {@code source} where the failure occurred
      * @param contextFrames enclosing-context frames, innermost first
-     * @param cause the underlying cause of this exception
      */
     public InvalidNotationException(
         String message,
@@ -111,12 +95,7 @@ public class InvalidNotationException extends RuntimeException
         this.contextFrames = List.copyOf(contextFrames);
     }
 
-    /**
-     * Returns a copy of this exception with an additional context frame appended.
-     *
-     * @param frame the context frame to append
-     * @return a new exception with the same message, source and position, and {@link #contextFrames()} extended by one entry
-     */
+    /** Returns a copy with one more context frame appended. */
     public InvalidNotationException withContext(ContextFrame frame)
     {
         List<ContextFrame> enriched = new ArrayList<>(contextFrames);
@@ -124,76 +103,47 @@ public class InvalidNotationException extends RuntimeException
         return new InvalidNotationException(rawMessage, source, position, enriched, getCause());
     }
 
-    /**
-     * @return the notation string being parsed when this exception occurred
-     */
     public String source()
     {
         return source;
     }
 
-    /**
-     * @return 0-based character offset into {@link #source()} where parsing failed
-     */
+    /** Returns the 0-based offset into {@link #source()} where parsing failed. */
     public int position()
     {
         return position;
     }
 
-    /**
-     * @return 1-based line number of {@link #position()} within {@link #source()}
-     */
+    /** Returns the 1-based line of {@link #position()}. */
     public int line()
     {
         return lineOf(source, position);
     }
 
-    /**
-     * @return 1-based column number of {@link #position()} within {@link #source()}
-     */
+    /** Returns the 1-based column of {@link #position()}. */
     public int column()
     {
         return columnOf(source, position);
     }
 
-    /**
-     * @return the message without position decoration or context frames
-     */
+    /** Returns the message without position decoration or context frames. */
     public String rawMessage()
     {
         return rawMessage;
     }
 
-    /**
-     * @return enclosing-context frames, innermost first
-     */
     public List<ContextFrame> contextFrames()
     {
         return contextFrames;
     }
 
-    /**
-     * Clamps a position to a valid offset within a source string.
-     *
-     * @param position candidate offset, which may be out of range
-     * @param source the string {@code position} is relative to
-     * @return {@code position} clamped to the range {@code [0, source.length()]}
-     */
+    /** Clamps a position to {@code [0, source.length()]}. */
     private static int clamp(int position, String source)
     {
         return Math.clamp(position, 0, source.length());
     }
 
-    /**
-     * Renders a full exception message: the base message with its position, followed by one
-     * rendered block per context frame.
-     *
-     * @param message description of the parse failure
-     * @param source the notation string being parsed
-     * @param position 0-based offset into {@code source} where the failure occurred
-     * @param contextFrames enclosing-context frames, innermost first
-     * @return the fully formatted exception message
-     */
+    /** Renders the message with its position, followed by one block per context frame. */
     private static String render(
         String message,
         String source,
@@ -223,11 +173,6 @@ public class InvalidNotationException extends RuntimeException
         return sb.toString();
     }
 
-    /**
-     * @param source the string {@code position} is relative to
-     * @param position 0-based offset into {@code source}
-     * @return 1-based line number containing {@code position}
-     */
     private static int lineOf(String source, int position)
     {
         int line = 1;
@@ -241,46 +186,31 @@ public class InvalidNotationException extends RuntimeException
         return line;
     }
 
-    /**
-     * @param source the string {@code position} is relative to
-     * @param position 0-based offset into {@code source}
-     * @return 1-based column number of {@code position} within its line
-     */
     private static int columnOf(String source, int position)
     {
         int lineStart = lineStart(source, position);
         return position - lineStart + 1;
     }
 
-    /**
-     * @param source the string {@code position} is relative to
-     * @param position 0-based offset into {@code source}
-     * @return 0-based offset of the first character of the line containing {@code position}
-     */
     private static int lineStart(String source, int position)
     {
-        // search from the character before position, so a position sitting on a newline
-        // still belongs to the line it terminates rather than to the next one
+        // searching from the previous character keeps a position on a newline in the line it ends
         int searchFrom = Math.max(0, Math.min(position, source.length()) - 1);
         int newline = source.lastIndexOf('\n', searchFrom);
         return newline + 1;
     }
 
-    /**
-     * @param source the string {@code position} is relative to
-     * @param position 0-based offset into {@code source} to point at
-     * @return the source line containing {@code position}, followed by a caret marking it
-     */
+    /** Returns the source line containing the position, followed by a caret marking it. */
     private static String pointerBlock(String source, int position)
     {
         return pointerBlock(source, position, position + 1);
     }
 
     /**
-     * @param source the string {@code position} and {@code endPosition} are relative to
-     * @param position 0-based start offset (inclusive) to mark
-     * @param endPosition 0-based end offset (exclusive) to mark
-     * @return the source line with markers inserted
+     * Returns the source line with markers over the range.
+     *
+     * @param position 0-based start offset, inclusive
+     * @param endPosition 0-based end offset, exclusive
      */
     private static String pointerBlock(String source, int position, int endPosition)
     {

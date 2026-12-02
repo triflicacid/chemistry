@@ -1,32 +1,21 @@
 import type {Stage} from "../../../render/stage";
 
-/** Who may be keeping the camera's own controls from answering the pointer. */
+/** Who may be holding the pointer. */
 export type CameraHolder = "cameraHud" | "rollRing" | "transformHandle" | "moleculeHandles" | "bondHandles" | "atomDrag" | "ringAim" | "marquee";
 
-/** Keeps the camera's controls off while anything else has hold of the pointer. */
+/** Switches the camera controls off while another part holds the pointer. */
 export class CameraLock {
   private readonly holders = new Set<CameraHolder>();
 
-  /**
-   * @param stage the stage whose camera is held
-   */
   constructor(private readonly stage: Stage) {}
 
-  /**
-   * Keeps the camera still.
-   *
-   * @param holder who is holding it
-   */
+  /** Keeps the camera still on behalf of `holder`. */
   hold(holder: CameraHolder): void {
     this.holders.add(holder);
     this.apply();
   }
 
-  /**
-   * Lets go of the camera.
-   *
-   * @param holder who is letting go
-   */
+  /** Lets go of the camera on behalf of `holder`. */
   release(holder: CameraHolder): void {
     this.holders.delete(holder);
     this.apply();

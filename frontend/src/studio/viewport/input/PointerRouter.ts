@@ -1,6 +1,6 @@
 /** Something in the viewport that a press may belong to, asked in order of precedence. */
 export interface InteractionHandler {
-  /** Whether a press taken now would be this handler's. */
+  /** Whether a press now would be this handler's. */
   hitTest(event: PointerEvent): boolean;
   /** Whether the press stops here. */
   readonly swallows: boolean;
@@ -10,25 +10,22 @@ export interface InteractionHandler {
   move?(event: PointerEvent): void;
   /** A button was released, after this handler took the press. */
   release?(event: PointerEvent): void;
-  /** What this handler held has been abandoned. Asked of every handler, whether or not it holds anything. */
+  /** What this handler held was abandoned; asked of every handler. */
   cancel?(): void;
-  /** The pointer moved with no button held. `over` is whether this handler is the first the pointer is over. Asked of every handler. */
+  /** The pointer moved with no button held; `over` is whether this is the first handler under it. */
   hover?(event: PointerEvent, over: boolean): void;
-  /** The cursor to show while the pointer is over this handler, or null to leave it to the next. */
+  /** The cursor while the pointer is over this handler; null defers to the next. */
   cursor?(event: PointerEvent): string | null;
   /** The pointer left the canvas. */
   leave?(): void;
 }
 
-/** Hears the canvas's pointer and passes it to the handlers in order of precedence. */
+/** Routes the canvas's pointer events to handlers in order of precedence. */
 export class PointerRouter {
-  /** The handler that took the press now being held, or null while none is. */
+  /** The handler holding the current press; null while none. */
   private active: InteractionHandler | null = null;
 
-  /**
-   * @param canvas the canvas to listen on
-   * @param handlers who to offer pointer events to, the first having precedence
-   */
+  /** @param handlers offered pointer events in order, the first taking precedence */
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly handlers: readonly InteractionHandler[],

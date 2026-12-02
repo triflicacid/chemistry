@@ -11,10 +11,7 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/**
- * Reports {@link Rule#ISOTOPE_BELOW_ATOMIC_NUMBER}: a mass number that counts fewer particles in
- * the nucleus than the element has protons.
- */
+/** Reports {@link Rule#ISOTOPE_BELOW_ATOMIC_NUMBER}: a mass number below the element's proton count. */
 public final class IsotopeBelowAtomicNumberCheck implements Check
 {
     @Override
@@ -29,7 +26,7 @@ public final class IsotopeBelowAtomicNumberCheck implements Check
         for (Atom atom : molecule.atoms())
         {
             OptionalInt isotope = atom.isotope();
-            // a wildcard has no element, and so no proton count to measure a mass number against
+            // a wildcard has no element, so no proton count to compare
             if (isotope.isEmpty() || !Elements.isSymbol(atom.element()))
             {
                 continue;

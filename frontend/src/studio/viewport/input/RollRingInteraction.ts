@@ -9,17 +9,11 @@ import type {InteractionHandler} from "./PointerRouter";
 export class RollRingInteraction implements InteractionHandler {
   readonly swallows = true;
 
-  /** The angle the pointer was last at round the ring, or null while the ring is not being turned. */
+  /** The pointer's last angle round the ring, in radians; null while not turning. */
   private rolling: { last: number } | null = null;
-  /** When the ring was last pressed. */
+  /** When the ring was last pressed, in performance.now milliseconds. */
   private lastPress = 0;
 
-  /**
-   * @param stage the stage whose camera is rolled
-   * @param ring the ring
-   * @param lock keeps the camera's own controls off while the ring is held
-   * @param resting the cursor to go back to when the ring is let go
-   */
   constructor(
     private readonly stage: Stage,
     private readonly ring: RollRing,
@@ -57,7 +51,7 @@ export class RollRingInteraction implements InteractionHandler {
   move(event: PointerEvent): void {
     const rolling = this.rolling;
     if (rolling) {
-      // the picture turns as far as the pointer has gone round the ring since the last move, however far from it
+      // rolls by the pointer's sweep round the ring since the last move
       const angle = this.ring.angleAt(this.stage.canvas.getBoundingClientRect(), event.clientX, event.clientY);
       this.stage.roll(sweep(rolling.last, angle));
       rolling.last = angle;

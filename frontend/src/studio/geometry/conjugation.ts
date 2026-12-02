@@ -22,7 +22,7 @@ export interface SystemView {
   aromaticity: Conjugation3D["aromaticity"];
 }
 
-/** A pi system as the drawing holds it, whose atoms are found by their position in a list of the atoms drawn. */
+/** A pi system as drawn, with atoms given by position in the drawn atom list. */
 export interface SystemShape {
   /** The system's atoms, by position in the atom list. */
   atoms: readonly number[];
@@ -32,14 +32,7 @@ export interface SystemShape {
   aromaticity: Conjugation3D["aromaticity"];
 }
 
-/**
- * Stands a pi system's orbitals and cloud up on atoms where they are now.
- *
- * @param system the system
- * @param at where an atom is, by position in the atom list
- * @param neighbours the atoms bonded to an atom, by position in the atom list; hydrogens count, since they are sigma bonds
- * @returns the system's orbitals and cloud, in the form the shared overlay drawing takes
- */
+/** Builds a pi system's orbitals and cloud; `at` and `neighbours` are by atom-list position and include hydrogens. */
 export function conjugationOf(
   system: SystemShape,
   at: (index: number) => Vector3,
@@ -47,7 +40,7 @@ export function conjugationOf(
 ): Conjugation3D {
   const normals = new Map<number, Vector3>();
   const orbitals: PiOrbital3D[] = [];
-  // the server tells each atom's share, which the shape of a lobe grows with; the mean over the system stands in for it
+  // the server gives each atom's share; the system's mean stands in for lobe size
   const electrons = Math.max(1, Math.round(system.piElectrons / Math.max(1, system.atoms.length)));
   let reference: Vector3 | null = null;
 

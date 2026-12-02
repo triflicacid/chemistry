@@ -1,56 +1,50 @@
 import {BufferAttribute, BufferGeometry, Color, LineBasicMaterial, LineSegments} from "three";
 
-/** A square grid of lines in a plane, or nested spheres, which are what a polar grid is in three dimensions. */
+/** A square grid of lines in a plane, or nested spheres (a polar grid). */
 export type GridKind = "cartesian" | "polar";
 
-/** The plane a square grid lies in, named by the two scene axes that span it. */
+/** The plane of a square grid, named by the two scene axes that span it. */
 export type GridPlane = "xy" | "xz" | "yz";
 
-/** A plane, or all three at once. A polar grid fills space, so has no plane. */
+/** A plane, or all three; a polar grid has no plane. */
 export type GridPlaneChoice = GridPlane | "all";
 
-/** How far apart the lines of a square grid, and the spheres of a polar one, are, in angstroms. */
+/** Distance between lines (or spheres), in angstroms. */
 export const GRID_SPACING = 1;
 
-/** How far a square grid in one plane reaches from its centre in each direction, in angstroms, past which nothing is drawn. */
+/** How far a single-plane square grid reaches from its centre, in angstroms. */
 export const GRID_EXTENT = 30;
 
-/**
- * How far each square grid reaches when all three planes are drawn. It is less than {@link GRID_EXTENT} because three
- * sheets crossing through the molecule are far busier than one, and a molecule is a few angstroms across.
- */
+/** Reach in angstroms of each square grid when all three planes are drawn. */
 export const GRID_ALL_EXTENT = 10;
 
-/**
- * How far a polar grid reaches, which is the radius of its outermost sphere. It is far less than a square grid's
- * because each sphere is a whole wireframe, and a few of them nested are as much as can be read.
- */
+/** Radius of a polar grid's outermost sphere, in angstroms; small because each sphere is a full wireframe. */
 export const GRID_SPHERE_EXTENT = 15;
 
-/** Every how many lines or spheres a stronger one is drawn, to give a sense of scale. */
+/** Every how many lines or spheres a stronger one is drawn. */
 export const GRID_MAJOR_EVERY = 5;
 
-/** The angle between lines of latitude, and between lines of longitude, on the spheres of a polar grid, in degrees. */
+/** Angle between latitude lines, and between longitude lines, on a polar grid's spheres, in degrees. */
 export const GRID_ANGLE_DEGREES = 30;
 
-/** The planes drawn when all of them are, in the order they are drawn. */
+/** The planes drawn for "all", in drawing order. */
 export const ALL_PLANES: readonly GridPlane[] = ["xz", "xy", "yz"];
 
-/** How far apart the vertices along a straight line are, in angstroms. A line is cut into pieces so that it can fade along its length. */
+/** Vertex spacing along a straight line in angstroms, so lines can fade along their length. */
 const PIECE = 2;
 
-/** How many chords make one circle of latitude. */
+/** Chords per circle of latitude. */
 const CHORDS = 72;
 
-/** How many chords make one meridian, from pole to pole. */
+/** Chords per meridian, pole to pole. */
 const MERIDIAN_CHORDS = 36;
 
-/** The colour of each scene axis, as the axes drawn at the anchor have it. */
+/** Colour of each scene axis, matching the axes at the anchor. */
 const AXIS_COLOUR = { x: 0xe41a1c, y: 0x2ca02c, z: 0x1f4fd8 } as const;
 
 const GREY = 0x808080;
 
-/** How opaque a line is at its strongest, by what it is. */
+/** Peak line opacity, 0 to 1, by kind. */
 const STRENGTH = { minor: 0.22, major: 0.5, axis: 0.9 } as const;
 
 type Axis = keyof typeof AXIS_COLOUR;
@@ -62,26 +56,19 @@ export type Point = [number, number, number];
 export interface GridSegment {
   from: Point;
   to: Point;
-  /** How opaque each end is, from 0 to 1. */
+  /** Opacity of each end, from 0 to 1. */
   fromAlpha: number;
   toAlpha: number;
-  /** The colour of the line, as a hex number. */
+  /** Colour as a hex number. */
   colour: number;
 }
 
-/**
- * @param plane which plane
- * @returns the scene axis each of the plane's two coordinates runs along
- */
+/** The scene axes a plane's two coordinates run along. */
 export function axesOf(plane: GridPlane): [Axis, Axis] {
   return [plane[0] as Axis, plane[1] as Axis];
 }
 
-/**
- * @param kind the kind of grid
- * @param choice the plane of a square grid, or all three, which a polar grid ignores
- * @returns how far the grid reaches from its centre, in angstroms
- */
+/** Reach from the centre in angstroms; a polar grid ignores `choice`. */
 export function extentOf(kind: GridKind, choice: GridPlaneChoice): number {
   if (kind === "polar") {
     return GRID_SPHERE_EXTENT;
@@ -89,23 +76,12 @@ export function extentOf(kind: GridKind, choice: GridPlaneChoice): number {
   return choice === "all" ? GRID_ALL_EXTENT : GRID_EXTENT;
 }
 
-/**
- * How opaque a grid is at a distance from its centre, which falls away smoothly to nothing at the extent.
- *
- * @param distance how far from the centre, in angstroms
- * @param extent how far the grid reaches
- * @returns the share of full opacity, from 1 at the centre to 0 at the edge
- */
+/** Opacity at a distance from the centre: 1 at the centre falling smoothly to 0 at `extent` (angstroms). */
 export function fade(distance: number, extent: number = GRID_EXTENT): number {
   return Math.max(0, 1 - distance / extent) ** 1.5;
 }
 
-/**
- * @param plane the plane
- * @param u the coordinate along its first axis
- * @param v the coordinate along its second
- * @returns the point in the scene, with zero along the axis the plane does not span
- */
+/** The scene point at coordinates `u`, `v` on the plane, with zero along the axis it does not span. */
 export function onPlane(plane: GridPlane, u: number, v: number): Point {
   switch (plane) {
     case "xy":
@@ -118,19 +94,8 @@ export function onPlane(plane: GridPlane, u: number, v: number): Point {
 }
 
 /**
- * Works out every piece of a grid, with no reference to drawing it.
- * <p>
- * A square grid lies in a plane, or in all three. It has a line every {@link GRID_SPACING}, a stronger one every
- * {@link GRID_MAJOR_EVERY}, and the two lines through the centre in the colours of the axes they run along.
- * <p>
- * A polar grid is spherical: nested spheres every {@link GRID_SPACING} out to {@link GRID_SPHERE_EXTENT}, stronger every
- * {@link GRID_MAJOR_EVERY}, each drawn as lines of latitude and longitude every {@link GRID_ANGLE_DEGREES}, with the poles
- * on the scene's y axis, which is up. The six half-axes from the centre are in the axes' colours. It has no plane, so
- * `choice` is ignored.
- *
- * @param kind square or polar
- * @param choice the plane of a square grid, or all three
- * @returns its pieces, which fade towards the edge
+ * Every fading piece of a grid: square lines, or polar spheres with poles on the scene's y axis.
+ * `choice` is ignored for a polar grid.
  */
 export function gridSegments(kind: GridKind, choice: GridPlaneChoice): GridSegment[] {
   if (kind === "polar") {
@@ -151,7 +116,7 @@ function square(plane: GridPlane, extent: number): GridSegment[] {
     const at = i * GRID_SPACING;
     const strength = i === 0 ? STRENGTH.axis : i % GRID_MAJOR_EVERY === 0 ? STRENGTH.major : STRENGTH.minor;
 
-    // the line at a first coordinate of zero runs along the second axis, and the reverse
+    // the zero line along the first coordinate runs along the second axis, and the reverse
     const alongSecond = i === 0 ? AXIS_COLOUR[second] : GREY;
     const alongFirst = i === 0 ? AXIS_COLOUR[first] : GREY;
     for (let along = -extent; along < extent; along += PIECE) {
@@ -172,7 +137,7 @@ function spherical(extent: number): GridSegment[] {
     const radius = shell * GRID_SPACING;
     const strength = shell % GRID_MAJOR_EVERY === 0 ? STRENGTH.major : STRENGTH.minor;
 
-    // circles of latitude, each parallel to the equator, which is the one at zero
+    // latitude circles, with the equator at zero
     for (let elevation = -Math.PI / 2 + step; elevation < Math.PI / 2 - 1e-9; elevation += step) {
       const around = radius * Math.cos(elevation);
       const height = radius * Math.sin(elevation);
@@ -183,7 +148,7 @@ function spherical(extent: number): GridSegment[] {
       }
     }
 
-    // lines of longitude, each a half circle from one pole to the other
+    // longitude half circles, pole to pole
     for (let longitude = 0; longitude < 2 * Math.PI - 1e-9; longitude += step) {
       for (let chord = 0; chord < MERIDIAN_CHORDS; chord++) {
         const from = meridian(radius, longitude, (chord / MERIDIAN_CHORDS) * Math.PI);
@@ -193,7 +158,7 @@ function spherical(extent: number): GridSegment[] {
     }
   }
 
-  // the half-axes out from the centre, so that the sphere can be read against the scene's axes
+  // half-axes from the centre, to read the sphere against the scene's axes
   const directions: [Point, Axis][] = [
     [[1, 0, 0], "x"], [[-1, 0, 0], "x"],
     [[0, 1, 0], "y"], [[0, -1, 0], "y"],
@@ -208,24 +173,16 @@ function spherical(extent: number): GridSegment[] {
   return segments;
 }
 
-/**
- * @param radius the radius of the sphere
- * @param longitude how far round from the +x direction, in radians
- * @param polar how far down from the +y pole, in radians
- * @returns the point on the sphere
- */
+/** The point on a sphere at `longitude` from +x and `polar` down from the +y pole, both in radians. */
 function meridian(radius: number, longitude: number, polar: number): Point {
   return [radius * Math.sin(polar) * Math.cos(longitude), radius * Math.cos(polar), radius * Math.sin(polar) * Math.sin(longitude)];
 }
 
 /**
- * Moves a point to the nearest point of a grid.
+ * Snaps a point to the nearest grid point.
  *
- * @param kind square or polar
- * @param choice the plane of a square grid, or all three; a polar grid ignores it
- * @param point the point, relative to the centre of the grid and in its axes
- * @param held what the point is held to: "free", an axis such as "x", or a plane such as "xz"
- * @returns the nearest grid point
+ * @param point relative to the grid's centre, in its axes
+ * @param held "free", an axis such as "x", or a plane such as "xz"
  */
 export function snapToGrid(kind: GridKind, choice: GridPlaneChoice, point: Point, held: string = "free"): Point {
   const free = held === "free";
@@ -258,7 +215,7 @@ function snapPolar([x, y, z]: Point): Point {
   return [around * Math.cos(azimuth), snappedRadius * Math.sin(elevation), around * Math.sin(azimuth)];
 }
 
-/** A piece of a line of a given strength, faded by how far each end is from the centre. */
+/** A piece of a line, faded by each end's distance from the centre. */
 function piece(from: Point, to: Point, strength: number, colour: number, extent: number): GridSegment {
   return {
     from,
@@ -269,18 +226,7 @@ function piece(from: Point, to: Point, strength: number, colour: number, extent:
   };
 }
 
-/**
- * Draws a grid about the origin: a square one in one of the scene's planes or in all three, or a polar one of nested
- * spheres.
- * <p>
- * It is transparent and writes no depth, so atoms in front of it hide it and it never hides an atom, and it is drawn
- * first. It is not pickable: nothing registers it as a part. With all three planes the lines where two of them meet are
- * drawn once by each, which at their opacity is not noticeable.
- *
- * @param kind square or polar
- * @param choice the plane of a square grid, or all three; a polar grid ignores it
- * @returns the lines, which the caller adds to the scene and, when done with them, disposes the geometry and material of
- */
+/** Builds an unpickable, transparent grid about the origin; the caller disposes its geometry and material. */
 export function buildGrid(kind: GridKind, choice: GridPlaneChoice): LineSegments {
   const segments = gridSegments(kind, choice);
   const positions = new Float32Array(segments.length * 6);
@@ -300,7 +246,7 @@ export function buildGrid(kind: GridKind, choice: GridPlaneChoice): LineSegments
 
   const lines = new LineSegments(geometry, new LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }));
   lines.renderOrder = -1;
-  // it is as big as the scene, and always wanted
+  // as big as the scene, so never culled
   lines.frustumCulled = false;
   lines.name = kind === "polar" ? "grid-polar" : `grid-${kind}-${choice}`;
   return lines;

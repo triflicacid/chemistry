@@ -6,9 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 
-/**
- * Builds a connected set of atoms in space with a simple force field, and finds the different shapes it can take.
- */
+/** A connected set of atoms built in space with a simple force field, in the different shapes it can take. */
 final class StructureEmbedder
 {
     /** Atoms that are not bonded are pushed apart in space when closer than this. */
@@ -23,19 +21,19 @@ final class StructureEmbedder
     /** How weakly atoms three bonds apart are pulled together, a stand-in for a torsion term that prefers eclipsed bonds. */
     private static final double TORSION_WEIGHT = 0.05;
 
-    /** how many structures are built from random starts, times the effort; those with the same strain count as one */
+    /** How many structures are built from random starts, times the effort, with equal strains counting as one. */
     private static final int EMBEDDINGS = 12;
 
     /** How much two structures' strain has to differ by for them to count as different shapes. */
     private static final double SAME_SHAPE_TOLERANCE = 1e-3;
 
-    /** how many rounds the strain is descended for */
+    /** How many rounds the strain is descended for. */
     private static final int DESCENT_ROUNDS = 300;
 
-    /** how many shorter steps are tried before a round gives up */
+    /** How many shorter steps are tried before a round gives up. */
     private static final int STEP_ATTEMPTS = 20;
 
-    /** fixed, so that a molecule is always built the same way */
+    /** Fixed so that a molecule is always built the same way. */
     private static final long SEED = 0xCA6EL;
 
     /** How many components a point in space has. */
@@ -49,7 +47,8 @@ final class StructureEmbedder
     private final BondConstraints constraints;
 
     /**
-     * @param count how many atoms there are
+     * Sets up the system to build.
+     *
      * @param bonds the bonds, as pairs of atom indices
      * @param effort how many times the usual number of structures to search
      */
@@ -65,7 +64,7 @@ final class StructureEmbedder
             joined[bond[0]][bond[1]] = true;
             joined[bond[1]][bond[0]] = true;
         }
-        // the two ends of a pair of bonds that share an atom are angle mates, held at a tetrahedral distance
+        // the ends of two bonds sharing an atom are angle mates, held at a tetrahedral distance
         for (int centre = 0; centre < count; centre++)
         {
             for (int first = 0; first < count; first++)
@@ -100,13 +99,10 @@ final class StructureEmbedder
         }
     }
 
-    /**
-     * @return the different shapes the system can take in space, as x, y and z of each atom in turn, least strained first
-     */
+    /** Returns the different shapes the system can take, as x, y and z of each atom in turn, least strained first. */
     List<double[]> structures()
     {
-        // each run starts from random positions and settles wherever it can, so run it many times over and keep the
-        // results that differ in strain as the different shapes the system can take
+        // each run settles wherever it can from random positions, so run many and keep those whose strains differ
         Random random = new Random(SEED);
         List<double[]> structures = new ArrayList<>();
         List<Double> strains = new ArrayList<>();
@@ -140,24 +136,21 @@ final class StructureEmbedder
         return sorted;
     }
 
-    /**
-     * @param structure the system in space
-     * @return its strain: how far its angles are from tetrahedral, plus the overlap between atoms that are not bonded
-     */
+    /** Returns the strain as angles' distance from tetrahedral plus the overlap of atoms not bonded. */
     double strainOf(double[] structure)
     {
         return strain(structure, null);
     }
 
     /**
-     * @param random where the starting positions come from
-     * @return the system built in space with every bond one bond length long and atoms pushed apart, or {@code null}
-     *     if the bonds could not all be made one bond length long
+     * Builds the system from random starts with every bond one bond length long and atoms pushed apart.
+     *
+     * @return the system, or {@code null} if the bonds could not all be made one bond length long
      */
     private double[] embed(Random random)
     {
         double[] x = new double[count * DIMENSIONS];
-        // start from random positions in a box that grows with the cube root of the number of atoms
+        // start in a box that grows with the cube root of the atom count
         double spread = Math.cbrt(count);
         for (int at = 0; at < x.length; at++)
         {
@@ -168,7 +161,7 @@ final class StructureEmbedder
             return null;
         }
 
-        // descend the strain, restoring the bond lengths after each step and keeping the step only if it helped
+        // descend the strain, restoring bond lengths after each step and keeping only steps that helped
         double strain = strainOf(x);
         double step = 0.05;
         double[] gradient = new double[x.length];
@@ -206,9 +199,9 @@ final class StructureEmbedder
     }
 
     /**
-     * @param x the system in space
-     * @param gradient where to put which way the strain rises, or {@code null} to skip that
-     * @return the strain
+     * Returns the strain of the system.
+     *
+     * @param gradient receives which way the strain rises, or {@code null} to skip that
      */
     private double strain(double[] x, double[] gradient)
     {
@@ -241,7 +234,7 @@ final class StructureEmbedder
                         }
                     }
                 }
-                // angle mates are held near the tetrahedral distance, and are not pushed apart as well
+                // angle mates are held near the tetrahedral distance, not pushed apart as well
                 if (angleMates[first][second])
                 {
                     double off = distance - TETRAHEDRAL_DISTANCE;
@@ -257,12 +250,12 @@ final class StructureEmbedder
                     }
                     continue;
                 }
-                // every other pair only pushes apart, and only when closer than the radius
+                // other pairs only push apart, and only when closer than the radius
                 if (distance >= REPULSION_RADIUS)
                 {
                     continue;
                 }
-                // atoms on top of each other have no direction to be pushed in, so count the greatest overlap
+                // atoms on top of each other have no push direction, so count the greatest overlap
                 if (distance < 1e-12)
                 {
                     strain += REPULSION_RADIUS * REPULSION_RADIUS;

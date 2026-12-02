@@ -8,19 +8,19 @@ import {type DecodedField, decodeFloats, type DrawnOrbital} from "./orbitals";
 /** The axis a slice plane is at right angles to. */
 export type SliceAxis = "x" | "y" | "z";
 
-/** The colour of the greatest value on a scale that does not go below zero, such as the electron density. */
+/** Colour of the greatest value on a scale that does not go below zero, such as electron density. */
 export const SEQUENTIAL_COLOUR = "#16508f";
 
-/** The most samples along a side of the slice, which is more than the eye can tell apart. */
+/** Most samples along a side of the slice, beyond what the eye can tell apart. */
 const MOST_SAMPLES = 400;
 
-/** How many samples to take across each cell of the grid, so that the picture is smoother than the grid. */
+/** Samples taken across each grid cell, so the picture is smoother than the grid. */
 const PER_CELL = 4;
 
-/** How many contour lines there are on each side of zero, or for a field with no negative side. */
+/** Contour lines on each side of zero, or in total for a field with no negative side. */
 const CONTOUR_COUNT = 8;
 
-/** How many steps the colour scales are cut into. */
+/** Steps the colour scales are cut into. */
 const STEPS = 256;
 
 /** A point in the molecule's own frame, in angstroms. */
@@ -32,36 +32,29 @@ export interface Corner {
 
 /** A field sampled on a plane. */
 export interface SliceSamples {
-  /** The value at each sample, running along the first of the plane's two axes fastest; NaN where there is none. */
+  /** Value at each sample, first plane axis fastest; NaN where none. */
   values: Float32Array;
-  /** How many samples there are along the first axis, and along the second. */
+  /** Samples along the first axis and along the second. */
   width: number;
   height: number;
-  /** The corners of the plane, in the order of the first axis then the second: low and low, high and low, high and high, low and high. */
+  /** Plane corners in order low-low, high-low, high-high, low-high on the two axes. */
   corners: [Corner, Corner, Corner, Corner];
 }
 
-/** A slice ready to draw: a picture of the field on a plane, and the lines of constant value across it. */
+/** A slice ready to draw: a picture of the field on a plane and its contour lines. */
 export interface SliceDrawing {
-  /** The red, green, blue and alpha of each sample, from 0 to 255, in the order of the samples. */
+  /** Red, green, blue and alpha of each sample, 0 to 255, in sample order. */
   pixels: Uint8ClampedArray;
   width: number;
   height: number;
   corners: [Corner, Corner, Corner, Corner];
-  /** The ends of each line segment of the contours, as pairs of points in samples; empty if there are none. */
+  /** Ends of each contour segment as pairs of points in samples; empty if there are none. */
   contours: Float32Array;
-  /** The magnitude at which the colour is as strong as it gets, in electrons per cubic bohr. */
+  /** Magnitude at which the colour is strongest, in electrons per cubic bohr. */
   limit: number;
 }
 
-/**
- * Samples a field on a plane that is at right angles to an axis, across the whole of the field's grid.
- *
- * @param field the field
- * @param axis the axis the plane is at right angles to
- * @param fraction how far along the field's extent in that axis the plane is, from 0 to 1
- * @returns the field on the plane
- */
+/** Samples a field on a plane normal to `axis`; `fraction` (0 to 1) is its position along the grid. */
 export function sliceSamples(field: DecodedField, axis: SliceAxis, fraction: number): SliceSamples {
   const { shape } = field;
   const counts = { x: shape.nx, y: shape.ny, z: shape.nz };
@@ -93,14 +86,10 @@ export function sliceSamples(field: DecodedField, axis: SliceAxis, fraction: num
   return { values, width, height, corners: [place(0, 0), place(1, 0), place(1, 1), place(0, 1)] };
 }
 
-/** What each field's scale was worked out as. */
+/** Each field's scale limit, cached by signedness. */
 const limits = new WeakMap<DecodedField, Map<boolean, number>>();
 
-/**
- * @param field the field
- * @param signed whether the field is positive in some places and negative in others, so the scale goes either side of zero
- * @returns how far from zero the colours reach
- */
+/** How far from zero the colours reach. */
 export function sliceLimit(field: DecodedField, signed: boolean): number {
   let held = limits.get(field);
   if (!held) {
@@ -118,7 +107,7 @@ export function sliceLimit(field: DecodedField, signed: boolean): number {
   return limit;
 }
 
-/** The scales as a table of red, green and blue. */
+/** The scales as tables of red, green and blue. */
 const SIGNED_TABLE = Array.from({ length: 2 * STEPS + 1 }, (_, i) => new Color(diverging((i - STEPS) / STEPS, 1)));
 const SEQUENTIAL_TABLE = sequentialTable(SEQUENTIAL_COLOUR);
 
@@ -143,15 +132,7 @@ function tableFor(tint: string | undefined): Color[] {
   return table;
 }
 
-/**
- * Colours the samples of a slice. A field that is never negative is shown on a scale from near white to deep blue that rises faster at
- * the low end, so that the tails of the density show, and one that has both signs on the scale of blue above zero and red below.
- *
- * @param values the samples
- * @param signed whether the field has both signs
- * @param limit the magnitude at which the colour is as strong as it gets
- * @param tint hex colour of the strongest part of a non-negative field; undefined for the default deep blue of each sample, from 0 to 255, which is clear where there is no value
- */
+/** RGBA per sample, clear where there is no value; `tint` is the hex of a non-negative field's strongest part. */
 export function sliceColours(values: ArrayLike<number>, signed: boolean, limit: number, tint?: string): Uint8ClampedArray {
   const table = tableFor(tint);
   const pixels = new Uint8ClampedArray(values.length * 4);
@@ -171,12 +152,7 @@ export function sliceColours(values: ArrayLike<number>, signed: boolean, limit: 
   return pixels;
 }
 
-/**
- * @param signed whether the field has both signs
- * @param limit the magnitude at which the colour is as strong as it gets
- * @returns the values the contour lines are at: evenly spaced either side of zero for a field with both signs, and for one that is never
- *     negative closer together at the low end, to match the colours
- */
+/** Contour values, spaced to match the colour scale. */
 export function contourLevels(signed: boolean, limit: number): number[] {
   const levels: number[] = [];
   for (let step = 1; step <= CONTOUR_COUNT; step++) {
@@ -189,17 +165,7 @@ export function contourLevels(signed: boolean, limit: number): number[] {
   return levels;
 }
 
-/**
- * Finds the lines along which a field has each of some values, by marching squares: each square of four neighbouring samples that the
- * value passes through is crossed by a segment, from one edge to another.
- *
- * @param values the samples, running along the first axis fastest
- * @param width how many there are along the first axis
- * @param height how many along the second
- * @param levels the values to find lines at
- * @returns the segments as four numbers each, the position along the first axis and the second at one end and then the other, in samples
- *     and so between 0 and `width - 1`, and 0 and `height - 1`
- */
+/** Marching-squares segments as four numbers each (x0, y0, x1, y1), in samples. */
 export function contourSegments(values: ArrayLike<number>, width: number, height: number, levels: readonly number[]): Float32Array {
   const segments: number[] = [];
   for (const level of levels) {
@@ -213,14 +179,14 @@ export function contourSegments(values: ArrayLike<number>, width: number, height
           continue;
         }
 
-        // the corners at or above the level, as bits: a is the low corner on both axes, then round the square
+        // corners at or above the level as bits, from the low corner on both axes round the square
         const pattern = (a >= level ? 1 : 0) | (b >= level ? 2 : 0) | (c >= level ? 4 : 0) | (d >= level ? 8 : 0);
         if (pattern === 0 || pattern === 15) {
           continue;
         }
 
         const along = (from: number, to: number) => (level - from) / (to - from);
-        // where the line crosses each edge: the bottom (a to b), the right (b to c), the top (d to c) and the left (a to d)
+        // edge crossings: bottom (a-b), right (b-c), top (d-c), left (a-d)
         const edges: [number, number][] = [
           [i + along(a, b), j],
           [i + 1, j + along(b, c)],
@@ -236,7 +202,7 @@ export function contourSegments(values: ArrayLike<number>, width: number, height
   return Float32Array.from(segments);
 }
 
-/** For each pattern of corners at or above the level, which pairs of edges a segment joins; the two the saddles could be drawn as are drawn as separate corners. */
+/** The edge pairs a segment joins for each corner pattern; saddles give two separate corners. */
 const JOINS: readonly (readonly (readonly [number, number])[])[] = [
   [],
   [[3, 0]],
@@ -262,17 +228,7 @@ const JOINS: readonly (readonly (readonly [number, number])[])[] = [
   [],
 ];
 
-/**
- * Makes a drawing of a field on a plane.
- *
- * @param field the field
- * @param axis the axis the plane is at right angles to
- * @param fraction how far along the field's extent in that axis the plane is, from 0 to 1
- * @param signed whether the field has both signs
- * @param contours whether to find the lines of constant value across the plane
- * @param tint hex colour of the strongest part of a non-negative field; undefined for the default deep blue
- * @returns the drawing
- */
+/** Draws a field on a plane; `fraction` is 0 to 1 along the axis. */
 export function sliceDrawing(field: DecodedField, axis: SliceAxis, fraction: number, signed: boolean, contours: boolean, tint?: string): SliceDrawing {
   const samples = sliceSamples(field, axis, fraction);
   const limit = sliceLimit(field, signed);
@@ -292,13 +248,10 @@ export interface DecodedPlane extends SliceSamples {
   axis: SliceAxis;
 }
 
-/** What each result decoded to. */
+/** Decoded planes, per result. */
 const decodedPlanes = new WeakMap<PlaneResult, DecodedPlane | null>();
 
-/**
- * @param result what the server said of the potential on a plane
- * @returns the potential at each point and where the plane is, or null if there is none or it is not the size the plane says
- */
+/** The potential and plane position, or null if there is none or it does not match the plane's size. */
 export function decodePlane(result: PlaneResult): DecodedPlane | null {
   if (!decodedPlanes.has(result)) {
     const values = result.status === "complete" && result.potential !== null && result.corners?.length === 4 ? decodeFloats(result.potential, result.width * result.height) : null;
@@ -307,14 +260,7 @@ export function decodePlane(result: PlaneResult): DecodedPlane | null {
   return decodedPlanes.get(result) ?? null;
 }
 
-/**
- * Makes a drawing of the potential on a plane. The potential has both signs, so it is coloured red below zero and blue above, as the
- * potential on a surface is.
- *
- * @param plane the potential on the plane
- * @param contours whether to find the lines of constant value across the plane
- * @returns the drawing, whose limit is in hartree per elementary charge
- */
+/** Draws the potential on a plane; the limit is in hartree per elementary charge. */
 export function planeDrawing(plane: DecodedPlane, contours: boolean): SliceDrawing {
   const limit = autoLimit(plane.values);
   return {
@@ -327,13 +273,7 @@ export function planeDrawing(plane: DecodedPlane, contours: boolean): SliceDrawi
   };
 }
 
-/**
- * @param plane the potential on a plane
- * @param x a point, in the molecule's frame
- * @param y a point
- * @param z a point
- * @returns the potential there, found between the points of the plane, or NaN if the point is not on the plane's rectangle
- */
+/** The interpolated potential at a point; NaN if it is off the plane's rectangle. */
 export function planeValueAt(plane: DecodedPlane, x: number, y: number, z: number): number {
   const [low, along, , up] = plane.corners;
   const across = (to: Corner) => ({ x: to.x - low.x, y: to.y - low.y, z: to.z - low.z });
@@ -353,17 +293,10 @@ export function planeValueAt(plane: DecodedPlane, x: number, y: number, z: numbe
   return (1 - dj) * ((1 - di) * at4(i, j) + di * at4(i + 1, j)) + dj * ((1 - di) * at4(i, j + 1) + di * at4(i + 1, j + 1));
 }
 
-/** What each orbital was made into a field of: its amplitude, and its probability. */
+/** Each orbital's amplitude and probability fields, built once. */
 const orbitalFields = new WeakMap<Float32Array, { amplitude?: DecodedField; probability?: DecodedField }>();
 
-/**
- * Makes a field a slice can show of one of the orbitals drawn.
- *
- * @param drawn the orbitals drawn
- * @param index which of them, by its place among them, held to the ones there are
- * @param probability whether to show its probability, the squared amplitude, which is never negative, in place of its amplitude, which has a sign
- * @returns the field, or null if there is no orbital drawn
- */
+/** The amplitude or probability field of the drawn orbital, or null if none; `index` is clamped. */
 export function orbitalSliceField(drawn: readonly Pick<DrawnOrbital, "field">[], index: number, probability: boolean): DecodedField | null {
   const picked = drawn[Math.max(0, Math.min(index, drawn.length - 1))];
   if (!picked) {
@@ -381,9 +314,7 @@ export function orbitalSliceField(drawn: readonly Pick<DrawnOrbital, "field">[],
   return held.amplitude;
 }
 
-/**
- * @returns a CSS gradient from the colour of zero to the strongest, to draw a legend with for a field that is never negative
- */
+/** A CSS gradient from the colour of zero to the strongest, for a legend of a never-negative field. */
 export function sequentialGradient(): string {
   return `linear-gradient(to right, ${NEUTRAL_COLOUR}, ${SEQUENTIAL_COLOUR})`;
 }

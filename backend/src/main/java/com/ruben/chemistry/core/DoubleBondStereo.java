@@ -1,12 +1,6 @@
 package com.ruben.chemistry.core;
 
-/**
- * The configuration of a double bond: whether a chosen reference substituent on each of
- * its two atoms lies on the same side of the double bond, or on opposite sides.
- * <p>
- * Double bond stereo only makes sense relative to a particular choice of reference
- * substituent on each side, so it is only meaningful in the context of a {@link Molecule}.
- */
+/** Whether a chosen reference substituent on each atom of a double bond lies on the same side or on opposite sides. */
 public enum DoubleBondStereo
 {
     /** The reference substituents lie on the same side of the double bond. */
@@ -15,10 +9,7 @@ public enum DoubleBondStereo
     /** The reference substituents lie on opposite sides of the double bond. */
     OPPOSITE_SIDE;
 
-    /**
-     * @return the opposite configuration, as results from swapping the reference substituent
-     *     on one (but not both) side of the double bond
-     */
+    /** Returns the opposite configuration, as swapping the reference substituent on one side gives. */
     public DoubleBondStereo flip()
     {
         return this == SAME_SIDE ? OPPOSITE_SIDE : SAME_SIDE;

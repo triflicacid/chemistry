@@ -5,10 +5,7 @@ import com.ruben.chemistry.core.Stereochemistry;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * What a molecule looks like once its atoms are put in canonical order.
- * Two forms compare equal when their molecules are isomorphic, stereochemistry included.
- */
+/** A molecule's atoms in canonical order, equal for isomorphic molecules, stereochemistry included. */
 public final class CanonicalForm implements Comparable<CanonicalForm>
 {
     /** The distinct invariants of one molecule, in ascending order. */
@@ -26,13 +23,6 @@ public final class CanonicalForm implements Comparable<CanonicalForm>
     /** Every atom's bond keys, each atom's own run sorted, the runs in rank order. */
     private final long[] keys;
 
-    /**
-     * @param invariants the distinct invariants of the molecule, in ascending order
-     * @param invariantByRank which of {@code invariants} the atom at each rank carries
-     * @param parityByRank the parity the atom at each rank declares, encoded
-     * @param keyOffset where each rank's bond keys begin, one entry longer than the molecule
-     * @param keys every atom's bond keys, each atom's own run sorted, the runs in rank order
-     */
     CanonicalForm(List<AtomInvariant> invariants, int[] invariantByRank, int[] parityByRank, int[] keyOffset, long[] keys)
     {
         this.invariants = invariants;
@@ -42,19 +32,12 @@ public final class CanonicalForm implements Comparable<CanonicalForm>
         this.keys = keys;
     }
 
-    /**
-     * @return how many atoms the molecule has
-     */
     public int atomCount()
     {
         return invariantByRank.length;
     }
 
-    /**
-     * @param rank a rank of the molecule, from zero
-     * @return the own properties of the atom holding that rank
-     * @throws IndexOutOfBoundsException if {@code rank} is not a rank of this molecule
-     */
+    /** Returns the own properties of the atom at a rank, counted from zero. */
     public AtomInvariant invariantAt(int rank)
     {
         return invariants.get(invariantByRank[rank]);
@@ -69,7 +52,7 @@ public final class CanonicalForm implements Comparable<CanonicalForm>
             return byAtomCount;
         }
 
-        // two forms of one molecule share its invariants, so for them a table position says as much as the invariant does
+        // forms of one molecule share an invariant table, so positions can stand for invariants
         boolean sharedInvariants = invariants == other.invariants;
 
         for (int rank = 0; rank < invariantByRank.length; rank++)
@@ -115,11 +98,7 @@ public final class CanonicalForm implements Comparable<CanonicalForm>
         return 31 * (31 * hash + Arrays.hashCode(keyOffset)) + Arrays.hashCode(keys);
     }
 
-    /**
-     * @param other the form to compare with
-     * @param rank the rank whose bonds to compare
-     * @return how the two atoms at that rank compare by their bonds, the atom with fewer coming first
-     */
+    /** Compares the bond keys of the atoms at a rank, the atom with fewer bonds first. */
     private int compareKeys(CanonicalForm other, int rank)
     {
         int ours = keyOffset[rank + 1] - keyOffset[rank];
@@ -135,7 +114,6 @@ public final class CanonicalForm implements Comparable<CanonicalForm>
             }
         }
 
-        // an atom with fewer bonds comes first
         return Integer.compare(ours, theirs);
     }
 }

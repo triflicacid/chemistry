@@ -1,10 +1,10 @@
 package com.ruben.chemistry.quantum.basis;
 
 /**
- * One term of a contracted Gaussian: an exponent and the coefficient it is weighted by.
+ * One term of a contracted Gaussian.
  *
- * @param exponent the exponent of the Gaussian, in inverse square bohr
- * @param coefficient the contraction coefficient, as tabulated for a normalised primitive
+ * @param exponent in inverse square bohr
+ * @param coefficient as tabulated for a normalised primitive
  */
 public record GaussianPrimitive(double exponent, double coefficient)
 {

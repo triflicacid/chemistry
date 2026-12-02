@@ -14,15 +14,7 @@ const PI_LOBE_START = 0.15;
 const PI_CLOUD_WIDTH = 0.22;
 const PI_CLOUD_THICKNESS = 0.1;
 
-/**
- * Builds a system's pi cloud.
- *
- * @param kit the shared geometry to build from
- * @param system the pi system
- * @param point where a site is, by site index
- * @param shown whether each site, by index, is drawn; a cloud over a bond with a hidden end is left out
- * @returns the lozenges, for the caller to add to the scene
- */
+/** Builds a system's pi cloud as lozenges; `shown` flags visible sites by index. */
 export function piCloud(kit: Primitives, system: Conjugation3D, point: (index: number) => Vector3, shown: boolean[]): Mesh[] {
   const blobs: Mesh[] = [];
   for (const cloud of system.clouds) {
@@ -41,15 +33,7 @@ export function piCloud(kit: Primitives, system: Conjugation3D, point: (index: n
   return blobs;
 }
 
-/**
- * Builds the p orbital standing on each atom of a system.
- *
- * @param kit the shared geometry to build from
- * @param system the pi system
- * @param point where a site is, by site index
- * @param shown whether each site, by index, is drawn; a hidden atom's lobes are left out
- * @returns the lobes, for the caller to add to the scene
- */
+/** Builds the p orbital on each shown atom of a system; `shown` is by site index. */
 export function piOrbitals(kit: Primitives, system: Conjugation3D, point: (index: number) => Vector3, shown: boolean[]): Mesh[] {
   const lobes: Mesh[] = [];
   for (const orbital of system.orbitals) {
@@ -68,15 +52,7 @@ export function piOrbitals(kit: Primitives, system: Conjugation3D, point: (index
   return lobes;
 }
 
-/**
- * Builds a label saying what a system amounts to in the middle of its atoms.
- *
- * @param kit the shared geometry and labels to build from
- * @param system the pi system
- * @param point where a site is, by site index
- * @param shown whether each site, by index, is drawn
- * @returns the label, or null if none of the system's atoms are drawn
- */
+/** Builds a label at the middle of a system's atoms, or null if none are drawn. */
 export function piLabel(kit: Primitives, system: Conjugation3D, point: (index: number) => Vector3, shown: boolean[]): Sprite | null {
   const nodes = system.orbitals.filter((orbital) => shown[orbital.node]);
   if (nodes.length === 0) {
@@ -90,17 +66,7 @@ export function piLabel(kit: Primitives, system: Conjugation3D, point: (index: n
   return note;
 }
 
-/**
- * Builds an ellipsoid for a pi overlay.
- *
- * @param kit the shared geometry to build from
- * @param centre the middle of the ellipsoid
- * @param along half its long axis, as a vector
- * @param normal the direction the ellipsoid is flattened along, or null for a round lobe
- * @param width half the short axis across `along`
- * @param thickness half the axis along `normal`
- * @returns a translucent mesh
- */
+/** Builds a translucent ellipsoid; `normal` is the flattening direction, null for a round lobe. */
 export function blob(kit: Primitives, centre: Vector3, along: Vector3, normal: Vector3 | null, width: number, thickness: number): Mesh {
   const mesh = new Mesh(
     kit.sphereGeometry,
@@ -128,16 +94,7 @@ function sideways(axis: Vector3): Vector3 {
   return new Vector3().crossVectors(axis, helper).normalize();
 }
 
-/**
- * Builds an arc between two bonds at `middle`, labelled with the angle.
- *
- * @param kit the shared geometry and labels to build from
- * @param middle the atom at the vertex of the angle
- * @param a an atom bonded to the vertex
- * @param b another atom bonded to the vertex
- * @param text what the label says
- * @returns the arc's segments and its label, or nothing if the bonds are collinear and there is no arc to draw
- */
+/** Builds a labelled arc between two bonds at the vertex `middle`, or nothing if they are collinear. */
 export function angleArc(kit: Primitives, middle: Vector3, a: Vector3, b: Vector3, text: string): Object3D[] {
   const u = a.clone().sub(middle).normalize();
   const v = b.clone().sub(middle).normalize();

@@ -12,9 +12,7 @@ import com.ruben.chemistry.space.Vec3;
 import java.util.List;
 import java.util.stream.IntStream;
 
-/**
- * The electron density of a free atom.
- */
+/** The electron density of a free atom. */
 public final class AtomicDensity
 {
     /** Maximum valence electron count for a reference atom (main-group s and p shells). */
@@ -42,7 +40,7 @@ public final class AtomicDensity
     /**
      * The spherically averaged density of the free main-group atom.
      *
-     * @throws IllegalArgumentException if the element is missing from the library, is not main-group, or fails to converge
+     * @throws IllegalArgumentException if the element is not in the library, is not main-group, or fails to converge
      */
     public static AtomicDensity of(String element, BasisLibrary library)
     {
@@ -70,7 +68,6 @@ public final class AtomicDensity
     /**
      * The Hund's-rule ground-state spin multiplicity for an s/p-shell valence count.
      *
-     * @param valence explicitly treated electrons in the shell
      * @throws IllegalArgumentException if there are no valence electrons or more than a filled s and p shell holds
      */
     static int groundStateMultiplicity(String element, int valence)
@@ -90,9 +87,7 @@ public final class AtomicDensity
         return unpaired + 1;
     }
 
-    /**
-     * The density in electrons per cubic bohr at a distance in bohr; zero beyond the tabulated reach.
-     */
+    /** The density in electrons per cubic bohr at a distance in bohr, zero beyond the table. */
     public double at(double distance)
     {
         double place = distance / STEP;

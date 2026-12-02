@@ -7,21 +7,13 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * How disconnected molecular fragments are arranged on the page
- */
+/** How disconnected fragments are arranged on the page. */
 public sealed interface FragmentArrangement
 {
-    /** Every fragment on one row */
+    /** Every fragment on one row. */
     Linear ROW = new Linear(false, 0);
 
-    /**
-     * Reads {@code row}, {@code column}, {@code row:<n>}, {@code column:<n>} or {@code grid:<template>}
-     *
-     * @param text the arrangement
-     * @return what it describes
-     * @throws IllegalArgumentException if the text is not understood
-     */
+    /** Reads {@code row}, {@code column}, {@code row:<n>}, {@code column:<n>} or {@code grid:<template>}. */
     static FragmentArrangement parse(String text)
     {
         String value = text.strip();
@@ -34,13 +26,7 @@ public sealed interface FragmentArrangement
         return parseLinear(value);
     }
 
-    /**
-     * Reads a row or column arrangement
-     *
-     * @param text the arrangement
-     * @return what it describes
-     * @throws IllegalArgumentException if the text is not understood
-     */
+    /** Reads a row or column arrangement. */
     static Linear parseLinear(String text)
     {
         Matcher line = Pattern.compile("(row|column)(?::(\\d+))?")
@@ -65,15 +51,9 @@ public sealed interface FragmentArrangement
     }
 
     /**
-     * Reads a grid template.
+     * Reads a grid template of space-separated cells in rows split by {@code /}.
      * <p>
-     * Rows are separated by {@code /}, and cells by spaces.
-     * A run of {@code x} holds a fragment, while a run of {@code .} reserves empty
-     * space. The length of each run determines its share of the row's width.
-     *
-     * @param template the template, without its {@code grid:} prefix
-     * @return what it describes
-     * @throws IllegalArgumentException if the template is not understood
+     * A run of {@code x} holds a fragment and a run of {@code .} reserves space, each sized by its length.
      */
     private static Grid parseGrid(String template)
     {
@@ -102,7 +82,7 @@ public sealed interface FragmentArrangement
             rows.add(positions);
         }
 
-        // the final row must accept fragments left over from the template
+        // the last row repeats for leftover fragments
         if (rows.getLast().stream().noneMatch(GridPosition::occupied))
         {
             throw new IllegalArgumentException("The last row of a grid must hold an x, since it repeats for any fragments left over");
@@ -111,30 +91,21 @@ public sealed interface FragmentArrangement
         return new Grid(rows);
     }
 
-    /**
-     * Fragments left exactly where the depiction puts them, as a view of them in space has them
-     */
+    /** Fragments left where the depiction puts them. */
     record AsPlaced() implements FragmentArrangement
     {
     }
 
-    /**
-     * A fragment's position and size in a regular grid
-     *
-     * @param row the first row it occupies
-     * @param column the first column it occupies
-     * @param rowSpan how many rows it occupies
-     * @param columnSpan how many columns it occupies
-     */
+    /** A fragment's position and size in a regular grid. */
     record Position(int row, int column, int rowSpan, int columnSpan)
     {
     }
 
     /**
-     * Fragments arranged along rows or columns
+     * Fragments arranged along rows or columns.
      *
-     * @param vertical whether fragments run down each column before starting the next column, rather than across each row
-     * @param perLine how many fragments a row or column holds, or {@code 0} for no limit
+     * @param vertical whether fragments fill each column before the next, rather than each row
+     * @param perLine fragments per row or column, {@code 0} for no limit
      */
     record Linear(boolean vertical, int perLine) implements FragmentArrangement
     {
@@ -146,12 +117,7 @@ public sealed interface FragmentArrangement
             }
         }
 
-        /**
-         * Finds a fragment's position in the arrangement
-         *
-         * @param index the fragment's position in order
-         * @return where the fragment sits
-         */
+        /** Where the fragment at this index sits. */
         public Position positionOf(int index)
         {
             int along = perLine == 0 ? index : index % perLine;
@@ -164,9 +130,9 @@ public sealed interface FragmentArrangement
     }
 
     /**
-     * A position in a grid template
+     * A position in a grid template.
      *
-     * @param width the position's share of its row
+     * @param width its share of the row
      * @param occupied whether a fragment is placed here
      */
     record GridPosition(int width, boolean occupied)
@@ -174,23 +140,19 @@ public sealed interface FragmentArrangement
     }
 
     /**
-     * A fragment's allocated space in a grid
+     * A fragment's allocated space in a grid.
      *
-     * @param row the row it occupies
-     * @param column the position it occupies within the row
+     * @param column its position within the row
      * @param columnSpan how many positions the row contains
      * @param before the combined width of the preceding positions
-     * @param width the fragment's share of the row
-     * @param total the combined width of the whole row
+     * @param total the combined width of the row
      */
     record GridSlot(int row, int column, int columnSpan, int before, int width, int total)
     {
     }
 
     /**
-     * Fragments arranged in rows of variable-width positions. Each row shares
-     * its width according to its positions, and rows are stretched to match.
-     * The final row repeats for any fragments left over.
+     * Fragments arranged in rows of variable-width positions, with the last row repeating for leftovers.
      *
      * @param rows the grid template
      */
@@ -201,12 +163,7 @@ public sealed interface FragmentArrangement
             rows = rows.stream().map(List::copyOf).toList();
         }
 
-        /**
-         * Finds the space allocated to a fragment
-         *
-         * @param index the fragment's position in order
-         * @return its grid position
-         */
+        /** The space allocated to the fragment at this index. */
         public GridSlot slotOf(int index)
         {
             int remaining = index;
@@ -243,11 +200,9 @@ public sealed interface FragmentArrangement
         }
 
         /**
-         * Finds an occupied position within a template row
+         * The space of the nth occupied position, counted from zero, in a template row.
          *
-         * @param template the row defining the layout
-         * @param nth which occupied position to use, starting at zero
-         * @param row the actual row occupied by the fragment
+         * @param row the actual row the fragment occupies
          */
         private GridSlot slotIn(int template, int nth, int row)
         {
@@ -270,7 +225,7 @@ public sealed interface FragmentArrangement
                             total);
                 }
 
-                // empty positions also contribute to the layout width
+                // empty positions still add to the row width
                 before += position.width();
             }
 

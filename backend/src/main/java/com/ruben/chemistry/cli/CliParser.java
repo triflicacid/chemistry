@@ -15,18 +15,11 @@ public final class CliParser
     }
 
     /**
-     * Parse command-line arguments using the supplied option definitions.
+     * Parses command-line arguments against the option definitions.
      * <p>
-     * Options use the form:
-     *   --name value
-     * Or
-     *   --name=value
-     * <p>
-     * Each option given is then checked against its {@link CliOption#requirements() requirements}, which are about the arguments as a whole. without a value:
-     *   --debug
-     * <p>
-     * Repeatable options may be supplied multiple times:
-     *   --colour red --colour blue
+     * Options take {@code --name value} or {@code --name=value}, flags may omit the value,
+     * and repeatable options may be given several times.
+     * Each option given then has its {@link CliOption#requirements() requirements} checked against all the arguments.
      */
     public static CliOptions parse(List<String> arguments, Collection<? extends CliOption<?>> definitions)
     {
@@ -70,7 +63,7 @@ public final class CliParser
             }
             else if (option.flag())
             {
-                // A bare flag means true, but explicit true/false is also accepted.
+                // explicit true/false is also accepted
                 if (i + 1 < arguments.size() && isBoolean(arguments.get(i + 1)))
                 {
                     rawValue = arguments.get(++i);
@@ -149,9 +142,7 @@ public final class CliParser
         return "true".equalsIgnoreCase(value) || "false".equalsIgnoreCase(value);
     }
 
-    /**
-     * Generate help text for a collection of options.
-     */
+    /** Generates help text for the options. */
     public static String usage(String synopsis, Collection<? extends CliOption<?>> options)
     {
         StringBuilder result = new StringBuilder(synopsis);

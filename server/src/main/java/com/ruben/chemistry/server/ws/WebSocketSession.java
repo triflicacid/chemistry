@@ -23,18 +23,16 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
-/**
- * One live WebSocket connection, and the {@link WebSocketContext} its endpoint sends on.
- */
+/** One live WebSocket connection. */
 public final class WebSocketSession implements WebSocketContext
 {
-    /** How long to wait for the peer to stop sending before closing, in milliseconds. */
+    /** In milliseconds. */
     private static final int DRAIN_TIMEOUT = 250;
 
-    /** The most bytes discarded while waiting for the peer to stop sending. */
+    /** In bytes. */
     private static final int DRAIN_LIMIT = 64 * 1024;
 
-    /** The most characters of one message that are logged, so that a very large one does not flood the log. */
+    /** In characters, so a huge message does not flood the log. */
     private static final int MAX_LOGGED = 1000;
 
     private final String id;
@@ -49,14 +47,13 @@ public final class WebSocketSession implements WebSocketContext
     private volatile boolean open = true;
     private boolean closeFrameSent;
 
-    /** The close information retained for the final listener callback. */
+    /** Kept for the final listener callback. */
     private volatile CloseCode closeCode = CloseCode.ABNORMAL;
     private volatile String closeReason = "";
 
-    /** The queue used to wake the session when a frame arrives or the connection closes. */
     private volatile BlockingQueue<ReadResult> readQueue;
 
-    /** Set when a keepalive ping is outstanding, so unrelated frames cannot satisfy it. */
+    /** True while a keepalive ping awaits its pong. */
     private boolean awaitingPong;
     private byte[] expectedPong;
     private long pingSequence;
@@ -232,7 +229,7 @@ public final class WebSocketSession implements WebSocketContext
                 }
                 catch (IOException gone)
                 {
-                    // The peer is already unreachable, so there is nothing to tell it.
+                    // the peer is unreachable, so there is nothing to tell it
                 }
             }
 
@@ -243,10 +240,7 @@ public final class WebSocketSession implements WebSocketContext
         closeSocket();
     }
 
-    /**
-     * @param message a message just received
-     * @return what to log of it: its text, cut short if it is very long, or the size of a binary message
-     */
+    /** The text is cut short if very long; a binary message shows its size. */
     private static String describe(WebSocketMessage message)
     {
         if (!message.isText())
@@ -266,14 +260,7 @@ public final class WebSocketSession implements WebSocketContext
         return "WebSocketSession[" + id + " " + path() + "]";
     }
 
-    /**
-     * Reads frames until the connection closes, delivering whole messages to the listener.
-     * The listener is told the connection opened before the first read and closed after the
-     * last, whatever ends it.
-     *
-     * @param idleTimeout how long without a frame before a keepalive ping is sent, in
-     *     milliseconds; a second such period without the matching pong closes the connection
-     */
+    /** The {@code idleTimeout} is in milliseconds. */
     void run(int idleTimeout)
     {
         if (idleTimeout <= 0)
@@ -293,8 +280,7 @@ public final class WebSocketSession implements WebSocketContext
             BlockingQueue<ReadResult> results = new ArrayBlockingQueue<>(1);
             readQueue = results;
 
-            // Reading happens independently so an idle timeout cannot interrupt a frame
-            // halfway through its header, masking key, or payload.
+            // a separate thread lets the idle timeout fire without interrupting a read
             if (open)
             {
                 Thread.ofVirtual()
@@ -356,8 +342,7 @@ public final class WebSocketSession implements WebSocketContext
                 {
                     if (frame.opcode() == Opcode.CLOSE)
                     {
-                        // Validate and use the received close information, then echo the
-                        // original frame so application-defined status codes are preserved.
+                        // echo the frame to preserve application-defined status codes
                         CloseCode receivedCode = frame.closeCode();
                         String receivedReason = frame.closeReason();
                         closeFromPeer(frame, receivedCode, receivedReason);
@@ -443,8 +428,7 @@ public final class WebSocketSession implements WebSocketContext
                         failed.getMessage() == null ? "The connection failed" : failed.getMessage());
             }
         }
-        // Throwable, not Exception: a listener can fail with an Error too, and one that got
-        // past here would leave the connection open with nothing reading it.
+        // Throwable, not Exception, so an Error cannot leave the connection open
         catch (Throwable failure)
         {
             if (open)
@@ -469,12 +453,7 @@ public final class WebSocketSession implements WebSocketContext
         }
     }
 
-    /**
-     * Reads frames on a separate virtual thread and publishes them in order.
-     * The bounded queue applies backpressure if the session is busy processing a message.
-     *
-     * @param results the session's frame queue
-     */
+    /** The bounded queue applies backpressure while a message is processed. */
     private void readFrames(BlockingQueue<ReadResult> results)
     {
         try
@@ -496,13 +475,7 @@ public final class WebSocketSession implements WebSocketContext
         }
     }
 
-    /**
-     * Publishes a frame or read failure unless the session has already closed.
-     *
-     * @param results the session's frame queue
-     * @param result the result to publish
-     * @return whether it was published
-     */
+    /** Returns {@code false} if the session has already closed. */
     private boolean publish(BlockingQueue<ReadResult> results, ReadResult result)
     {
         while (open)
@@ -525,10 +498,8 @@ public final class WebSocketSession implements WebSocketContext
     }
 
     /**
-     * Pings the peer after an idle period, or gives up if the previous ping went unanswered.
-     *
-     * @param timeoutNanos the allowed time for the pong
-     * @return whether the connection should keep waiting for a frame
+     * @param timeoutNanos the allowed time for the pong, in nanoseconds
+     * @return {@code false} if the previous ping went unanswered or cannot be sent
      */
     private boolean keepAlive(long timeoutNanos)
     {
@@ -555,13 +526,6 @@ public final class WebSocketSession implements WebSocketContext
         }
     }
 
-    /**
-     * Answers a peer's close frame and closes the connection.
-     *
-     * @param frame the close frame received
-     * @param code its status code
-     * @param reason its reason
-     */
     private void closeFromPeer(Frame frame, CloseCode code, String reason)
     {
         synchronized (sendLock)
@@ -583,7 +547,7 @@ public final class WebSocketSession implements WebSocketContext
                 }
                 catch (IOException gone)
                 {
-                    // The peer is already unreachable, so there is nothing to tell it.
+                    // the peer is unreachable, so there is nothing to tell it
                 }
             }
 
@@ -607,12 +571,7 @@ public final class WebSocketSession implements WebSocketContext
         }
     }
 
-    /**
-     * Closes without sending a close frame, because the connection is already unusable.
-     *
-     * @param code why the connection ended
-     * @param reason a human-readable explanation
-     */
+    /** Sends no close frame, because the connection is already unusable. */
     private void abort(CloseCode code, String reason)
     {
         synchronized (sendLock)
@@ -631,9 +590,6 @@ public final class WebSocketSession implements WebSocketContext
         closeSocket();
     }
 
-    /**
-     * Wakes the session thread if it is waiting for a frame.
-     */
     private void wakeReader()
     {
         BlockingQueue<ReadResult> results = readQueue;
@@ -644,14 +600,7 @@ public final class WebSocketSession implements WebSocketContext
         }
     }
 
-    /**
-     * Ends the connection, first letting go of whatever the peer was still sending.
-     * <p>
-     * Closing a socket that still has data arriving resets it, and a reset discards the
-     * close frame just written, so the peer would see the connection drop rather than the
-     * reason it closed. Reading the rest out first, briefly and up to a bound, lets the
-     * close frame land.
-     */
+    /** Unread data would reset the connection and lose the close frame. */
     private void closeSocket()
     {
         try
@@ -663,13 +612,13 @@ public final class WebSocketSession implements WebSocketContext
 
                 for (int drained = 0; drained < DRAIN_LIMIT && in.read() >= 0; drained++)
                 {
-                    // discarding what the peer had already sent
+                    // discard
                 }
             }
         }
         catch (IOException | RuntimeException gone)
         {
-            // the peer has already stopped, which is what this was waiting for anyway
+            // the peer has already stopped, which is what this wanted
         }
 
         try
@@ -678,16 +627,10 @@ public final class WebSocketSession implements WebSocketContext
         }
         catch (IOException ignored)
         {
-            // The connection is being discarded either way.
+            // the connection is being discarded either way
         }
     }
 
-    /**
-     * Rethrows a failure received from the reader thread.
-     *
-     * @param failure the read failure
-     * @throws IOException if the stream could not be read
-     */
     private static void rethrow(Throwable failure) throws IOException
     {
         if (failure instanceof WebSocketException broken)
@@ -710,11 +653,7 @@ public final class WebSocketSession implements WebSocketContext
         throw new IOException("The frame reader failed", failure);
     }
 
-    /**
-     * @param payload a text message's bytes
-     * @return the text they spell
-     * @throws WebSocketException if they are not valid UTF-8, which RFC 6455 requires
-     */
+    /** Text must be valid UTF-8, as RFC 6455 requires. */
     private static String text(byte[] payload)
     {
         CharsetDecoder decoder = StandardCharsets.UTF_8.newDecoder()
@@ -731,11 +670,7 @@ public final class WebSocketSession implements WebSocketContext
         }
     }
 
-    /**
-     * Runs a listener callback that must not stop the connection from being cleaned up.
-     *
-     * @param callback the call to make
-     */
+    /** Failures are swallowed so cleanup always completes. */
     private void safely(Runnable callback)
     {
         try
@@ -744,7 +679,7 @@ public final class WebSocketSession implements WebSocketContext
         }
         catch (Throwable ignored)
         {
-            // Already closing, and a failure here must not hide why.
+            // already closing; a failure here must not hide why
         }
     }
 

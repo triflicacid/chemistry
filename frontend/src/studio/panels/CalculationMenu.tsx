@@ -60,7 +60,7 @@ export function CalculationMenu({ calculation, state, enabled }: CalculationMenu
     };
   }, [open, close]);
 
-  // allowed spins depend on the electron count, which changes with edits, so it is fetched while the menu is open
+  // allowed spins change with edits, so they are fetched while the menu is open
   useEffect(() => {
     if (!open || version === undefined) {
       return;
@@ -86,7 +86,7 @@ export function CalculationMenu({ calculation, state, enabled }: CalculationMenu
   const spin = spinOf(spins, scope);
   const label = calculationLabel(kind);
   const tailored = scope.kind === "each";
-  // name a single-molecule calculation so it is not mistaken for the whole session
+  // name a single-molecule calculation so it is not mistaken for the whole
   const lastOf = lastCalculation?.fragment ? nameOf(lastCalculation.fragment) : null;
 
   const recalculate = async () => {

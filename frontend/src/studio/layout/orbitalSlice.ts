@@ -13,25 +13,24 @@ import {
     sliceSamples
 } from "./slice";
 
-/** How a slice of orbitals is made, which is as the Orbitals tab says its surfaces are. */
+/** How a slice of orbitals is made; mirrors the Orbitals tab's surface options. */
 export interface OrbitalSliceOptions {
   axis: SliceAxis;
-  /** How far along the grid's extent in that axis the plane is, from 0 to 1. */
+  /** Position of the plane along the grid's extent in that axis, from 0 to 1. */
   fraction: number;
-  /** Whether to find lines of constant value across the plane. */
+  /** Whether to draw lines of constant value. */
   contours: boolean;
-  /** Whether it shows the amplitude, which has a sign, or the probability, which does not. */
+  /** Signed amplitude or unsigned probability. */
   display: OrbitalDisplay;
-  /** What colours it. */
   colouring: OrbitalColouring;
-  /** How several orbitals are shown: one on its own, the sum of their probabilities, or whichever is largest at each point. */
+  /** One orbital alone, the sum of probabilities, or whichever is largest at each point. */
   combine: OrbitalCombine;
-  /** Whether the level of an orbital, the value that is drawn at one, is its isovalue or the amplitude that holds a share of it. */
+  /** Whether an orbital's level is the isovalue or the amplitude that holds a share. */
   levelBy: LevelBy;
   isovalue: number;
-  /** How much of an orbital its level holds, as a percentage, where the level is chosen by share, and always for the probability. */
+  /** Percentage of an orbital its level holds when chosen by share, and always for probability. */
   share: number;
-  /** Which of the orbitals is the one shown on its own, or whose grid and side of the gap are used where they are merged. */
+  /** Index of the orbital shown alone, or whose grid and side of the gap are used when merged. */
   pick: number;
 }
 
@@ -42,38 +41,28 @@ export interface SliceReading {
   name: string;
 }
 
-/** How much of the colour an orbital has at its level: half strength, so that what is stronger than its surface is stronger still. */
+/** Colour strength at an orbital's level, half so that stronger values stay distinguishable. */
 const STRENGTH_AT_LEVEL = 0.5;
 
-/** The most a slice of the amplitude is coloured to, in multiples of the level, which is where the sign colours are as strong as they get. */
+/** Multiples of the level at which an amplitude slice's sign colours saturate. */
 const SIGN_LIMIT = 2;
 
-/** The most a slice of a probability is coloured to, in multiples of its level, which is where the single colour is as strong as it gets. */
+/** Multiples of the level at which a probability slice's colour saturates. */
 const PROBABILITY_LIMIT = 4;
 
-/** The values of the lines drawn across a slice, in multiples of the level: the level itself, which is where the surface is, and either side of it. */
+/** Contour values in multiples of the level. */
 const AMPLITUDE_LINES = [0.5, 1, 2];
 const PROBABILITY_LINES = [0.25, 1, 4];
 
-/** The colour of a pixel that has none of an orbital's colour. */
+/** Colour of a pixel with none of an orbital's colour. */
 const PALE = new Color(SCALE_NEUTRAL);
 
-/**
- * @param shape where a grid is
- * @returns a string that is the same for grids in the same place with the same points
- */
+/** A key shared by grids in the same place with the same points. */
 function gridKey(shape: DrawnOrbital["field"]["shape"]): string {
   return `${shape.nx},${shape.ny},${shape.nz},${shape.spacing},${shape.origin.x},${shape.origin.y},${shape.origin.z}`;
 }
 
-/**
- * Makes a drawing of orbitals on a plane, as their surfaces are made in the scene: the same level, the same colours and the same way of
- * showing several, so that a line across the plane at the level is where the surface cuts it.
- *
- * @param orbitals the orbitals to show, with their values on grids
- * @param options how to show them
- * @returns the drawing, with how to read a value from it, or null if there are no orbitals
- */
+/** Draws orbitals on a plane as their surfaces are drawn; null if there are none. */
 export function orbitalSliceDrawing(orbitals: readonly DrawnOrbital[], options: OrbitalSliceOptions): (SliceDrawing & { read: (x: number, y: number, z: number) => SliceReading | null }) | null {
   if (orbitals.length === 0) {
     return null;
@@ -84,9 +73,9 @@ export function orbitalSliceDrawing(orbitals: readonly DrawnOrbital[], options: 
   const probability = options.display === "probability";
   const merged = orbitals.length > 1 && options.combine !== "separate";
 
-  // the orbitals that are shown: the one on its own, or those that share its grid; a sum does not mix the filled with the empty
+  // the orbitals shown: one alone, or those sharing its grid
   const shown = merged ? orbitals.filter((each) => gridKey(each.field.shape) === key && (options.combine === "union" || each.occupied === anchor.occupied)) : [anchor];
-  // the level of each orbital is the value drawn at its surface: the amplitude that holds the share, or the isovalue
+  // each level is the value at the surface: the amplitude holding the share, or the isovalue
   const levels = shown.map((each) => (probability || options.levelBy === "share" ? amplitudeForShare(each.field.values, options.share / 100) : options.isovalue));
   const members = shown.flatMap((orbital, at) => ((levels[at] as number) > 0 ? [{ orbital, level: levels[at] as number }] : []));
   if (members.length === 0) {
@@ -103,7 +92,7 @@ export function orbitalSliceDrawing(orbitals: readonly DrawnOrbital[], options: 
   let sumField: { values: Float32Array; level: number; shape: DrawnOrbital["field"]["shape"] } | null = null;
 
   if (merged && options.combine === "sum") {
-    // the sum of the probabilities of the orbitals, each as many times as it holds electrons, on the whole grid, with the level that holds the share
+    // probabilities summed, weighted by electron count, with the level that holds the share
     const sum = new Float32Array(members[0]!.orbital.field.values.length);
     for (const { orbital } of members) {
       for (let point = 0; point < sum.length; point++) {
@@ -136,7 +125,7 @@ export function orbitalSliceDrawing(orbitals: readonly DrawnOrbital[], options: 
       const here = (sampled[best] as ReturnType<typeof sliceSamples>).values[at] as number;
       owners[at] = best;
       signs[at] = here >= 0 ? 1 : -1;
-      // the probability at the level is one, so what is shown is the square of how many times the level the amplitude is
+      // the probability at the level is one, so the value shown is the squared multiple of the level
       intensity[at] = Number.isNaN(largest) ? Number.NaN : probability ? largest * largest : largest;
     }
   }

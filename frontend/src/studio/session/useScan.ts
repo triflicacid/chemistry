@@ -5,19 +5,15 @@ import type {SessionLink} from "./useSocket";
 import {useWarner} from "./warnings";
 
 export interface Scan {
-  /** The scan as the server last said, or null if it has not. It describes the version in `version`. */
+  /** The scan as last reported, or null; it describes `version`. */
   scan: ScanResult | null;
-  /** When the calculation under way was asked for, as {@link Date.now} says, or null if there is none. */
+  /** When the calculation was asked for, as {@link Date.now}, or null if not under way. */
   scanningSince: number | null;
   /** Asks the server to scan the session as it is now. */
   requestScan: () => void;
 }
 
-/**
- * Keeps the scan of a hydrogen bond that the server sends, and asks for it.
- *
- * @param link the connection
- */
+/** Keeps the scan of a hydrogen bond the server sends, and asks for it. */
 export function useScan({ socketRef, held, note, warn }: SessionLink): Scan {
   const warnOnce = useWarner(warn);
   const [scan, setScan] = useState<ScanResult | null>(null);

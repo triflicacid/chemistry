@@ -12,12 +12,9 @@ import java.util.Random;
 /**
  * Builds three-dimensional coordinates for a molecule by distance geometry.
  * <p>
- * The molecule's bonding gives a range for each pairwise distance ({@link Bounds}). A random
- * distance within each range is turned into coordinates in four dimensions, then those are
- * relaxed under the bounds, the declared handedness of each stereocentre, and the planarity of flat
- * atoms, before the fourth dimension is squeezed out. The result is checked against every declared
- * tetrahedral centre and double bond configuration, and tried again with a new seed if it fails.
- * Where the molecule declares nothing, nothing is imposed.
+ * A random distance within each bounded pairwise range becomes four-dimensional coordinates, which are
+ * relaxed under the bounds, stereocentre handedness and atom planarity, then squeezed to three dimensions.
+ * The result is checked against every declared tetrahedral centre and double bond and retried with a new seed if it fails.
  */
 public final class Embedder
 {
@@ -33,7 +30,8 @@ public final class Embedder
     }
 
     /**
-     * @param conformers how many conformers to try for
+     * How many conformers to try for and how to seed them.
+     *
      * @param seed the seed to vary the conformers from, derived if empty
      * @param duplicateRmsd conformers whose heavy atoms lie within this many angstroms of a lower-strain one are dropped
      */
@@ -41,19 +39,11 @@ public final class Embedder
     {
         public static final Options DEFAULT = new Options(1, OptionalLong.empty(), 0.3);
 
-        /**
-         * @param conformers how many conformers to try for
-         * @return these options with that many conformers
-         */
         public Options withConformers(int conformers)
         {
             return new Options(conformers, seed, duplicateRmsd);
         }
 
-        /**
-         * @param seed the seed to use
-         * @return these options with that seed
-         */
         public Options withSeed(long seed)
         {
             return new Options(conformers, OptionalLong.of(seed), duplicateRmsd);
@@ -61,8 +51,8 @@ public final class Embedder
     }
 
     /**
-     * @param molecule the molecule to embed
-     * @return its three-dimensional structure, with one conformer
+     * Embeds a molecule as a structure with one conformer.
+     *
      * @throws IllegalStateException if no arrangement satisfying the declared stereochemistry was found
      */
     public static Structure3D embed(Molecule molecule)
@@ -71,9 +61,8 @@ public final class Embedder
     }
 
     /**
-     * @param molecule the molecule to embed
-     * @param options how many conformers to find and how to seed them
-     * @return its three-dimensional structure, lowest-strain conformer first
+     * Embeds a molecule as a structure with the lowest-strain conformer first.
+     *
      * @throws IllegalStateException if no arrangement satisfying the declared stereochemistry was found
      */
     public static Structure3D embed(Molecule molecule, Options options)
@@ -120,10 +109,8 @@ public final class Embedder
     /**
      * Describes a molecule in a shape found some other way, as {@link #embed} would describe one it found itself.
      *
-     * @param molecule the molecule
-     * @param positions where each node is, in angstroms
+     * @param positions where each node is, in angstroms, kept as given rather than centred
      * @param strain the strain to report for the shape
-     * @return the molecule's structure, with the one conformer; positions are kept as given, not centred
      * @throws IllegalArgumentException if there is not one position for every node
      */
     public static Structure3D placed(Molecule molecule, List<Vec3> positions, double strain)
@@ -137,11 +124,7 @@ public final class Embedder
         return describe(topology, List.of(new Structure3D.Conformer(strain, List.copyOf(positions))));
     }
 
-    /**
-     * @param topology the molecule's nodes and links
-     * @param conformers the shapes found
-     * @return the structure they are shapes of
-     */
+    /** Returns the structure of the topology's shapes. */
     private static Structure3D describe(Topology topology, List<Structure3D.Conformer> conformers)
     {
         List<Structure3D.Site> sites = new ArrayList<>();
@@ -157,9 +140,7 @@ public final class Embedder
         return new Structure3D(List.copyOf(sites), List.copyOf(connections), List.copyOf(conformers));
     }
 
-    /**
-     * @return one embedding, or {@code null} if it breaks a declared stereochemistry
-     */
+    /** Returns one embedding, or {@code null} if it breaks a declared stereochemistry. */
     private static Structure3D.Conformer attempt(Topology topology, Random random)
     {
         Bounds bounds = Bounds.of(topology, random);
@@ -205,10 +186,7 @@ public final class Embedder
         return List.copyOf(positions);
     }
 
-    /**
-     * Turns random distances within the bounds into four-dimensional coordinates, by taking the
-     * four largest eigenvectors of the metric matrix they imply.
-     */
+    /** Turns random distances within the bounds into four-dimensional coordinates from the four largest eigenvectors of their metric matrix. */
     private static double[] metricEmbedding(Bounds bounds, int count, Random random)
     {
         double[][] squared = new double[count][count];
@@ -310,9 +288,7 @@ public final class Embedder
         }
     }
 
-    /**
-     * @return whether every declared tetrahedral centre and double bond is as declared
-     */
+    /** Returns whether every declared tetrahedral centre and double bond is as declared. */
     static boolean respectsStereochemistry(Topology topology, List<Vec3> positions)
     {
         for (Topology.Centre centre : topology.centres)
@@ -337,9 +313,7 @@ public final class Embedder
         return true;
     }
 
-    /**
-     * @return the root-mean-square distance between the heavy atoms of two conformers once optimally uperposed (without reflection)
-     */
+    /** Returns the root-mean-square distance between the heavy atoms of two conformers once optimally superposed, without reflection. */
     static double rmsd(Topology topology, Structure3D.Conformer first, Structure3D.Conformer second)
     {
         List<Vec3> a = new ArrayList<>();

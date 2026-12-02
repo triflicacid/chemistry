@@ -7,39 +7,30 @@ export const MIN_RING = 3;
 /** The most atoms a ring the ring guide draws has. */
 export const MAX_RING = 12;
 
-/** The ring a guide proposes: where it is, how big, and where each of its atoms would go. */
+/** A proposed ring: its position, size and atom positions. */
 export interface RingLayout {
   centre: Vector3;
   radius: number;
-  /** Where each atom would go, in order round the ring, the first being the atom the ring grows from. */
+  /** Atom positions in order round the ring, starting with the atom it grows from. */
   vertices: Vector3[];
 }
 
-/**
- * @param size a number of atoms, which may be out of range
- * @returns the nearest size a ring can have, as a whole number
- */
+/** Clamps an atom count to the nearest valid ring size. */
 export function clampRing(size: number): number {
   return Math.min(MAX_RING, Math.max(MIN_RING, Math.round(size)));
 }
 
-/**
- * @param order the order of the bonds the ring is made of
- * @returns about how long they are, in angstroms.
- */
+/** About how long bonds of an order are, in angstroms. */
 export function ringBondLength(order: BondOrder): number {
   return order === "AROMATIC" ? 1.4 : 1.5;
 }
 
 /**
- * Works out a regular ring, in a plane, with one of its atoms where an atom already is.
+ * Works out a regular planar ring whose first vertex is `source`.
  *
- * @param source where the atom the ring grows from is
- * @param towards the way from that atom to the middle of the ring, a unit vector in the ring's plane
- * @param normal the unit vector at right angles to the ring's plane
- * @param size how many atoms the ring has
- * @param bondLength how long its bonds are, which with the size fixes how big the ring is
- * @returns the ring, whose first vertex is `source`
+ * @param towards unit vector in the ring's plane, from `source` to the ring's middle
+ * @param normal unit vector perpendicular to the plane
+ * @param bondLength in angstroms
  */
 export function ringLayout(source: Vector3, towards: Vector3, normal: Vector3, size: number, bondLength: number): RingLayout {
   const radius = bondLength / (2 * Math.sin(Math.PI / size));
@@ -56,12 +47,12 @@ export function ringLayout(source: Vector3, towards: Vector3, normal: Vector3, s
 }
 
 /**
- * Chooses which way a ring faces by default: into the room an atom's neighbours leave, as seen in the view's plane.
+ * Chooses a ring's default facing: into the room left by the neighbours, in the view's plane.
  *
- * @param arms vectors from the atom to each of its neighbours, in the molecule's frame
- * @param right the view's rightwards direction, a unit vector in the same frame
- * @param up the view's upwards direction, a unit vector in the same frame
- * @returns a unit vector in the view's plane, which is rightwards if the neighbours say nothing about it
+ * @param arms vectors from the atom to its neighbours, in the molecule's frame
+ * @param right the view's rightwards unit vector, in the same frame
+ * @param up the view's upwards unit vector, in the same frame
+ * @returns a unit vector in the view's plane; rightwards if the neighbours say nothing
  */
 export function roomFor(arms: Vector3[], right: Vector3, up: Vector3): Vector3 {
   let x = 0;
@@ -78,13 +69,11 @@ export function roomFor(arms: Vector3[], right: Vector3, up: Vector3): Vector3 {
 }
 
 /**
- * Turns a drag on the screen into a direction in the view's plane.
+ * Turns a screen drag into a direction in the view's plane.
  *
- * @param right the view's rightwards direction, a unit vector
- * @param up the view's upwards direction, a unit vector
- * @param dx how far the pointer is to the right of the atom, in pixels
- * @param dy how far the pointer is below the atom, in pixels
- * @returns the direction the pointer is in, a unit vector, or null if it is too close to the atom to say
+ * @param dx pixels right of the atom
+ * @param dy pixels below the atom
+ * @returns a unit vector, or null if the pointer is too close to the atom
  */
 export function aimedAt(right: Vector3, up: Vector3, dx: number, dy: number): Vector3 | null {
   if (Math.hypot(dx, dy) < 4) {

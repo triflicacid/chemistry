@@ -3,21 +3,14 @@ package com.ruben.chemistry.util;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Factories for {@link Comparator}s.
- */
+/** Factories for {@link Comparator}s. */
 public final class Comparators
 {
     private Comparators()
     {
     }
 
-    /**
-     * @param order a total order over the list's elements
-     * @param <T> the element type
-     * @return a total order over lists of {@code T}, lexicographic under {@code order},
-     *     with a shorter list that is otherwise equal to a longer one sorting first
-     */
+    /** Orders lists lexicographically by element order, a shorter prefix sorting first. */
     public static <T> Comparator<List<T>> lexicographically(Comparator<T> order)
     {
         return (a, b) ->

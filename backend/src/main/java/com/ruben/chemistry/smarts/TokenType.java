@@ -1,8 +1,6 @@
 package com.ruben.chemistry.smarts;
 
-/**
- * The lexical categories of a SMARTS {@link Token}.
- */
+/** The lexical categories of a SMARTS {@link Token}. */
 public enum TokenType
 {
     /** An organic-subset atom symbol written outside brackets, e.g. {@code C}, {@code Cl}, {@code c}, {@code *}. */
@@ -14,10 +12,10 @@ public enum TokenType
     /** The bracket-atom closing character {@code ]}. */
     BRACKET_CLOSE,
 
-    /** An element symbol inside a bracket atom, e.g. {@code C}, {@code Fe}, {@code se}, {@code *}. Not restricted to the organic subset. */
+    /** An element symbol inside a bracket atom, not restricted to the organic subset, e.g. {@code Fe}, {@code se}, {@code *}. */
     ELEMENT,
 
-    /** The atomic-number marker {@code #} inside a bracket atom, as in {@code #6}; always followed by a {@link #NUMBER}. */
+    /** The atomic-number marker {@code #}, always followed by a {@link #NUMBER}. */
     HASH,
 
     /** A run of digits inside a bracket atom, e.g. an isotope, hydrogen count or atom class. */
@@ -35,25 +33,25 @@ public enum TokenType
     /** A single-letter structural primitive inside a bracket atom. */
     STRUCTURAL,
 
-    /** Marks the start of a recursive-SMARTS primitive's {@code $(...)} contents, text {@code "$("}. */
+    /** The start of a recursive primitive's {@code $(...)} contents, text {@code "$("}. */
     EXPRESSION_START,
 
-    /** Marks the end of a recursive-SMARTS primitive's {@code $(...)} contents, at its closing {@code )}. */
+    /** The closing {@code )} of a recursive primitive. */
     EXPRESSION_END,
 
     /** A bond symbol: one of {@code - = # $ : / \ ~ @}. */
     BOND,
 
-    /** The low-precedence logical AND, {@code ;}: combines atom primitives or bond terms. */
+    /** The low-precedence logical AND, {@code ;}. */
     SEMI,
 
-    /** The high-precedence logical AND, {@code &}: combines atom primitives or bond terms. */
+    /** The high-precedence logical AND, {@code &}. */
     AND,
 
-    /** The logical OR, {@code ,}: combines atom primitives or bond terms. */
+    /** The logical OR, {@code ,}. */
     OR,
 
-    /** The logical NOT, {@code !}: negates the single primitive that follows it. */
+    /** The logical NOT, {@code !}. */
     NOT,
 
     /** The branch-opening character {@code (}. */

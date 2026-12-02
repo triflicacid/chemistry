@@ -7,9 +7,9 @@ export interface Trigger {
   alt?: boolean;
   /** Control or command, which stand for one another. */
   mod?: boolean;
-  /** Listens in the capture phase, ahead of everything that is not, rather than in the bubble phase. */
+  /** Listens in the capture phase instead of the bubble phase. */
   capture?: boolean;
-  /** Takes presses that are being typed into a text field, which are otherwise left to the field. */
+  /** Also handles presses typed into a text field. */
   allowWhileTyping?: boolean;
 }
 
@@ -17,13 +17,7 @@ export interface Binding extends Trigger {
   run(event: KeyboardEvent): void;
 }
 
-/**
- * Whether a key press meets a trigger.
- *
- * @param trigger the trigger
- * @param event the key press
- * @returns true if the press is the trigger's
- */
+/** Whether a key press meets a trigger. */
 export function matches(trigger: Trigger, event: KeyboardEvent): boolean {
   const key = event.key.toLowerCase();
   const keys = typeof trigger.key === "string" ? [trigger.key] : trigger.key;
@@ -36,13 +30,7 @@ export function matches(trigger: Trigger, event: KeyboardEvent): boolean {
   );
 }
 
-/**
- * Runs every binding of a phase that a key press meets, in order.
- *
- * @param bindings the bindings
- * @param event the key press
- * @param capture which phase the press is being heard in
- */
+/** Runs the bindings matching a key press in the given phase. */
 export function dispatchKey(bindings: readonly Binding[], event: KeyboardEvent, capture: boolean): void {
   for (const binding of bindings) {
     if ((binding.capture ?? false) === capture && matches(binding, event)) {

@@ -53,7 +53,6 @@ class GeometryReportTest
     {
         StudioSession session = open("CCO");
         List<String> ids = ids(session);
-        // the carbon pulled far from the one it is bonded to, which is the worst thing wrong
         session.move(List.of(new StudioSession.Move(ids.get(1), new Vec3(30, 0, 0))), true);
 
         GeometryReport report = GeometryReport.of(session, session.snapshot());
@@ -71,7 +70,6 @@ class GeometryReportTest
     void lists_no_more_findings_than_it_is_allowed()
     {
         StudioSession session = open("CCCCCCCCCCCCCCCCCCCC");
-        // every atom in one place
         List<StudioSession.Move> moves = ids(session).stream().map(id -> new StudioSession.Move(id, new Vec3(0, 0, 0))).toList();
         session.move(moves, true);
 

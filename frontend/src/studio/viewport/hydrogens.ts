@@ -1,4 +1,4 @@
-/** What the carry rule needs to know of an atom. */
+/** What the carry rule needs of an atom. */
 export interface CarrySite {
   id: string;
   element: string;
@@ -6,13 +6,7 @@ export interface CarrySite {
   neighbours: readonly string[];
 }
 
-/**
- * Adds to some atoms the hydrogens that go with them when they are moved.
- *
- * @param ids the atoms being moved
- * @param site looks up an atom by its identifier, or answers {@code undefined} for one that is not there
- * @returns the atoms being moved followed by the hydrogens that go with them, each once, in the order found
- */
+/** Adds the terminal hydrogens that travel with the given atoms, once each, after the originals. */
 export function withTerminalHydrogens(ids: Iterable<string>, site: (id: string) => CarrySite | undefined): string[] {
   const moving = new Set(ids);
 

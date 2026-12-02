@@ -7,24 +7,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Splits a {@link Molecule} into its connected fragments, i.e. the disconnected structures written
- * either side of a {@code .} in SMILES.
- */
+/** Splits a {@link Molecule} into its connected fragments, the structures written either side of a {@code .} in SMILES. */
 final class MoleculeFragmenter
 {
     private MoleculeFragmenter()
     {
     }
 
-    /**
-     * Separates a molecule into its connected fragments.
-     * <p>
-     * Atoms and bonds are shared with {@code molecule}, so ordering, stereochemical constraints etc are all preserved.
-     *
-     * @param molecule the molecule to separate
-     * @return one sub-molecule per connected fragment
-     */
+    /** Separates a molecule into one sub-molecule per connected fragment, sharing its atoms and bonds so ordering and stereochemistry are kept. */
     static List<Molecule> fragment(Molecule molecule)
     {
         List<Atom> atoms = molecule.atoms();
@@ -36,8 +26,7 @@ final class MoleculeFragmenter
         Map<Atom, Integer> indices = indexAtoms(atoms);
         DisjointSet groups = joinBondedAtoms(molecule, indices);
 
-        // keying by the group's root leaves the fragments ordered by their first atom, as the atoms
-        // are walked in the order the molecule holds them
+        // atoms are walked in molecule order, so keying by the group's root orders fragments by first atom
         Map<Integer, Molecule.Builder> builders = new LinkedHashMap<>();
         for (Atom atom : atoms)
         {
@@ -60,12 +49,6 @@ final class MoleculeFragmenter
         return builders.values().stream().map(Molecule.Builder::build).toList();
     }
 
-    /**
-     * @param molecule the molecule being separated
-     * @param builders each fragment's builder, keyed by its group's root
-     * @param groups which atoms are connected, over the atom indices
-     * @param indices each atom's index
-     */
     private static void copyStereochemistry(
         Molecule molecule,
         Map<Integer, Molecule.Builder> builders,
@@ -87,13 +70,6 @@ final class MoleculeFragmenter
         }
     }
 
-    /**
-     * @param builders each fragment's builder, keyed by its group's root
-     * @param groups which atoms are connected, over the atom indices
-     * @param indices each atom's index
-     * @param atom the atom to locate, by reference identity
-     * @return the builder of the fragment {@code atom} belongs to
-     */
     private static Molecule.Builder builderOf(
         Map<Integer, Molecule.Builder> builders,
         DisjointSet groups,
@@ -103,10 +79,6 @@ final class MoleculeFragmenter
         return builders.get(groups.find(indices.get(atom)));
     }
 
-    /**
-     * @param atoms the atoms to index, in order
-     * @return each atom's position in {@code atoms}, keyed by reference identity
-     */
     private static Map<Atom, Integer> indexAtoms(List<Atom> atoms)
     {
         Map<Atom, Integer> indices = new IdentityHashMap<>();
@@ -117,11 +89,6 @@ final class MoleculeFragmenter
         return indices;
     }
 
-    /**
-     * @param molecule the molecule whose bonds to follow
-     * @param indices each atom's index
-     * @return the atom indices, with those reachable from one another merged into a single set
-     */
     private static DisjointSet joinBondedAtoms(Molecule molecule, Map<Atom, Integer> indices)
     {
         DisjointSet groups = new DisjointSet(indices.size());

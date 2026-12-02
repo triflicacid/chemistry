@@ -7,22 +7,13 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Each atom's class, which two atoms share exactly when nothing about the molecule tells them
- * apart. Asking whether an atom's substituents are all different is then asking whether they fall
- * in different classes.
- */
+/** An atom's class, shared by atoms that nothing in the molecule tells apart. */
 public final class AtomClasses
 {
     private final Map<Atom, Integer> classByAtom;
 
     private final int classes;
 
-    /**
-     * @param atoms the classified atoms, indexed as {@code classOf} is
-     * @param classOf each atom's class, by atom index
-     * @param classes how many distinct classes {@code classOf} uses
-     */
     AtomClasses(List<Atom> atoms, int[] classOf, int classes)
     {
         Map<Atom, Integer> byAtom = new IdentityHashMap<>();
@@ -34,11 +25,7 @@ public final class AtomClasses
         this.classes = classes;
     }
 
-    /**
-     * @param atom an atom of the classified molecule, by reference identity
-     * @return the atom's class
-     * @throws IllegalArgumentException if {@code atom} was not part of the classified molecule
-     */
+    /** Returns the atom's class, looked up by reference identity. */
     public int classOf(Atom atom)
     {
         Integer atomClass = classByAtom.get(atom);
@@ -49,21 +36,13 @@ public final class AtomClasses
         return atomClass;
     }
 
-    /**
-     * @param first an atom of the classified molecule, by reference identity
-     * @param second another, by reference identity
-     * @return whether nothing about the molecule tells the two apart
-     * @throws IllegalArgumentException if either atom was not part of the classified molecule
-     */
+    /** Whether nothing in the molecule tells the two atoms apart. */
     public boolean areAlike(Atom first, Atom second)
     {
         return classOf(first) == classOf(second);
     }
 
-    /**
-     * @return how many classes the molecule's atoms fall into, which is its atom count exactly when
-     *     no two of them are alike
-     */
+    /** Returns how many classes there are, equal to the atom count when no two atoms are alike. */
     public int classCount()
     {
         return classes;

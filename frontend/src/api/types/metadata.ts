@@ -41,12 +41,9 @@ export interface BondInfo {
 export interface RingInfo {
   index: number;
   size: number;
-  /** How the ring's bonds are written, which is independent of whether the ring is aromatic. */
+  /** How the ring's bonds are written, independent of aromaticity. */
   notation: "aromatic" | "mixed" | "plain";
-  /**
-   * Index into MoleculeMetadata.systems of the pi system this ring belongs to, or null if its atoms
-   * cannot all join one. The ring is aromatic exactly when that system is.
-   */
+  /** Index into MoleculeMetadata.systems, or null if the ring's atoms cannot all join one pi system. */
   system: number | null;
   /** Atom indices. */
   atoms: number[];
@@ -57,18 +54,11 @@ export interface RingInfo {
   spans: Span[];
 }
 
-/**
- * One conjugated pi system: a ring, or a set of rings fused into a single plane.
- *
- * A system is aromatic when its bonds can be assigned as alternating single and double bonds,
- * which is what `kekulisable` reports. An electron count is not what decides it: Huckel's 4n+2
- * governs a lone ring and no more, and pyrene holds 16 pi electrons while being as aromatic as
- * benzene. `pi_electrons` is still reported, and 4n is what makes a lone ring antiaromatic.
- */
+/** One conjugated pi system, aromatic if it can be kekulised. */
 export interface SystemInfo {
   index: number;
   aromaticity: "aromatic" | "antiaromatic" | "nonaromatic";
-  /** Whether the system's bonds can be assigned at all; false means it is not a readable structure. */
+  /** False means the bonds cannot be assigned. */
   kekulisable: boolean;
   /** The pi electrons counted over its atoms. */
   pi_electrons: number;

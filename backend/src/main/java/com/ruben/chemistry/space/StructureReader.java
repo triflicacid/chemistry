@@ -13,15 +13,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Reads a {@link Structure3D} back into a {@link Molecule}, declaring tetrahedral and double bond stereochemistry
- * from the geometry. It is the inverse of {@link Embedder}.
- */
+/** Reads a {@link Structure3D} back into a {@link Molecule}, declaring stereochemistry from the geometry, as the inverse of {@link Embedder}. */
 public final class StructureReader
 {
     /**
-     * @param minimumHandedness how far from flat a centre must be to be read, as {@link Vec3#handedness} measures it from the
-     *     centre and, likewise, from one ligand to the other three (about 0.7 for an ideal tetrahedron); the two must agree
+     * How clear the geometry must be to be read.
+     *
+     * @param minimumHandedness how far from flat a centre must be, by {@link Vec3#handedness} from the centre and
+     *     from one ligand to the other three, with about 0.7 for an ideal tetrahedron and both required to agree
      * @param torsionTolerance how many degrees a double bond's torsion may be from 0 or 180 to be read
      */
     public record Options(double minimumHandedness, double torsionTolerance)
@@ -40,17 +39,18 @@ public final class StructureReader
     }
 
     /**
-     * @param kind what could not be read
-     * @param atom the index of the molecule atom concerned; for a double bond, the first end
-     * @param message a description
+     * One piece of stereochemistry that could not be read.
+     *
+     * @param atom the index of the molecule atom concerned, or the first end of a double bond
      */
     public record Issue(Kind kind, int atom, String message)
     {
     }
 
     /**
+     * A molecule read from a structure, with what could not be read.
+     *
      * @param molecule the molecule, with the stereochemistry that could be read
-     * @param issues the stereochemistry that could not be read
      */
     public record Reading(Molecule molecule, List<Issue> issues)
     {
@@ -61,9 +61,8 @@ public final class StructureReader
     }
 
     /**
-     * @param structure the molecule in space
-     * @param conformer the index of the conformer to read
-     * @return the molecule, atoms in the order of the structure's non-implied sites
+     * Reads a conformer as a molecule with its atoms in the order of the structure's non-implied sites.
+     *
      * @throws IllegalArgumentException if there is no such conformer
      */
     public static Reading read(Structure3D structure, int conformer)
@@ -72,10 +71,8 @@ public final class StructureReader
     }
 
     /**
-     * @param structure the molecule in space
-     * @param conformer the index of the conformer to read
-     * @param options how clear the geometry must be
-     * @return the molecule, atoms in the order of the structure's non-implied sites
+     * Reads a conformer as a molecule with its atoms in the order of the structure's non-implied sites.
+     *
      * @throws IllegalArgumentException if there is no such conformer
      */
     public static Reading read(Structure3D structure, int conformer, Options options)
@@ -166,7 +163,7 @@ public final class StructureReader
                 readDoubleBond(index, rank, plain, doubleBonds);
             }
 
-            // an atom's hydrogens are only spelled out where the molecule would not work them out, or a parity needs the slot
+            // an atom's hydrogens are only spelled out where the molecule would not work them out or a parity needs the slot
             Set<Integer> explicit = new HashSet<>(centres.keySet());
             for (int atom = 0; atom < rank.length; atom++)
             {
@@ -180,7 +177,7 @@ public final class StructureReader
             return new Reading(build(explicit, centres, doubleBonds), List.copyOf(issues));
         }
 
-        /** Each atom's class, which two atoms share if the graph cannot tell them apart; stereochemistry is ignored. */
+        /** Each atom's class, shared by atoms the graph cannot tell apart, ignoring stereochemistry. */
         private int[] equivalenceClasses()
         {
             int count = siteOfAtom.size();
@@ -285,8 +282,8 @@ public final class StructureReader
                 return;
             }
 
-            // judged both from the centre, as Topology reads a declared parity, and from the ligands alone, so that a centre
-            // pushed through the plane of its ligands, which the first would still call handed, is not guessed at
+            // judged from the centre, as Topology reads a declared parity, and from the ligands alone, so a centre
+            // pushed through its ligands' plane, which the first would still call handed, is not guessed at
             Vec3 centre = positions.get(siteOfAtom.get(atom));
             double fromCentre = Vec3.handedness(centre, positions.get(ligands.get(1)), positions.get(ligands.get(2)), positions.get(ligands.get(3)));
             Vec3 first = positions.get(ligands.get(0));
@@ -342,8 +339,9 @@ public final class StructureReader
         }
 
         /**
-         * @return the site of the substituent of {@code end} the double bond is measured against, or -1 if the end
-         *     cannot carry stereochemistry: its substituents are alike, it has none, or it is also double bonded elsewhere
+         * Returns the site of the substituent of {@code end} the double bond is measured against.
+         *
+         * @return -1 if the end cannot carry stereochemistry because its substituents are alike, it has none, or it is double bonded elsewhere
          */
         private int reference(int end, int partner, int[] rank)
         {

@@ -1,9 +1,7 @@
 package com.ruben.chemistry.quantum.linalg;
 
 /**
- * Builds transformations {@code X} that make a basis orthonormal, so that {@code X^T S X} is the identity for
- * an overlap matrix {@code S}. The generalised eigenproblem {@code F C = S C e} then reduces to an ordinary
- * symmetric one for {@code X^T F X}.
+ * Builds transformations {@code X} with {@code X^T S X} equal to the identity for an overlap matrix {@code S}.
  */
 public final class Orthogonaliser
 {
@@ -14,9 +12,7 @@ public final class Orthogonaliser
     /**
      * Löwdin symmetric orthogonalisation, {@code S^(-1/2)}.
      *
-     * @param overlap a symmetric positive-definite overlap matrix
      * @param threshold the smallest eigenvalue accepted, which must be positive
-     * @return the symmetric matrix {@code S^(-1/2)}
      * @throws IllegalArgumentException if the threshold is not positive or the matrix is not symmetric
      * @throws ArithmeticException if an eigenvalue is at or below {@code threshold}
      */
@@ -32,11 +28,10 @@ public final class Orthogonaliser
     }
 
     /**
-     * Canonical orthogonalisation, which divides each eigenvector of {@code S} by the square root of its eigenvalue.
+     * Canonical orthogonalisation, dividing each eigenvector of {@code S} by the square root of its eigenvalue.
      *
-     * @param overlap a symmetric positive semi-definite overlap matrix
      * @param threshold the smallest eigenvalue kept, which must be positive
-     * @return an {@code n x m} matrix, {@code m <= n}, with {@code X^T S X} equal to the identity of size {@code m}
+     * @return an {@code n x m} matrix, {@code m <= n}, with {@code X^T S X} the identity of size {@code m}
      * @throws IllegalArgumentException if the threshold is not positive or the matrix is not symmetric
      */
     public static Matrix canonical(Matrix overlap, double threshold)
@@ -51,9 +46,7 @@ public final class Orthogonaliser
         return transform(eigen, dropped, 0.5, false);
     }
 
-    /**
-     * Builds {@code V s^(-power)} from the kept eigenpairs, and optionally multiplies by {@code V^T} on the right.
-     */
+    /** Builds {@code V s^(-power)} from the kept eigenpairs, optionally times {@code V^T} on the right. */
     private static Matrix transform(SymmetricEigen eigen, int dropped, double power, boolean symmetric)
     {
         int n = eigen.vectors().rows();

@@ -5,7 +5,7 @@ export interface ErrorToastProps {
   activity: Activity[];
 }
 
-/** Tells the user of an error, or of a warning that something asked for cannot be done, then lets it fade. */
+/** Shows an error or warning, then fades. */
 export function ErrorToast({ activity }: ErrorToastProps) {
   const latest = activity.at(-1);
   if (!latest?.failed && !latest?.warning) {

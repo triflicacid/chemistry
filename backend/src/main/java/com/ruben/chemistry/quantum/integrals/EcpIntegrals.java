@@ -20,7 +20,7 @@ import java.util.stream.IntStream;
  */
 public final class EcpIntegrals
 {
-    /** A shell whose potential, weighted by its quadrature weight, is smaller than this in every channel is left out, in hartree. */
+    /** A shell whose weighted potential is smaller than this in every channel is left out, in hartree. */
     private static final double NEGLIGIBLE = 1e-14;
 
     private EcpIntegrals()
@@ -28,23 +28,14 @@ public final class EcpIntegrals
     }
 
     /**
-     * Uses {@link EcpQuadrature#defaults()}.
-     *
-     * @param basis the basis functions, in order
-     * @param centres the core potentials to add up
-     * @return the symmetric matrix of core-potential integrals between every pair of functions, in hartree
+     * Returns the symmetric core-potential matrix over the basis, in hartree, using {@link EcpQuadrature#defaults()}.
      */
     public static Matrix matrix(List<ContractedGaussian> basis, List<EcpCentre> centres)
     {
         return matrix(basis, centres, EcpQuadrature.defaults());
     }
 
-    /**
-     * @param basis the basis functions, in order
-     * @param centres the core potentials to add up
-     * @param quadrature the grid around each centre
-     * @return the symmetric matrix of core-potential integrals between every pair of functions, in hartree
-     */
+    /** Returns the symmetric core-potential matrix over the basis, in hartree, summed over the centres. */
     public static Matrix matrix(List<ContractedGaussian> basis, List<EcpCentre> centres, EcpQuadrature quadrature)
     {
         int n = basis.size();
@@ -62,7 +53,7 @@ public final class EcpIntegrals
         {
             for (int column = 0; column <= row; column++)
             {
-                // only the lower triangle was accumulated, as the operator is symmetric
+                // only the lower triangle is accumulated, as the operator is symmetric
                 result.set(row, column, sum[row][column]);
                 result.set(column, row, sum[row][column]);
             }
@@ -76,7 +67,7 @@ public final class EcpIntegrals
         int n = basis.size();
         int directions = angular.size();
 
-        // the harmonics of each projected angular momentum at every direction do not depend on the radius
+        // harmonics of each projected angular momentum at every direction do not depend on the radius
         double[][][] harmonics = new double[potential.maxAngularMomentum()][directions][];
         for (int l = 0; l < potential.maxAngularMomentum(); l++)
         {
@@ -86,13 +77,13 @@ public final class EcpIntegrals
             }
         }
 
-        // far from the centre the potential has decayed to nothing, and a shell there adds only rounding noise
+        // far from the centre the potential has decayed, so a shell there adds only rounding noise
         List<Integer> active = IntStream.range(0, radial.size())
                 .filter(shell -> reaches(potential, radial.radii()[shell], radial.weights()[shell]))
                 .boxed()
                 .toList();
 
-        // shells are independent of one another, so each is integrated on its own and the results added up
+        // shells are independent, so each is integrated on its own and the results summed
         double[][] total = active.parallelStream()
                 .map(shell -> shellContribution(basis, centre, potential, radial, angular, harmonics, shell))
                 .reduce(new double[n][n], EcpIntegrals::added);
@@ -105,9 +96,7 @@ public final class EcpIntegrals
         }
     }
 
-    /**
-     * @return whether the potential on a shell of this radius and weight is big enough to matter
-     */
+    /** Returns whether the potential on a shell of this radius and weight is big enough to matter. */
     private static boolean reaches(EffectiveCorePotential potential, double r, double weight)
     {
         if (Math.abs(weight * radialValue(potential.local(), r)) > NEGLIGIBLE)
@@ -124,9 +113,7 @@ public final class EcpIntegrals
         return false;
     }
 
-    /**
-     * @return the sum of two lower-triangle matrices, in a new one if neither is the empty starting value, otherwise in the other
-     */
+    /** Returns the sum of two lower-triangle matrices, reusing the other if one is the empty starting value. */
     private static double[][] added(double[][] first, double[][] second)
     {
         for (int a = 0; a < first.length; a++)
@@ -139,9 +126,7 @@ public final class EcpIntegrals
         return second;
     }
 
-    /**
-     * @return the lower triangle of what one radial shell of the centre adds to the matrix
-     */
+    /** Returns the lower triangle of what one radial shell of the centre adds to the matrix. */
     private static double[][] shellContribution(
             List<ContractedGaussian> basis,
             EcpCentre centre,
@@ -169,7 +154,7 @@ public final class EcpIntegrals
             }
         }
 
-        // the local part acts on every electron, so it is just a weighted overlap on this shell
+        // the local part acts on every electron, so it is a weighted overlap on this shell
         double local = weight * radialValue(potential.local(), r);
         for (int a = 0; a < n; a++)
         {
@@ -217,9 +202,7 @@ public final class EcpIntegrals
         return sum;
     }
 
-    /**
-     * @return the channel's radial potential {@code sum of c r^(n-2) exp(-zeta r^2)} at distance {@code r}
-     */
+    /** Returns the channel's radial potential {@code sum of c r^(n-2) exp(-zeta r^2)} at distance {@code r}. */
     private static double radialValue(EcpChannel channel, double r)
     {
         double value = 0.0;

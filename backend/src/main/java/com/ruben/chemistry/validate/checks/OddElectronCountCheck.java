@@ -13,11 +13,8 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * Reports {@link Rule#ELECTRONS_ODD}: a species whose electrons do not pair up, as a radical's do
- * not, and as a d-block ion's do not either.
- * <p>
- * The count is a parity, so it says nothing about which atom carries the unpaired electron, and it
- * has nothing to say about a fragment whose unpaired electrons come to an even number.
+ * Reports {@link Rule#ELECTRONS_ODD}: a species whose electrons do not pair up, such as a radical or d-block ion.
+ * The count is a parity, so it cannot say which atom carries the unpaired electron nor see an even number of them.
  */
 public final class OddElectronCountCheck implements Check
 {
@@ -43,16 +40,13 @@ public final class OddElectronCountCheck implements Check
         }
     }
 
-    /**
-     * @param fragment one connected fragment of a molecule
-     * @return how many electrons it holds, or empty if it holds an atom whose element is not named
-     */
+    /** How many electrons the fragment holds, or empty if it holds an atom whose element is not named. */
     private static OptionalInt electronsOf(Molecule fragment)
     {
         int electrons = 0;
         for (Atom atom : fragment.atoms())
         {
-            // a wildcard stands for an atom of unknown element, so this fragment's electrons cannot be counted at all
+            // a wildcard has an unknown element, so the fragment's electrons cannot be counted
             if (!Elements.isSymbol(atom.element()))
             {
                 return OptionalInt.empty();

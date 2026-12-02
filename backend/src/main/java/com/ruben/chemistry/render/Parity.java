@@ -8,29 +8,25 @@ import java.util.Optional;
 /**
  * Reads the tetrahedral parity shown by a stereocentre's drawn ligands.
  * <p>
- * Uses signed volume in a right-handed coordinate system, with the page as the {@code xy} plane
- * and {@code z} pointing towards the viewer.
- * {@link Chirality#ANTICLOCKWISE} corresponds to negative volume when viewed from the first ligand
+ * Uses signed volume in a right-handed system with the page as the {@code xy} plane and {@code z} towards the viewer,
+ * where {@link Chirality#ANTICLOCKWISE} is negative volume viewed from the first ligand.
  */
 final class Parity
 {
-    /** The out-of-plane distance of a wedge or hash, as a fraction of bond length */
+    /** The out-of-plane distance of a wedge or hash, in bond lengths. */
     static final double STEREO_DEPTH = 0.5;
 
-    /** The number of ligands in a tetrahedral parity */
+    /** The number of ligands in a tetrahedral parity. */
     static final int LIGANDS = 4;
 
-    /** The minimum volume needed to determine a parity */
+    /** The smallest volume that determines a parity. */
     private static final double FLAT = 1e-9;
 
     private Parity()
     {
     }
 
-    /**
-     * @param style how the bond leaves the page
-     * @return the ligand's signed distance from the page
-     */
+    /** The ligand's signed distance from the page. */
     static double depthOf(BondStyle style)
     {
         return switch (style)
@@ -42,13 +38,10 @@ final class Parity
     }
 
     /**
-     * Reads the parity shown by four ligand placements
+     * Reads the parity shown by four ligands, or empty if the arrangement is too nearly flat.
      *
-     * @param centre the stereocentre's position
-     * @param ligands the ligand positions, in declared parity order
-     * @param depths their signed distances from the page, in the same order
-     * @return the shown parity, or empty if the arrangement is too nearly flat
-     * @throws IllegalArgumentException if there are not exactly four ligands and depths
+     * @param ligands positions in declared parity order
+     * @param depths signed distances from the page, in the same order
      */
     static Optional<Chirality> read(Point centre, List<Point> ligands, double[] depths)
     {
@@ -61,12 +54,10 @@ final class Parity
     }
 
     /**
-     * Calculates the signed volume spanned by four ligands, measured from the first
+     * The signed volume spanned by four ligands, measured from the first.
      *
-     * @param centre the stereocentre's position
-     * @param ligands the ligand positions, in declared parity order
-     * @param depths their signed distances from the page, in the same order
-     * @return the signed volume, whose sign determines the parity
+     * @param ligands positions in declared parity order
+     * @param depths signed distances from the page, in the same order
      * @throws IllegalArgumentException if there are not exactly four ligands and depths
      */
     static double signedVolume(Point centre, List<Point> ligands, double[] depths)
@@ -91,21 +82,11 @@ final class Parity
         return dot(first, cross(second, third));
     }
 
-    /**
-     * @param from the vector to subtract from
-     * @param subtrahend the vector to subtract
-     * @return the component-wise difference
-     */
     private static double[] difference(double[] from, double[] subtrahend)
     {
         return new double[] {from[0] - subtrahend[0], from[1] - subtrahend[1], from[2] - subtrahend[2]};
     }
 
-    /**
-     * @param first one vector
-     * @param second the other vector
-     * @return their cross product
-     */
     private static double[] cross(double[] first, double[] second)
     {
         return new double[] {
@@ -114,11 +95,6 @@ final class Parity
                 first[0] * second[1] - first[1] * second[0]};
     }
 
-    /**
-     * @param first one vector
-     * @param second the other vector
-     * @return their dot product
-     */
     private static double dot(double[] first, double[] second)
     {
         return first[0] * second[0] + first[1] * second[1] + first[2] * second[2];

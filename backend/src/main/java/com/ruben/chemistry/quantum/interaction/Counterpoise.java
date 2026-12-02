@@ -14,9 +14,7 @@ import com.ruben.chemistry.space.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Closed-shell Hartree-Fock interaction energies of two fragments, with the counterpoise correction of Boys and Bernardi.
- */
+/** Closed-shell Hartree-Fock interaction energies of two fragments, with the Boys-Bernardi counterpoise correction. */
 public final class Counterpoise
 {
     private Counterpoise()
@@ -24,11 +22,8 @@ public final class Counterpoise
     }
 
     /**
-     * Runs the five calculations with {@link ScfSettings#defaults()}.
+     * Runs the five calculations with {@link ScfSettings#defaults()}, with fragment positions in bohr.
      *
-     * @param first the first fragment, with positions in bohr
-     * @param second the second fragment, with positions in bohr
-     * @param library the basis sets and core potentials of the elements
      * @return the energies of the dimer and of each fragment with and without ghost functions
      * @throws IllegalArgumentException if an element is not in the library, or a fragment or the dimer does not have a closed-shell electron count
      * @throws IllegalStateException if a calculation does not converge
@@ -39,10 +34,8 @@ public final class Counterpoise
     }
 
     /**
-     * @param first the first fragment, with positions in bohr
-     * @param second the second fragment, with positions in bohr
-     * @param library the basis sets and core potentials of the elements
-     * @param settings the convergence controls for every calculation
+     * Runs the five calculations with the given settings, with fragment positions in bohr.
+     *
      * @return the energies of the dimer and of each fragment with and without ghost functions
      * @throws IllegalArgumentException if an element is not in the library, or a fragment or the dimer does not have a closed-shell electron count
      * @throws IllegalStateException if a calculation does not converge
@@ -58,11 +51,9 @@ public final class Counterpoise
     }
 
     /**
-     * @param real the atoms that carry nuclei and electrons
-     * @param ghost the atoms that carry only basis functions, or {@code null} for none
-     * @param library the basis sets and core potentials of the elements
-     * @param settings the convergence controls
-     * @return the Hartree-Fock energy of {@code real} in the basis functions of both, in hartree
+     * Returns the Hartree-Fock energy of {@code real} in the basis functions of both, in hartree.
+     *
+     * @param ghost atoms carrying only basis functions, or {@code null} for none
      * @throws IllegalArgumentException if an element is not in the library or {@code real} does not have a closed-shell electron count
      * @throws IllegalStateException if the calculation does not converge
      */

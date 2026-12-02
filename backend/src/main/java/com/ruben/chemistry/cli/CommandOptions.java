@@ -16,14 +16,10 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/**
- * The arguments a drawing command was given.
- */
+/** The arguments a drawing command was given. */
 final class CommandOptions
 {
-    /**
-     * How a molecule is drawn.
-     */
+    /** How a molecule is drawn. */
     private enum Drawing
     {
         /** Every atom written out as its own symbol. */
@@ -232,20 +228,13 @@ final class CommandOptions
     {
     }
 
-    /**
-     * Returns the shared drawing option definitions.
-     */
+    /** Returns the shared drawing option definitions. */
     static List<CliOption<?>> definitions()
     {
         return DRAWING_OPTIONS;
     }
 
-    /**
-     * Combines the shared drawing options with command-specific options.
-     *
-     * @param commandOptions the additional options
-     * @return all option definitions
-     */
+    /** Combines the shared drawing options with command-specific ones. */
     static List<CliOption<?>> definitions(CliOption<?>... commandOptions)
     {
         return Stream.concat(DRAWING_OPTIONS.stream(), Stream.of(commandOptions)).collect(
@@ -260,21 +249,13 @@ final class CommandOptions
                         map -> List.copyOf(map.values())));
     }
 
-    /**
-     * Parses arguments using the shared and command-specific options.
-     *
-     * @param arguments the arguments given
-     * @param commandOptions the additional options understood by this command
-     * @return the parsed options
-     */
+    /** Parses arguments against the shared and command-specific options. */
     static CliOptions of(List<String> arguments, CliOption<?>... commandOptions)
     {
         return CliParser.parse(arguments, definitions(commandOptions));
     }
 
-    /**
-     * Returns these options, with the supplied layout replacing any existing one.
-     */
+    /** Returns the options with the layout replacing any existing one. */
     static CliOptions withLayout(CliOptions options, String layout)
     {
         Map<String, List<Object>> changed = new LinkedHashMap<>(options.values());
@@ -290,9 +271,7 @@ final class CommandOptions
         );
     }
 
-    /**
-     * Returns how the settings say a molecule should be drawn.
-     */
+    /** Returns how the options say a molecule is drawn. */
     static DepictionOptions depictionOptions(CliOptions options)
     {
         Drawing drawing = options.get(STYLE);
@@ -320,9 +299,7 @@ final class CommandOptions
         );
     }
 
-    /**
-     * Returns what the settings say about how to draw a depiction.
-     */
+    /** Returns the render style the options ask for. */
     static RenderStyle style(CliOptions options)
     {
         Drawing drawing = options.get(STYLE);

@@ -1,20 +1,18 @@
 package com.ruben.chemistry.quantum.grid;
 
 /**
- * Points on the unit sphere with weights that sum to {@code 4 pi}.
+ * Unit vectors with weights that sum to {@code 4 pi}.
  *
- * @param x the x components of the unit vectors
- * @param y the y components of the unit vectors
- * @param z the z components of the unit vectors
- * @param weights the weight of each direction
+ * @param x x components
+ * @param y y components
+ * @param z z components
  */
 public record SphericalGrid(double[] x, double[] y, double[] z, double[] weights)
 {
     /**
-     * A product grid: Gauss-Legendre points in the cosine of the polar angle, and equally spaced azimuths.
+     * A product grid of Gauss-Legendre points in the cosine of the polar angle and equally spaced azimuths.
      *
-     * @param polarPoints the number of Gauss-Legendre points in the polar angle; there are twice as many azimuths
-     * @return the grid, with {@code 2 * polarPoints^2} directions
+     * @param polarPoints the polar Gauss-Legendre points, with twice as many azimuths, giving {@code 2 * polarPoints^2} directions
      * @throws IllegalArgumentException if {@code polarPoints} is less than 1
      */
     public static SphericalGrid product(int polarPoints)
@@ -44,9 +42,6 @@ public record SphericalGrid(double[] x, double[] y, double[] z, double[] weights
         return new SphericalGrid(x, y, z, weights);
     }
 
-    /**
-     * @return the number of directions
-     */
     public int size()
     {
         return weights.length;

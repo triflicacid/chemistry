@@ -4,20 +4,15 @@ import com.ruben.chemistry.notation.AbstractLexer;
 import com.ruben.chemistry.notation.InvalidNotationException;
 import com.ruben.chemistry.notation.NotationSymbols;
 
-/**
- * A lexer for SMILES strings.
- */
+/** A lexer for SMILES strings. */
 public final class Lexer extends AbstractLexer<Token>
 {
     private final String source;
 
     private int position;
-    /** Which of the two token sets to lex against; toggled by the brackets themselves. */
+    /** Which token set to lex against, toggled by the brackets. */
     private boolean inBracket;
 
-    /**
-     * @param source the SMILES string to lex
-     */
     public Lexer(String source)
     {
         this.source = source;
@@ -39,7 +34,7 @@ public final class Lexer extends AbstractLexer<Token>
 
         if (inBracket)
         {
-            // the brackets are the only tokens recognised in both modes, as they switch between them
+            // brackets are recognised in both modes as they switch between them
             if (source.charAt(position) == ']')
             {
                 Token token = emit(TokenType.BRACKET_CLOSE, "]");
@@ -59,12 +54,6 @@ public final class Lexer extends AbstractLexer<Token>
         return lexOutsideBracketToken();
     }
 
-    /**
-     * Lexes a single token outside any bracket atom, from the current scan position.
-     *
-     * @return the lexed token
-     * @throws InvalidNotationException if the upcoming text is not a valid token
-     */
     private Token lexOutsideBracketToken()
     {
         char ch = source.charAt(position);
@@ -97,7 +86,7 @@ public final class Lexer extends AbstractLexer<Token>
         {
             return emit(TokenType.ATOM, "*");
         }
-        // two-character symbols first, so Cl lexes as one atom rather than C followed by a stray l
+        // two-character symbols first, so Cl lexes as one atom
         if (NotationSymbols.startsWithTwoCharOrganicAtom(source, position))
         {
             return emit(TokenType.ATOM, source.substring(position, position + 2));
@@ -110,13 +99,6 @@ public final class Lexer extends AbstractLexer<Token>
         throw new InvalidNotationException("Unexpected character '" + ch + "'", source, position);
     }
 
-    /**
-     * Lexes a single token inside a bracket atom, from the current scan position
-     * (the closing {@code ]} is handled by {@link #lexNext()}).
-     *
-     * @return the lexed token
-     * @throws InvalidNotationException if the upcoming text is not a valid token
-     */
     private Token lexBracketToken()
     {
         char ch = source.charAt(position);
@@ -151,12 +133,6 @@ public final class Lexer extends AbstractLexer<Token>
         throw new InvalidNotationException("Unexpected character '" + ch + "' in bracket atom", source, position);
     }
 
-    /**
-     * Lexes a run of one or more digits at the current scan position into a single
-     * {@link TokenType#NUMBER} token.
-     *
-     * @return the lexed token
-     */
     private Token lexNumberRun()
     {
         int start = position;
@@ -171,11 +147,6 @@ public final class Lexer extends AbstractLexer<Token>
         return new Token(TokenType.NUMBER, text, start);
     }
 
-    /**
-     * Lexes a chirality marker ({@code @} or {@code @@}) at the current scan position.
-     *
-     * @return the lexed token
-     */
     private Token lexChirality()
     {
         int start = position;
@@ -186,11 +157,8 @@ public final class Lexer extends AbstractLexer<Token>
     }
 
     /**
-     * Lexes a {@code %nn} ring-closure number at the current scan position, producing a
-     * single {@link TokenType#RING_BOND} token whose text is the two-digit number without
-     * the {@code %}.
+     * Lexes a {@code %nn} ring-closure number into a {@link TokenType#RING_BOND} token without the {@code %}.
      *
-     * @return the lexed token
      * @throws InvalidNotationException if {@code %} is not followed by exactly two digits
      */
     private Token lexPercentRingBond()
@@ -208,14 +176,7 @@ public final class Lexer extends AbstractLexer<Token>
         return new Token(TokenType.RING_BOND, text, start);
     }
 
-    /**
-     * Builds a token of known fixed text at the current scan position and advances the
-     * scan position past it.
-     *
-     * @param type the token's lexical category
-     * @param text the token's source text
-     * @return the built token
-     */
+    /** Builds a token of the given text at the scan position and advances past it. */
     private Token emit(TokenType type, String text)
     {
         Token token = new Token(type, text, position);

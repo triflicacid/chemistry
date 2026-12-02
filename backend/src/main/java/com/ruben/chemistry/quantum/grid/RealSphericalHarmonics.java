@@ -10,12 +10,10 @@ public final class RealSphericalHarmonics
     }
 
     /**
-     * @param l the angular momentum, at least 0
-     * @param x the x component of a unit vector
-     * @param y the y component of the unit vector
-     * @param z the z component of the unit vector
-     * @return the {@code 2l + 1} harmonics at that direction, ordered {@code m = 0}, then {@code cos} and {@code sin} for
-     *     {@code m = 1} up to {@code l}, so the entry for {@code cos(m phi)} is at {@code 2m - 1} and for {@code sin(m phi)} at {@code 2m}
+     * Returns the {@code 2l + 1} harmonics for a unit vector, ordered {@code m = 0}, then {@code cos} and {@code sin} for
+     * {@code m = 1} to {@code l}, so {@code cos(m phi)} is at {@code 2m - 1} and {@code sin(m phi)} at {@code 2m}.
+     *
+     * @param l at least 0
      * @throws IllegalArgumentException if {@code l} is negative
      */
     public static double[] values(int l, double x, double y, double z)
@@ -25,8 +23,7 @@ public final class RealSphericalHarmonics
             throw new IllegalArgumentException("angular momentum must not be negative, was " + l);
         }
         double[] result = new double[2 * l + 1];
-        // (x + iy)^m = sin^m(theta) exp(i m phi), which supplies the azimuthal factor and the sin^m(theta) of the
-        // associated Legendre function without dividing by sin(theta), so the poles are harmless
+        // (x + iy)^m = sin^m(theta) exp(i m phi) gives the azimuthal factor and sin^m(theta) without dividing by sin(theta), so poles are safe
         double[] real = new double[l + 1];
         double[] imaginary = new double[l + 1];
         real[0] = 1.0;
@@ -51,9 +48,7 @@ public final class RealSphericalHarmonics
         return result;
     }
 
-    /**
-     * @return {@code P_l^m(z) / (1 - z^2)^(m/2)}, a polynomial in {@code z}, with the Condon-Shortley sign
-     */
+    /** Returns {@code P_l^m(z) / (1 - z^2)^(m/2)}, a polynomial in {@code z}, with the Condon-Shortley sign. */
     private static double legendreOverSine(int l, int m, double z)
     {
         double diagonal = 1.0;
@@ -76,9 +71,7 @@ public final class RealSphericalHarmonics
         return current;
     }
 
-    /**
-     * @return {@code sqrt((2l + 1) / (4 pi) * (l - m)! / (l + m)!)}
-     */
+    /** Returns {@code sqrt((2l + 1) / (4 pi) * (l - m)! / (l + m)!)}. */
     private static double normalisation(int l, int m)
     {
         double ratio = 1.0;

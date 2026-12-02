@@ -16,7 +16,8 @@ import java.util.List;
 public record Projection(List<Node> nodes, List<Edge> edges, Camera camera, Diagnostics diagnostics)
 {
     /**
-     * @param site the node
+     * A node laid out on the picture.
+     *
      * @param x how far right of the picture's middle, in angstroms
      * @param y how far above the picture's middle, in angstroms
      * @param depth how far in front of the camera along its line of sight
@@ -28,9 +29,8 @@ public record Projection(List<Node> nodes, List<Edge> edges, Camera camera, Diag
     }
 
     /**
-     * @param first the index of one node
-     * @param second the index of the other
-     * @param order the bond order
+     * A bond between two nodes.
+     *
      * @param bond the index of the molecule bond this is, or -1 for the bond to an implied hydrogen
      */
     public record Edge(int first, int second, BondOrder order, int bond)
@@ -38,10 +38,8 @@ public record Projection(List<Node> nodes, List<Edge> edges, Camera camera, Diag
     }
 
     /**
-     * @param structure the structure to project
-     * @param conformer the index of the conformer to project
-     * @param camera where to view it from
-     * @return its layout
+     * Projects a conformer of a structure as a camera sees it.
+     *
      * @throws IllegalArgumentException if there is no such conformer, or the camera is inside the molecule
      */
     public static Projection of(Structure3D structure, int conformer, Camera camera)
@@ -50,11 +48,9 @@ public record Projection(List<Node> nodes, List<Edge> edges, Camera camera, Diag
     }
 
     /**
-     * @param structure the structure to project
-     * @param conformer the index of the conformer to project
-     * @param camera where to view it from
-     * @param diagnostics what the conformer's geometry says, to travel with the layout, or null
-     * @return its layout
+     * Projects a conformer of a structure as a camera sees it, carrying diagnostics along.
+     *
+     * @param diagnostics what the conformer's geometry says, or null
      * @throws IllegalArgumentException if there is no such conformer, or the camera is inside the molecule
      */
     public static Projection of(Structure3D structure, int conformer, Camera camera, Diagnostics diagnostics)

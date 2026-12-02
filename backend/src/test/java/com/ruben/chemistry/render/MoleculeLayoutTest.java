@@ -21,40 +21,24 @@ class MoleculeLayoutTest
 {
     private static final double TOLERANCE = 1e-9;
 
-    /**
-     * @param smiles the molecule to lay out
-     * @return its layout, drawn with every hydrogen and with straight chains
-     */
+    /** Lays the molecule out with every hydrogen and straight chains. */
     private static Structure2D depict(String smiles)
     {
         return MoleculeLayout.layout(Molecule.fromSmiles(smiles));
     }
 
-    /**
-     * @param smiles a molecule
-     * @param hydrogens how its hydrogens should be drawn
-     * @return it laid out that way
-     */
     private static Structure2D depict(String smiles, HydrogenStyle hydrogens)
     {
         return MoleculeLayout.layout(Molecule.fromSmiles(smiles), DepictionOptions.defaults().withHydrogens(hydrogens));
     }
 
-    /**
-     * @param layout a layout
-     * @param atom the index of one of the laid-out molecule's own atoms
-     * @return where that atom sits
-     */
+    /** Where one of the laid-out molecule's own atoms sits. */
     private static Point positionOf(Structure2D layout, int atom)
     {
         return layout.placementOfAtom(atom).position();
     }
 
-    /**
-     * @param layout a layout
-     * @param atom the index of one of the laid-out molecule's own atoms
-     * @return the hydrogens the layout made up for that atom
-     */
+    /** The hydrogens the layout made up for one of the molecule's own atoms. */
     private static List<AtomPlacement> hydrogensOf(Structure2D layout, int atom)
     {
         Depiction depiction = layout.depiction();
@@ -74,24 +58,13 @@ class MoleculeLayoutTest
         return hydrogens;
     }
 
-    /**
-     * @param point where an atom was placed
-     * @param x where it should sit across the page
-     * @param y where it should sit up the page
-     */
     private static void assertAt(Point point, double x, double y)
     {
         assertThat(point.x()).as("x").isCloseTo(x, within(TOLERANCE));
         assertThat(point.y()).as("y").isCloseTo(y, within(TOLERANCE));
     }
 
-    /**
-     * @param layout a layout
-     * @param corner the atom the angle is measured at
-     * @param first one of its neighbours
-     * @param second the other
-     * @return the angle between the two bonds, in degrees, from zero to half a turn
-     */
+    /** The angle in degrees between two bonds at {@code corner}, from zero to half a turn. */
     private static double angleAt(Structure2D layout, int corner, int first, int second)
     {
         Point centre = positionOf(layout, corner);
@@ -104,11 +77,7 @@ class MoleculeLayoutTest
     /**
      * Works out which side of a double bond a substituent falls.
      *
-     * @param layout a layout
-     * @param first the atom index of one end of the double bond
-     * @param second the atom index of the other end
-     * @param end the atom index of the end the substituent hangs off
-     * @param substituent the substituent's atom index
+     * @param end the end of the double bond the substituent hangs off
      * @return a positive number one side of the bond and a negative number the other
      */
     private static double sideOf(Structure2D layout, int first, int second, int end, int substituent)
@@ -117,11 +86,7 @@ class MoleculeLayoutTest
         return axis.cross(positionOf(layout, substituent).minus(positionOf(layout, end)));
     }
 
-    /**
-     * Checks that every parity the molecule declares can be read back off the drawing.
-     *
-     * @param smiles the molecule to lay out
-     */
+    /** Checks that every parity the molecule declares can be read back off the drawing. */
     private static void assertParitiesAreDrawn(String smiles)
     {
         Molecule molecule = Molecule.fromSmiles(smiles);
@@ -527,10 +492,7 @@ class MoleculeLayoutTest
     {
         private static final String CUBANE = "C12C3C4C1C5C2C3C45";
 
-        /**
-         * @param smiles a ring system of carbons only
-         * @return its ring atoms, as drawn skeletally
-         */
+        /** The ring atoms of a ring system of carbons only, as drawn skeletally. */
         private static Depiction skeletalDepiction(String smiles)
         {
             return MoleculeLayout.layout(Molecule.fromSmiles(smiles), DepictionOptions.skeletal()).depiction();
@@ -546,11 +508,7 @@ class MoleculeLayoutTest
             return depiction.bonds().stream().map(bond -> new int[] {bond.first(), bond.second()}).toArray(int[][]::new);
         }
 
-        /**
-         * @param depiction a drawing
-         * @return how evenly it foreshortens: 1 when every bond is drawn the same length, falling towards 0 as one
-         *     bond is drawn far shorter than another
-         */
+        /** How evenly it foreshortens: 1 when every bond is drawn the same length, falling towards 0 as one is far shorter than another. */
         private static double evennessOf(Depiction depiction)
         {
             Point[] points = pointsOf(depiction);
@@ -565,10 +523,7 @@ class MoleculeLayoutTest
             return shortest / longest;
         }
 
-        /**
-         * @param depiction a drawing
-         * @return the sharpest angle between two bonds at an atom, in degrees
-         */
+        /** The sharpest angle between two bonds at an atom, in degrees. */
         private static double sharpestAngleOf(Depiction depiction)
         {
             Point[] points = pointsOf(depiction);
@@ -603,8 +558,7 @@ class MoleculeLayoutTest
         @Test
         void settles_for_the_least_pinched_angles_when_a_cage_has_to_be_drawn_flat()
         {
-            // with no projection there is no drawing a molecule could have, so the flat search is judged on how little
-            // it pinches an angle, and must not trade that away for bonds of one length however hard it looks
+            // the flat search is judged on how little it pinches an angle, and must not trade that for exact bonds
             Depiction depiction = MoleculeLayout.layout(
                     Molecule.fromSmiles("C1CC2CCC1CC2"),
                     DepictionOptions.skeletal().withProjectCages(false)
@@ -626,8 +580,7 @@ class MoleculeLayoutTest
         @Test
         void never_draws_a_cage_flat_with_every_bond_one_bond_length_long()
         {
-            // such a drawing needs bond angles no atom could hold, and the harder a flat search looks the likelier it
-            // is to turn one up, so a cage is drawn as a view of its shape in space at any effort
+            // a cage needs angles no atom could hold in a flat search, so it is drawn as a view in space at any effort
             Depiction depiction = MoleculeLayout.layout(
                     Molecule.fromSmiles("C1CC2CCC1CC2"),
                     DepictionOptions.skeletal().withRingRefinement(RingRefinement.THOROUGH)).depiction();
@@ -846,20 +799,13 @@ class MoleculeLayoutTest
             }
         }
 
-        /**
-         * @param smiles a molecule with exactly one stereo bond
-         * @return how that bond leaves the plane of the page
-         */
+        /** How the only stereo bond leaves the plane of the page. */
         private static BondStyle stereoStyleOf(String smiles)
         {
             return stereoStyleOf(smiles, HydrogenStyle.SEPARATE);
         }
 
-        /**
-         * @param smiles a molecule with exactly one stereo bond
-         * @param hydrogens how its hydrogens should be drawn
-         * @return how that bond leaves the plane of the page
-         */
+        /** How the only stereo bond leaves the plane of the page. */
         private static BondStyle stereoStyleOf(String smiles, HydrogenStyle hydrogens)
         {
             return depict(smiles, hydrogens).depiction().bonds().stream()
@@ -1011,20 +957,13 @@ class MoleculeLayoutTest
                 .hasSize(1);
         }
 
-        /**
-         * @param smiles a molecule
-         * @return it laid out as a line-angle drawing
-         */
+        /** Lays the molecule out as a line-angle drawing. */
         private static Structure2D skeletal(String smiles)
         {
             return MoleculeLayout.layout(Molecule.fromSmiles(smiles), DepictionOptions.skeletal());
         }
 
-        /**
-         * @param layout a layout
-         * @param element an element symbol
-         * @return the first atom of that element
-         */
+        /** The first atom of an element symbol. */
         private static AtomPlacement atomOf(Structure2D layout, String element)
         {
             return layout.depiction().atoms().stream()

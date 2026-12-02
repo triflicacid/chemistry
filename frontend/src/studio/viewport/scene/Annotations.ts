@@ -11,39 +11,40 @@ import {piCloud, piLabel} from "../../../render/overlays";
 import {type AtomNode, type MoleculeScene} from "./MoleculeScene";
 import {NO_ITEMS} from "../../models/items";
 
-/** How many selected atoms there can be for the bonds on them to be labelled with their lengths. */
+/** Maximum selected atoms for which the bonds on them are labelled with their lengths. */
 const LENGTH_LABEL_ATOMS = 4;
 
-/** The most bonds that are labelled with their lengths at once. */
+/** Maximum bonds labelled with their lengths at once. */
 const LENGTH_LABEL_BONDS = 12;
 
-/** The colour of what marks strain. */
+/** The colour marking strain. */
 const STRAIN_COLOUR = "#ff2a2a";
 
-/** The colour of the halo on an atom that is only a little strained, which turns to {@link STRAIN_COLOUR} as it gets worse. */
+/** The halo colour of a mildly strained atom; it blends to {@link STRAIN_COLOUR}. */
 const MILD_STRAIN_COLOUR = new Color("#ffc233");
 
-/** How strained, in tolerances, an atom has to be for its halo to be as strong as it gets. */
+/** Strain, in tolerances, at which an atom's halo reaches full strength. */
 const STRAIN_SATURATED = 6;
 
-/** The colour of the bonds that make a strained angle. */
+/** The colour of the bonds making a strained angle. */
 const ANGLE_COLOUR = "#ff9a1f";
 
 /** The colour of the halo and label on the atom a turn holds still. */
 const HELD_COLOUR = "#5b6b7e";
 
+/** Draws labels, strain markers and pi-system clouds over the molecule. */
 export class Annotations {
   debug = false;
 
   /** What the session last said of its geometry, which the strain markers are drawn from. */
   private strainResult: GeometryResult | null = null;
-  /** The strain markers, which sit in the molecule's group so that they move with it, or null while there are none. */
+  /** The strain markers, in the molecule's group so they move with it; null while none. */
   private strainMarks: Group | null = null;
   private lengthMarks: Group | null = null;
   private torsionShown: TorsionView | null = null;
   private angleShown: AngleView | null = null;
   private systemsShown: readonly SystemView[] = [];
-  /** The pi system's cloud, or null while there is none. */
+  /** The pi systems' cloud; null while none. */
   private systemMarks: Group | null = null;
 
   constructor(
@@ -52,24 +53,20 @@ export class Annotations {
     private readonly scene: MoleculeScene,
   ) {}
 
-  /** Forgets the marks, which were taken away along with everything else drawn in the molecule's group. */
+  /** Forgets the marks, which went with everything else drawn in the molecule's group. */
   forget(): void {
     this.strainMarks = null;
     this.lengthMarks = null;
     this.systemMarks = null;
   }
 
-  /**
-   * Shows pi systems the way the viewer does: the cloud over each one's bonds where asked, and what it amounts to written in the middle where asked.
-   *
-   * @param systems the systems to show
-   */
+  /** Shows the pi-system clouds and their summary labels, where asked. */
   setSystems(systems: readonly SystemView[]): void {
     this.systemsShown = systems;
     this.drawSystem();
   }
 
-  /** Draws the pi systems being shown, those whose atoms are all drawn, where their atoms are now. */
+  /** Draws the pi systems being shown whose atoms are all drawn, where their atoms now are. */
   drawSystem(): void {
     const { content, atomById, atoms } = this.scene;
     if (this.systemMarks) {
@@ -112,41 +109,25 @@ export class Annotations {
     this.stage.requestRender();
   }
 
-  /**
-   * Marks where the geometry is strained.
-   *
-   * @param result what the session said of its geometry, or null to show nothing
-   */
+  /** Marks where the geometry is strained; null shows nothing. */
   setStrain(result: GeometryResult | null): void {
     this.strainResult = result;
     this.drawStrain();
   }
 
-  /**
-   * Marks a torsion: the two bonds to the atoms it is measured from, their names, and its angle at the middle of the
-   * bond it is about.
-   *
-   * @param torsion the torsion to mark, or null for none
-   */
+  /** Marks a torsion with its reference bonds, names and angle; null for none. */
   setTorsion(torsion: TorsionView | null): void {
     this.torsionShown = torsion;
     this.drawLengths();
   }
 
-  /**
-   * Marks an angle: the two bonds, the names of the atoms at their ends, and its size inside it. With debugging on it also
-   * draws the plane the angle opens and closes in.
-   *
-   * @param angle the angle to mark, or null for none
-   */
+  /** Marks an angle with its bonds, names and size, and its plane when debugging; null for none. */
   setAngle(angle: AngleView | null): void {
     this.angleShown = angle;
     this.drawLengths();
   }
 
-  /**
-   * Labels the length of each bond that is selected, and of each bond on a few selected atoms
-   */
+  /** Labels the length of each selected bond and of each bond on a few selected atoms. */
   drawLengths(): void {
     const { content, atomById, bonds } = this.scene;
     if (this.lengthMarks) {
@@ -173,12 +154,12 @@ export class Annotations {
       }
     }
 
-    // each atom is named once however many of the bonds on it are named
+    // each atom is named once however many of its bonds are named
     const atomsNamed = new Set(named.flatMap(({ link }) => [link.bond.first, link.bond.second]));
     for (const id of atomsNamed) {
       const node = atomById.get(id);
       if (node) {
-        // the name sits just above the atom, which is as far as the ball reaches plus a little
+        // the name sits just above the atom: the ball's radius plus a margin
         const note = this.kit.labels.label(`${node.atom.element}${node.index + 1}`, "#222222", 0.26);
         note.position.copy(node.at);
         note.position.y += this.scene.radiusOf(node) + 0.25;
@@ -197,11 +178,7 @@ export class Annotations {
     this.stage.requestRender();
   }
 
-  /**
-   * Adds the mark of the atom a turn holds still: a halo round it and a label above it.
-   *
-   * @param marks the group to add it to
-   */
+  /** Adds a halo round the atom a turn holds still, with a label above it. */
   private markAnchor(marks: Group): void {
     const id = this.scene.emphasis.anchor;
     const node = id === undefined ? undefined : this.scene.atomById.get(id);
@@ -225,11 +202,7 @@ export class Annotations {
     marks.add(note);
   }
 
-  /**
-   * Adds the marks of the torsion being shown, if its atoms are all drawn.
-   *
-   * @param marks the group to add them to
-   */
+  /** Adds the marks of the torsion being shown, if its atoms are all drawn. */
   private markTorsion(marks: Group): void {
     const shown = this.torsionShown;
     const bond = shown && this.scene.bonds.find(({ link }) => link.bond.id === shown.bond)?.link.bond;
@@ -256,11 +229,7 @@ export class Annotations {
     marks.add(note);
   }
 
-  /**
-   * Adds the marks of the angle being shown, if its atoms are all drawn.
-   *
-   * @param marks the group to add them to
-   */
+  /** Adds the marks of the angle being shown, if its atoms are all drawn. */
   private markAngle(marks: Group): void {
     const shown = this.angleShown;
     const centre = shown && this.scene.atomById.get(shown.centre);
@@ -281,7 +250,7 @@ export class Annotations {
       marks.add(name);
     }
 
-    // the size is written inside the angle, on the line that bisects it
+    // the size is written inside the angle, on its bisector
     const inside = from.at.clone().sub(centre.at).normalize().add(to.at.clone().sub(centre.at).normalize());
     const note = this.kit.labels.label(`${angleAt(from.at, centre.at, to.at).toFixed(1)}°`, "#b35900", 0.24);
     note.position.copy(centre.at).addScaledVector(inside.lengthSq() > 1e-9 ? inside.normalize() : new Vector3(0, 1, 0), 0.6);
@@ -292,14 +261,7 @@ export class Annotations {
     }
   }
 
-  /**
-   * Makes the plane an angle opens and closes in.
-   *
-   * @param centre where the angle is
-   * @param from the end of one bond
-   * @param to the end of the other
-   * @returns the sheet, in the molecule's own frame
-   */
+  /** The sheet, in the molecule's frame, in which the angle at `centre` opens and closes. */
   private anglePlane(centre: Vector3, from: Vector3, to: Vector3): Mesh {
     const normal = planeNormal(from.clone().sub(centre), to.clone().sub(centre));
     const size = 2 * Math.max(from.distanceTo(centre), to.distanceTo(centre)) + 1;
@@ -308,7 +270,7 @@ export class Annotations {
       new MeshBasicMaterial({ color: "#7a3fff", transparent: true, opacity: 0.16, side: DoubleSide, depthWrite: false }),
     );
     sheet.position.copy(centre);
-    // a plane is made facing +z, which is turned to face along the normal
+    // a plane faces +z, so turn it to face along the normal
     sheet.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), new Vector3(normal.x, normal.y, normal.z));
     sheet.renderOrder = 4;
     return sheet;
@@ -331,8 +293,7 @@ export class Annotations {
         if (!node) {
           continue;
         }
-        // a share is in tolerances, and six is as strained as it is worth telling apart: a faint amber halo that grows,
-        // brightens and turns solid red as it gets there
+        // strain is in tolerances; six or more is a solid red halo, less a fainter amber one
         const amount = Math.min(1, strain / STRAIN_SATURATED);
         const halo = new Mesh(
           this.kit.sphereGeometry,
@@ -366,13 +327,13 @@ export class Annotations {
         const [first, middle, last] = nodes as AtomNode[];
 
         if (finding.kind === "bond" && first && middle) {
-          // the bond itself, with how long it is
+          // the bond, with its length
           line(first.at, middle.at, STRAIN_COLOUR, 0.05);
           const note = this.kit.labels.label(`${finding.actual.toFixed(3)} Å`, "#c00000", 0.22);
           note.position.copy(first.at.clone().add(middle.at).multiplyScalar(0.5));
           marks.add(note);
         } else if (finding.kind === "angle" && first && middle && last) {
-          // the two bonds that make the angle, with how wide it is at the atom between them
+          // the two bonds making the angle, with its size at the middle atom
           line(middle.at, first.at, ANGLE_COLOUR, 0.035);
           line(middle.at, last.at, ANGLE_COLOUR, 0.035);
           const inside = first.at.clone().sub(middle.at).normalize().add(last.at.clone().sub(middle.at).normalize());

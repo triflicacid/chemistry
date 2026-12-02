@@ -3,14 +3,12 @@ package com.ruben.chemistry.quantum.basis;
 import java.util.List;
 
 /**
- * One angular-momentum channel of an effective core potential: a sum of radial Gaussian terms.
+ * One angular-momentum channel of an effective core potential, a sum of radial Gaussian terms.
  * <p>
- * The channel with the highest angular momentum {@code L} is the local part, which acts on every electron.
- * Each other channel {@code l < L} is a semilocal correction, {@code U_l - U_L}, that acts only on the part of an
- * electron's wavefunction with angular momentum {@code l}.
+ * The highest channel {@code L} is local and acts on every electron; each channel {@code l < L} is a semilocal
+ * correction {@code U_l - U_L} acting only on angular momentum {@code l}.
  *
- * @param angularMomentum the angular momentum {@code l} the channel corrects, or {@code L} for the local part
- * @param terms the Gaussian terms
+ * @param angularMomentum {@code l}, or {@code L} for the local part
  */
 public record EcpChannel(int angularMomentum, List<EcpTerm> terms)
 {

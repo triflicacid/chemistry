@@ -9,7 +9,7 @@ export interface CalculationInfo {
   resetCalculations: () => Promise<boolean>;
 }
 
-/** Tracks each calculation's reported summary and requests the session's electron counts. */
+/** Tracks each calculation's summary and requests electron counts. */
 export function useCalculation({ socketRef, held, note }: SessionLink): CalculationInfo {
   const [lastCalculation, setLastCalculation] = useState<CalculationResult | null>(null);
 

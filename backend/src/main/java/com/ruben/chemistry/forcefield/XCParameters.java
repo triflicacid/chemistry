@@ -2,12 +2,7 @@ package com.ruben.chemistry.forcefield;
 
 import static com.ruben.chemistry.forcefield.Validation.finite;
 
-/**
- * The table S3 coefficients of the exchange-correlation fit.
- *
- * @param a the electron-electron coefficients
- * @param b the electron-nuclear coefficients
- */
+/** The table S3 coefficients of the exchange-correlation fit, electron-electron in {@code a} and electron-nuclear in {@code b}. */
 public record XCParameters(double[] a, double[] b)
 {
     public XCParameters
@@ -28,27 +23,16 @@ public record XCParameters(double[] a, double[] b)
         }
     }
 
-    /**
-     * @param order the functional order
-     * @return the electron-electron coefficient of that order
-     */
     double a(int order)
     {
         return a[order];
     }
 
-    /**
-     * @param order the functional order
-     * @return the electron-nuclear coefficient of that order
-     */
     double b(int order)
     {
         return b[order];
     }
 
-    /**
-     * @return the number of fitted functional orders
-     */
     int orderCount()
     {
         return a.length;

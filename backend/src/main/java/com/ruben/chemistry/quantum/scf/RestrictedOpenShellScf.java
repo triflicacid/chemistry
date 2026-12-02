@@ -13,14 +13,10 @@ import com.ruben.chemistry.quantum.linalg.Orthogonaliser;
 import java.util.List;
 
 /**
- * Restricted open-shell Hartree-Fock: one set of spatial orbitals for both spins, the lowest {@code N_beta} doubly
- * occupied, the next {@code N_alpha - N_beta} singly occupied by spin-up electrons, and the rest empty.
+ * Restricted open-shell Hartree-Fock: one set of spatial orbitals, the lowest {@code N_beta} doubly occupied and the next {@code N_alpha - N_beta} singly occupied by spin-up electrons.
  *
- * <p>Unlike {@link UnrestrictedScf} the wavefunction is an eigenfunction of the total spin, but it cannot
- * polarise the paired electrons, and its energy is never below the unrestricted one. There is no single Fock
- * operator for the orbitals, so the iteration diagonalises Roothaan's effective Fock operator, assembled from the
- * spin-up and spin-down Fock matrices in blocks that make its off-diagonal blocks vanish exactly when the energy
- * is stationary.
+ * <p>Unlike {@link UnrestrictedScf} the wavefunction is a spin eigenfunction, but its energy is never below the unrestricted one.
+ * The iteration diagonalises Roothaan's effective Fock operator, whose off-diagonal blocks vanish exactly at a stationary energy.
  */
 public final class RestrictedOpenShellScf
 {
@@ -36,10 +32,7 @@ public final class RestrictedOpenShellScf
      * Runs the calculation with {@link ScfSettings#defaults()} and no core potentials.
      *
      * @param basis the basis functions, in bohr
-     * @param nuclei the point charges
      * @param alphaElectrons the number of spin-up electrons, at least {@code betaElectrons}
-     * @param betaElectrons the number of spin-down electrons
-     * @return the energy, orbitals and densities
      * @throws IllegalArgumentException if a count is negative, there are no electrons, there are more spin-down than spin-up electrons, or the spin-up electrons outnumber the independent functions
      */
     public static RestrictedOpenShellScfResult run(List<ContractedGaussian> basis, List<PointCharge> nuclei, int alphaElectrons, int betaElectrons)
@@ -52,9 +45,7 @@ public final class RestrictedOpenShellScf
      * @param nuclei the point charges, which carry the effective nuclear charge when core electrons are replaced
      * @param cores the effective core potentials added to the one-electron Hamiltonian, empty for an all-electron calculation
      * @param alphaElectrons the number of spin-up electrons treated explicitly, at least {@code betaElectrons}
-     * @param betaElectrons the number of spin-down electrons treated explicitly
-     * @param settings the convergence controls
-     * @return the energy, orbitals and densities; {@code converged} is false if the iteration limit was reached
+     * @return the result, with {@code converged} false if the iteration limit was reached
      * @throws IllegalArgumentException if a count is negative, there are no electrons, there are more spin-down than spin-up electrons, or the spin-up electrons outnumber the independent functions
      */
     public static RestrictedOpenShellScfResult run(List<ContractedGaussian> basis, List<PointCharge> nuclei, List<EcpCentre> cores, int alphaElectrons, int betaElectrons, ScfSettings settings)
@@ -67,10 +58,8 @@ public final class RestrictedOpenShellScf
      * @param nuclei the point charges, which carry the effective nuclear charge when core electrons are replaced
      * @param cores the effective core potentials added to the one-electron Hamiltonian, empty for an all-electron calculation
      * @param alphaElectrons the number of spin-up electrons treated explicitly, at least {@code betaElectrons}
-     * @param betaElectrons the number of spin-down electrons treated explicitly
-     * @param settings the convergence controls
-     * @param guess the starting orbitals as columns over the basis functions, orthonormal under the overlap matrix, the closed orbitals first, then the open ones; {@code null} for the orbitals of the core Hamiltonian
-     * @return the energy, orbitals and densities; {@code converged} is false if the iteration limit was reached
+     * @param guess the starting orbitals as columns over the basis functions, orthonormal under the overlap, closed orbitals first, then open; {@code null} for the core Hamiltonian orbitals
+     * @return the result, with {@code converged} false if the iteration limit was reached
      * @throws IllegalArgumentException if a count is negative, there are no electrons, there are more spin-down than spin-up electrons, the spin-up electrons outnumber the independent functions, or the guess does not match the basis
      */
     public static RestrictedOpenShellScfResult run(List<ContractedGaussian> basis, List<PointCharge> nuclei, List<EcpCentre> cores, int alphaElectrons, int betaElectrons, ScfSettings settings, Matrix guess)
@@ -96,7 +85,7 @@ public final class RestrictedOpenShellScf
         ElectronRepulsionTensor repulsion = ElectronRepulsionIntegrals.tensor(basis);
         double nuclear = ClosedShellScf.nuclearRepulsion(nuclei);
 
-        // the transformation drops near-dependent directions, so it may have fewer columns than there are functions
+        // the transformation drops near-dependent directions, so it may have fewer columns than functions
         Matrix transform = Orthogonaliser.canonical(overlap, settings.linearDependencyThreshold());
         if (alphaElectrons > transform.columns())
         {
@@ -174,7 +163,7 @@ public final class RestrictedOpenShellScf
             // back in the basis functions, where Fock matrices from different iterations can be combined
             Matrix overlapCoefficients = overlap.times(coefficients);
             Matrix fock = overlapCoefficients.times(effective).times(overlapCoefficients.transpose());
-            // the gradient in the orthonormal basis, which does not depend on how the orbitals are ordered or rotated within a group
+            // the gradient in the orthonormal basis, independent of orbital order and rotations within a group
             Matrix orthonormal = transformTransposeOverlap.times(coefficients);
             Matrix error = orthonormal.times(gradient).times(orthonormal.transpose());
             double rms = error.frobeniusNorm() / m;
@@ -183,7 +172,7 @@ public final class RestrictedOpenShellScf
             boolean converged = iteration > 1 && Math.abs(totalEnergy - previousEnergy) < settings.energyTolerance() && rms < settings.errorTolerance();
             if (converged || iteration == settings.maxIterations())
             {
-                // orbitals come from the effective Fock matrix itself rather than an extrapolation
+                // the orbitals come from the effective Fock matrix itself, not an extrapolation
                 UnrestrictedScf.Orbitals last = UnrestrictedScf.diagonalise(fock, transform);
                 return new RestrictedOpenShellScfResult(converged, iteration, totalEnergy, electronic, nuclear, alphaElectrons, betaElectrons,
                         last.energies(), last.coefficients(),

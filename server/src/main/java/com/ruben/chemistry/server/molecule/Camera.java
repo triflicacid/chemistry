@@ -3,10 +3,12 @@ package com.ruben.chemistry.server.molecule;
 import com.ruben.chemistry.space.Vec3;
 
 /**
- * @param position where the camera is in the scene, in angstroms
- * @param target the point it looks at and orbits, in angstroms
- * @param fov its vertical field of view, in degrees
- * @param roll how far the picture is turned about the way the camera looks, from level, in degrees
+ * A camera.
+ *
+ * @param position in angstroms
+ * @param target the orbit point, in angstroms
+ * @param fov vertical field of view, in degrees
+ * @param roll in degrees from level
  */
 public record Camera(Vec3 position, Vec3 target, double fov, double roll)
 {

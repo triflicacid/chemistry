@@ -11,10 +11,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/**
- * Reports {@link Rule#NOTATION_UNNECESSARY_BRACKETS}:
- * an atom written in brackets that a bare element symbol would have written just as well.
- */
+/** Reports {@link Rule#NOTATION_UNNECESSARY_BRACKETS}: an atom bracketed where a bare element symbol would do. */
 public final class BracketCheck implements Check
 {
     @Override
@@ -37,21 +34,13 @@ public final class BracketCheck implements Check
         }
     }
 
-    /**
-     * @param atom an atom
-     * @return whether it was written in brackets rather than as a bare element symbol
-     */
     private static boolean isBracketed(Atom atom)
     {
-        // brackets are the only place a hydrogen count can be written, and outside them it is never written at all
+        // brackets are the only place a hydrogen count can be written
         return atom.hydrogenCount().isPresent();
     }
 
-    /**
-     * @param molecule the molecule the atom belongs to
-     * @param atom an atom of it written in brackets
-     * @return whether anything other than its hydrogen count keeps it in them
-     */
+    /** Whether anything other than the hydrogen count keeps the bracketed atom in brackets. */
     private static boolean needsBrackets(Molecule molecule, Atom atom)
     {
         return !Valences.areKnownFor(atom.element())
@@ -62,10 +51,7 @@ public final class BracketCheck implements Check
             || molecule.chiralityOf(atom).isPresent();
     }
 
-    /**
-     * @param atom an atom the organic subset can write bare
-     * @return the symbol that would write it, lowercase where it is aromatic
-     */
+    /** The symbol that would write the atom bare, lowercase where it is aromatic. */
     private static String bare(Atom atom)
     {
         return atom.aromatic() ? atom.element().toLowerCase(Locale.ROOT) : atom.element();

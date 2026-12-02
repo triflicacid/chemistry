@@ -7,9 +7,9 @@ export interface SmilesBarProps {
   onSubmit: (smiles: string) => Promise<SubmitResult>;
 }
 
-/** Shows the molecule's SMILES and lets the user edit it and rebuild the structure from the result. */
+/** Shows the molecule's SMILES and rebuilds the structure from an edited one. */
 export function SmilesBar({ state, onSubmit }: SmilesBarProps) {
-  // null means the user has not edited, so the field shows whatever the session says
+  // null means unedited, so the field shows the session's SMILES
   const [draft, setDraft] = useState<string | null>(null);
   const [started, setStarted] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -37,7 +37,7 @@ export function SmilesBar({ state, onSubmit }: SmilesBarProps) {
     const result = await onSubmit(shown.trim());
     setBusy(false);
 
-    // the reason is shown as an error over the viewport; the field only needs to know it was refused
+    // the viewport shows the reason; the field only needs to know it was refused
     if (result.kind === "refused") {
       setRefusal(result.message);
     } else {

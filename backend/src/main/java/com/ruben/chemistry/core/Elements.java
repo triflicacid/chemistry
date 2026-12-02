@@ -11,9 +11,7 @@ import java.util.function.Supplier;
  */
 public final class Elements
 {
-    /**
-     * Every element symbol, in atomic number order.
-     */
+    /** Every element symbol, in atomic number order. */
     private static final String[] ELEMENTS = {
         "H", "He", "Li", "Be", "B", "C", "N", "O", "F", "Ne",
         "Na", "Mg", "Al", "Si", "P", "S", "Cl", "Ar", "K", "Ca",
@@ -29,9 +27,7 @@ public final class Elements
         "Rg", "Cn", "Nh", "Fl", "Mc", "Lv", "Ts", "Og"
     };
 
-    /**
-     * Every element symbol, in the IUPAC element sequence.
-     */
+    /** Every element symbol, in the IUPAC element sequence. */
     private static final String[] IUPAC_ORDER = {
         "Og", "Rn", "Xe", "Kr", "Ar", "Ne", "He",
         "Fr", "Cs", "Rb", "K", "Na", "Li",
@@ -65,9 +61,9 @@ public final class Elements
     }
 
     /**
-     * @param atomicNumber an atomic number, from 1 (hydrogen) to 118 (oganesson)
-     * @return the element symbol for that atomic number, e.g. {@code "C"} for {@code 6}
-     * @throws IllegalArgumentException if {@code atomicNumber} has no known element
+     * Returns the element symbol for an atomic number.
+     *
+     * @throws IllegalArgumentException if the atomic number has no known element
      */
     public static String symbolOf(int atomicNumber)
     {
@@ -79,9 +75,9 @@ public final class Elements
     }
 
     /**
-     * @param symbol an element symbol, e.g. {@code "C"} or {@code "Cl"}
-     * @return the atomic number for that symbol, e.g. {@code 6} for {@code "C"}
-     * @throws IllegalArgumentException if {@code symbol} is not a standard periodic table symbol
+     * Returns the atomic number for an element symbol.
+     *
+     * @throws IllegalArgumentException if the symbol is not a standard periodic table symbol
      */
     public static int atomicNumberOf(String symbol)
     {
@@ -93,21 +89,15 @@ public final class Elements
         return atomicNumber;
     }
 
-    /**
-     * @param symbol a candidate element symbol, e.g. {@code "C"} or {@code "Cl"}
-     * @return {@code true} if {@code symbol} is a standard periodic table symbol
-     */
     public static boolean isSymbol(String symbol)
     {
         return ATOMIC_NUMBER_BY_SYMBOL.get().containsKey(symbol);
     }
 
     /**
-     * Finds an element's place in the IUPAC element sequence.
+     * Returns an element's place in the IUPAC element sequence, from 0 to 117, the lower place being cited first.
      *
-     * @param symbol an element symbol, e.g., {@code "C"} or {@code "Cl"}
-     * @return {@code symbol}'s place in the sequence, from 0 to 117, the lower place being cited first
-     * @throws IllegalArgumentException if {@code symbol} is not a standard periodic table symbol
+     * @throws IllegalArgumentException if the symbol is not a standard periodic table symbol
      */
     public static int iupacOrderOf(String symbol)
     {
@@ -119,9 +109,6 @@ public final class Elements
         return order;
     }
 
-    /**
-     * @return each symbol mapped to its atomic number
-     */
     private static Map<String, Integer> buildAtomicNumberLookup()
     {
         Map<String, Integer> lookup = new HashMap<>();
@@ -132,9 +119,6 @@ public final class Elements
         return Map.copyOf(lookup);
     }
 
-    /**
-     * @return each symbol mapped to its place in the IUPAC element sequence
-     */
     private static Map<String, Integer> buildIupacOrderLookup()
     {
         Map<String, Integer> lookup = new HashMap<>();
@@ -145,10 +129,7 @@ public final class Elements
         return Map.copyOf(lookup);
     }
 
-    /**
-     * @param atomicNumber an atomic number, or 0 if unknown
-     * @return the periodic table period, or 0 if unknown
-     */
+    /** Returns the periodic table period, or 0 if the atomic number is 0 (unknown). */
     public static int periodOf(int atomicNumber)
     {
         if (atomicNumber < 1)
@@ -167,9 +148,9 @@ public final class Elements
     }
 
     /**
-     * @param atomicNumber an atomic number, or 0 if unknown
-     * @return the number of valence electrons of a main-group element, or -1 for the transition,
-     *     lanthanide, actinide and unknown elements, which have no one such count
+     * Returns the valence electrons of a main-group element.
+     *
+     * @return -1 for the transition, lanthanide, actinide and unknown elements, which have no one such count
      */
     public static int valenceElectronsOf(int atomicNumber)
     {

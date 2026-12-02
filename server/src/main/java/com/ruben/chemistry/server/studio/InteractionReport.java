@@ -6,18 +6,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * How the orbitals of everything in a session together are made of the orbitals of its molecules each on its own.
+ * How the orbitals of a whole session are made of those of its molecules.
  *
- * @param type always {@code interaction.result}
- * @param sessionId the session this describes
- * @param version the version of the session whose geometry the orbitals were calculated from
- * @param status {@code complete}, {@code unavailable} if there is no diagram to draw, as when there is only one molecule, or {@code failed}
- * @param requested the model the client asked for
- * @param model the kind of calculation that was made, or {@code mixed} if the calculations were not all the same kind; {@code null} if none was
- * @param parts the calculations: everything together first, then each molecule on its own in the order of its first atom; empty if there are none
- * @param links which orbital of the whole is made of which orbital of a molecule, and how much; empty if there are none
- * @param elapsedMs how long the calculations took, in milliseconds
- * @param message why there is no diagram, or {@code null} if there is one
+ * @param status {@code complete}, {@code unavailable} or {@code failed}
+ * @param model {@code mixed} if the parts differ; {@code null} if none was made
+ * @param parts the whole first, then each molecule in the order of its first atom
+ * @param elapsedMs milliseconds
+ * @param message {@code null} unless there is no diagram
  */
 public record InteractionReport(
         String type,
@@ -34,15 +29,10 @@ public record InteractionReport(
     /** The type this message is sent as. */
     public static final String TYPE = "interaction.result";
 
-    /** The least share of an orbital that a link is made for, below which the line would be too faint to see. */
+    /** The least orbital share worth a link. */
     public static final double LEAST_WEIGHT = 0.05;
 
-    /**
-     * One calculation's orbitals.
-     *
-     * @param fragment an atom of the molecule, or {@code null} for everything together
-     * @param channels the sets of orbitals: one, or one for each spin
-     */
+    /** One calculation's orbitals; {@code fragment} is {@code null} for the whole. */
     public record Part(String fragment, List<Channel> channels)
     {
     }
@@ -50,50 +40,24 @@ public record InteractionReport(
     /**
      * One set of orbitals.
      *
-     * @param spin {@code restricted} where both spins share the set, or {@code alpha} or {@code beta}
-     * @param homo the index of the highest orbital that holds electrons, or {@code null} if none does
-     * @param levels the orbitals, the lowest in energy first
+     * @param homo {@code null} if no orbital is occupied
+     * @param levels lowest energy first
      */
     public record Channel(String spin, Integer homo, List<Level> levels)
     {
     }
 
-    /**
-     * One orbital.
-     *
-     * @param index which orbital it is, counting from the lowest in energy at zero
-     * @param energy its energy, in hartree
-     * @param occupancy how many electrons it holds: two, one or none
-     */
+    /** One orbital; {@code energy} is in hartree and {@code occupancy} is 0, 1 or 2. */
     public record Level(int index, double energy, int occupancy)
     {
     }
 
-    /**
-     * An orbital of the whole that is partly an orbital of a molecule.
-     *
-     * @param spin which set of orbitals both are in
-     * @param whole which orbital of everything together
-     * @param fragment an atom of the molecule
-     * @param orbital which orbital of the molecule's set
-     * @param weight how much of the whole's orbital is the molecule's, from zero to one: the square of their overlap
-     */
+    /** Links an orbital of the whole to one of a molecule; {@code weight} is the squared overlap, 0 to 1. */
     public record Link(String spin, int whole, String fragment, int orbital, double weight)
     {
     }
 
-    /**
-     * @param session the session the geometry is of
-     * @param described the geometry that was calculated from
-     * @param requested the model the client asked for
-     * @param whole the orbitals of everything together
-     * @param wholeModel the kind of calculation that made them
-     * @param molecules the orbitals of each molecule on its own
-     * @param moleculeModels the kind of calculation that made each
-     * @param fragments an atom of each molecule, in the same order
-     * @param links which orbital is made of which
-     * @return the diagram, with no time taken yet: see {@link #elapsed}
-     */
+    /** Builds the diagram with no time taken yet. */
     public static InteractionReport of(StudioSession session, StudioSession.Described described, String requested, MolecularOrbitals whole, String wholeModel,
             List<MolecularOrbitals> molecules, List<String> moleculeModels, List<String> fragments, List<Link> links)
     {
@@ -110,35 +74,18 @@ public record InteractionReport(
         return new InteractionReport(TYPE, session.sessionId(), described.version(), "complete", requested, model, List.copyOf(parts), List.copyOf(links), 0, null);
     }
 
-    /**
-     * @param milliseconds how long the calculations took
-     * @return this report, saying they took that long
-     */
     public InteractionReport elapsed(long milliseconds)
     {
         return new InteractionReport(type, sessionId, version, status, requested, model, parts, links, milliseconds, message);
     }
 
-    /**
-     * @param session the session that has no diagram
-     * @param version the version of the geometry
-     * @param requested the model the client asked for
-     * @param message why
-     * @return a report that says so and nothing else
-     */
+    /** A report with no diagram to draw. */
     public static InteractionReport unavailable(StudioSession session, long version, String requested, String message)
     {
         return new InteractionReport(TYPE, session.sessionId(), version, "unavailable", requested, null, List.of(), List.of(), 0, message);
     }
 
-    /**
-     * @param session the session whose diagram could not be made
-     * @param version the version of the geometry
-     * @param requested the model the client asked for
-     * @param elapsedMs how long it was tried for, in milliseconds
-     * @param message why
-     * @return a report that says so and nothing else
-     */
+    /** A report that the diagram failed. */
     public static InteractionReport failed(StudioSession session, long version, String requested, long elapsedMs, String message)
     {
         return new InteractionReport(TYPE, session.sessionId(), version, "failed", requested, null, List.of(), List.of(), elapsedMs, message);

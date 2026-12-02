@@ -1,10 +1,6 @@
 package com.ruben.chemistry.query;
 
-/**
- * One atom position in a {@link Query}, matched against real atoms by its {@link AtomPredicate}.
- *
- * @param predicate the condition a real atom must satisfy to match this position
- */
+/** One atom position in a {@link Query}, matched by its {@link AtomPredicate}. */
 public record QueryAtom(AtomPredicate predicate)
 {
 }

@@ -1,15 +1,7 @@
 import { Vector3 } from "three";
 import type { BondEnds } from "./bonds";
 
-/**
- * Finds the centre of the ring system each aromatic bond is in.
- *
- * Two fused rings share a centre, the mean of all their atoms, and not one each.
- *
- * @param links the connections drawn; those that are not aromatic are ignored
- * @param point where a site is, by site index
- * @returns the centre of each aromatic connection's system
- */
+/** Finds the centre of the ring system each aromatic bond is in, shared by fused rings. */
 export function aromaticCentres<L extends BondEnds>(links: L[], point: (index: number) => Vector3): Map<L, Vector3> {
   const aromatic = links.filter((link) => link.order === "AROMATIC");
   const touching = new Map<number, L[]>();

@@ -10,21 +10,13 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-/**
- * Runs a task once the thing it is for has been left alone, however many times it was asked for in the meantime.
- *
- * @param <K> what a task is for
- */
+/** Runs a task for a key once it has been quiet for the delay. */
 public final class Debouncer<K> implements AutoCloseable
 {
     private final Duration delay;
     private final ScheduledExecutorService executor;
     private final Map<K, ScheduledFuture<?>> waiting = new HashMap<>();
 
-    /**
-     * @param delay how long a key must be left alone before its task runs
-     * @throws IllegalArgumentException if {@code delay} is negative
-     */
     public Debouncer(Duration delay)
     {
         this(delay, true);
@@ -49,22 +41,12 @@ public final class Debouncer<K> implements AutoCloseable
                 : null;
     }
 
-    /**
-     * @param <K> what a task is for
-     * @return a debouncer that never runs anything, for when what it would do must not happen
-     */
     public static <K> Debouncer<K> disabled()
     {
         return new Debouncer<>(Duration.ZERO, false);
     }
 
-    /**
-     * Asks for a task to run once its key has been left alone for the delay, replacing any task still waiting under it.
-     * An exception the task throws is not reported anywhere, so a task that can fail must deal with that itself.
-     *
-     * @param key what the task is for
-     * @param task what to run
-     */
+    /** Replaces any task waiting for the key. Exceptions the task throws are swallowed. */
     public void submit(K key, Runnable task)
     {
         Objects.requireNonNull(key, "key");
@@ -81,7 +63,7 @@ public final class Debouncer<K> implements AutoCloseable
             {
                 synchronized (waiting)
                 {
-                    // a task that has begun is no longer waiting, unless a newer one has taken its place
+                    // only remove our own entry
                     if (waiting.get(key) == own.get())
                     {
                         waiting.remove(key);
@@ -99,9 +81,6 @@ public final class Debouncer<K> implements AutoCloseable
         }
     }
 
-    /**
-     * @return how many keys have a task waiting
-     */
     public int waiting()
     {
         synchronized (waiting)
@@ -110,7 +89,6 @@ public final class Debouncer<K> implements AutoCloseable
         }
     }
 
-    /** Stops running anything, and abandons what is waiting. */
     @Override
     public void close()
     {

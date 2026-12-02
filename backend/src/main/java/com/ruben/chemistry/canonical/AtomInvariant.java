@@ -10,18 +10,14 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Everything about one atom that does not depend on which atoms surround it.
+ * Everything about one atom that does not depend on the atoms around it.
  *
- * @param element the atom's element symbol
- * @param aromatic whether the atom is aromatic
- * @param charge the atom's formal charge
- * @param isotope the atom's mass number, or {@code -1} where it declares none
- * @param hydrogenCount how many hydrogens the atom carries in total, implicit ones included
- * @param hydrogenIsotopes a stable rendering of how many of those hydrogens are isotopically labelled, empty where none are
- * @param degree how many bonds the atom has
- * @param ringCount how many of the molecule's relevant cycles the atom lies in, or zero if it is in none
- * @param smallestRing the size of the smallest cycle the atom lies in, or zero if it is in none
- * @param stereoRole the parts the atom plays in its molecule's declared stereochemistry, {@link Stereochemistry#roleOf}
+ * @param isotope mass number, or {@code -1} when none is declared
+ * @param hydrogenCount hydrogens carried in total, implicit ones included
+ * @param hydrogenIsotopes stable text for the isotopically labelled hydrogens, empty when none
+ * @param ringCount relevant cycles the atom lies in
+ * @param smallestRing size of the smallest cycle the atom lies in, or zero when in none
+ * @param stereoRole parts played in the declared stereochemistry, as {@link Stereochemistry#roleOf} encodes it
  */
 public record AtomInvariant(
     String element,
@@ -35,7 +31,7 @@ public record AtomInvariant(
     int smallestRing,
     int stereoRole) implements Comparable<AtomInvariant>
 {
-    /** The total ordering invariants, and so the atoms carrying them, are placed in. */
+    /** The total order invariants, and so the atoms carrying them, are placed in. */
     private static final Comparator<AtomInvariant> ORDER = Comparator
         .comparing(AtomInvariant::element)
         .thenComparing(AtomInvariant::aromatic)
@@ -49,10 +45,9 @@ public record AtomInvariant(
         .thenComparingInt(AtomInvariant::stereoRole);
 
     /**
-     * @param molecule the molecule {@code atom} belongs to
-     * @param atom the atom to describe
-     * @param stereoRole the parts {@code atom} plays in the declared stereochemistry being honoured ({@link Stereochemistry#roleOf}), or zero if ignoring stereochemistry
-     * @return {@code atom}'s own properties
+     * Describes an atom's own properties.
+     *
+     * @param stereoRole as in the record, or zero when stereochemistry is ignored
      */
     public static AtomInvariant of(Molecule molecule, Atom atom, int stereoRole)
     {
@@ -71,10 +66,7 @@ public record AtomInvariant(
             stereoRole);
     }
 
-    /**
-     * @param atom the atom whose labels are required
-     * @return the labels as text, ascending by mass number, e.g. {@code "2:1"}
-     */
+    /** Returns the atom's hydrogen labels as text ascending by mass number, e.g. {@code "2:1"}. */
     private static String renderHydrogenIsotopes(Atom atom)
     {
         if (atom.hydrogenIsotopes().isEmpty())

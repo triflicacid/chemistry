@@ -9,13 +9,10 @@ import com.ruben.chemistry.validate.Rule;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/**
- * Reports {@link Rule#STRUCTURE_DISCONNECTED} and {@link Rule#STRUCTURE_LONE_HYDROGEN}: what the
- * molecule is made of taken as a whole, rather than anything about one atom's chemistry.
- */
+/** Reports {@link Rule#STRUCTURE_DISCONNECTED} and {@link Rule#STRUCTURE_LONE_HYDROGEN}. */
 public final class StructureChecks implements Check
 {
-    /** Hydrogen's symbol, which is an ordinary element when written as an atom of its own. */
+    /** Hydrogen's symbol, an ordinary element when written as an atom of its own. */
     private static final String HYDROGEN = "H";
 
     @Override

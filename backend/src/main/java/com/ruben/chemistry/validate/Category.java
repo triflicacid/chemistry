@@ -1,8 +1,6 @@
 package com.ruben.chemistry.validate;
 
-/**
- * What part of a molecule a {@link Rule} is about.
- */
+/** What part of a molecule a {@link Rule} is about. */
 public enum Category
 {
     /** The molecule as a whole: how many atoms it has, and how many pieces. */

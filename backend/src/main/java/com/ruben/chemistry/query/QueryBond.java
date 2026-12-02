@@ -1,29 +1,18 @@
 package com.ruben.chemistry.query;
 
-/**
- * A bond between two {@link QueryAtom} positions in a {@link Query}, matched against real
- * bonds by its {@link BondPredicate}.
- *
- * @param first one endpoint position
- * @param second the other endpoint position
- * @param predicate the condition a real bond must satisfy to match this position
- */
+/** A bond between two {@link QueryAtom} positions, matched by its {@link BondPredicate}. */
 public record QueryBond(QueryAtom first, QueryAtom second, BondPredicate predicate)
 {
-    /**
-     * @param first one atom position to check, by reference identity
-     * @param second the other atom position to check, by reference identity
-     * @return {@code true} if this bond connects {@code first} and {@code second}, in either order
-     */
+    /** Whether this bond connects the two positions (by reference), in either order. */
     public boolean matches(QueryAtom first, QueryAtom second)
     {
         return (this.first == first && this.second == second) || (this.first == second && this.second == first);
     }
 
     /**
-     * @param atom one endpoint, by reference identity
-     * @return the endpoint other than {@code atom}
-     * @throws IllegalArgumentException if {@code atom} is neither endpoint of this bond
+     * The endpoint other than {@code atom}, compared by reference.
+     *
+     * @throws IllegalArgumentException if {@code atom} is neither endpoint
      */
     public QueryAtom getOther(QueryAtom atom)
     {

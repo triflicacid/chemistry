@@ -43,39 +43,29 @@ export interface Session extends Orbitals, Esp, Nci, Basins, ScalarFields, Plane
   optimising: Optimising | null;
   /** How the latest optimisation ended, or null if there has been none in this session. */
   outcome: OptimisationOutcome | null;
-  /**
-   * How strained the geometry is, as the server last said. It describes the version in `version`, which is out of date
-   * once the session has moved on; the server sends a fresh one shortly after every change.
-   */
+  /** Strain of the geometry at `version`. */
   geometry: GeometryResult | null;
-  /**
-   * The partial charge of every atom, as the server last said, once it has been asked. It describes the version in
-   * `version`, which is out of date once the session has moved on.
-   */
+  /** Partial charges at `version`. */
   charges: ChargesResult | null;
-  /**
-   * The forces the other molecules put on each atom, as the server last said, once it has been asked. They describe the
-   * version in `version`, which is out of date once the session has moved on.
-   */
+  /** Forces from the other molecules on each atom, at `version`. */
   forces: ForcesResult | null;
-  /** When the calculation of the forces under way was asked for, as `Date.now` says, or null if there is none. */
+  /** When the forces were asked for, as `Date.now`, or null if not under way. */
   calculatingForcesSince: number | null;
-  /** Asks the server for the forces on the session as it is now, which arrive as `forces`. */
+  /** Asks for the forces on the session; they arrive as `forces`. */
   requestForces: (automatic?: boolean) => void;
-  /** The scan of the hydrogen bond between two molecules, as the server last said, once it has been asked. */
+  /** The hydrogen-bond scan, once asked for. */
   scan: ScanResult | null;
-  /** When the scan under way was asked for, as `Date.now` says, or null if there is none. */
+  /** When the scan was asked for, as `Date.now`, or null if not under way. */
   scanningSince: number | null;
   /** Asks the server to scan the session as it is now, which arrives as `scan`. */
   requestScan: () => void;
   /** The calculation of the charges that is under way, or null if there is none. */
   calculatingCharges: Calculating | null;
-  /** How the calculation of the charges is getting on, or null if the server has not said. */
+  /** Progress of the charge calculation, or null before the first report. */
   chargesProgress: ChargesProgress | null;
   /**
    * Asks the server for the partial charges of the session as it is now, which arrive as `charges`.
    *
-   * @param model the name of the model to assign them with
    * @param multiplicity null for the lowest the electron count allows
    */
   requestCharges: (model: string, multiplicity: number | null, automatic?: boolean) => void;
@@ -88,13 +78,13 @@ export interface Session extends Orbitals, Esp, Nci, Basins, ScalarFields, Plane
   moveAtom: (id: string, position: Vec3) => Promise<EditResult>;
   /** Changes an atom's non-geometric properties. */
   setAtom: (id: string, change: AtomChange) => Promise<EditResult>;
-  /** Adds an atom, bonded to an atom (which the server places it for, a bond length away) or free at a position, as one edit that can be undone. */
+  /** Adds an atom, attached to an atom or free at a position, as one undoable edit. */
   addAtom: (element: string, placement: AtomPlacement, order: BondOrder) => Promise<EditResult>;
   /** Bonds two atoms where they stand, as one edit that can be undone. */
   addBond: (first: string, second: string, order: BondOrder) => Promise<EditResult>;
   /** Gives a list of bonds an order. */
   setBondOrder: (bonds: string[], order: BondOrder) => Promise<EditResult>;
-  /** Deletes atoms and their bonds, with the hydrogens bonded only to them if asked, as one edit that can be undone. */
+  /** Deletes atoms and their bonds, and optionally their lone hydrogens, as one undoable edit. */
   deleteAtoms: (ids: string[], hydrogens: boolean) => Promise<EditResult>;
   /** Gives atoms the hydrogens that fill their valence. */
   fillValences: (ids: string[]) => Promise<EditResult>;
@@ -102,44 +92,37 @@ export interface Session extends Orbitals, Esp, Nci, Basins, ScalarFields, Plane
   deleteBonds: (ids: string[]) => Promise<EditResult>;
   /** Gives a bond a length. */
   setBondLength: (bond: string, length: number, hold: string | null) => Promise<EditResult>;
-  /** Gives a bond a torsion by turning one side of it, as one edit that can be undone. The server refuses ring bonds. */
+  /** Gives a bond a torsion as one undoable edit; the server refuses ring bonds. */
   setBondTorsion: (bond: string, from: string, to: string, angle: number, hold: string | null) => Promise<EditResult>;
-  /** Gives an atom's two bonds an angle by swinging one of them, as one edit that can be undone. The server refuses ring bonds. */
+  /** Gives an atom's two bonds an angle as one undoable edit; the server refuses ring bonds. */
   setAngle: (centre: string, from: string, to: string, angle: number, hold: string | null) => Promise<EditResult>;
   /** Reports where a handle dragging a bond has got to. */
   dragBond: (edit: BondEdit) => void;
-  /** Ends a drag of a bond at a value, as one edit that can be undone however many changes the drag sent. */
+  /** Ends a bond drag at a value as one undoable edit. */
   dropBond: (edit: BondEdit) => Promise<EditResult>;
-  /** Abandons a drag of a bond, putting every atom the drag moved back where it was picked up. */
+  /** Abandons a bond drag, restoring the atoms it moved. */
   cancelBondDrag: () => Promise<EditResult>;
   /** Reports where dragged atoms have got to. */
   dragAtoms: (moves: AtomMove[]) => void;
-  /** Ends a drag at positions, as one edit that can be undone however many patches the drag sent. */
+  /** Ends an atom drag at positions as one undoable edit. */
   dropAtoms: (moves: AtomMove[]) => Promise<EditResult>;
-  /** Abandons a drag, putting the atoms back at the positions they were picked up from. */
+  /** Abandons an atom drag, restoring the atoms. */
   cancelDrag: (moves: AtomMove[]) => Promise<EditResult>;
   /** Puts the molecule somewhere in the scene, as one edit that can be undone. */
   moveMolecule: (pose: Pose) => Promise<EditResult>;
   /** Reports where a dragged molecule has got to. */
   dragMolecule: (pose: Pose) => void;
-  /** Ends a drag of the molecule at a pose, as one edit that can be undone however many patches the drag sent. */
+  /** Ends a molecule drag at a pose as one undoable edit. */
   dropMolecule: (pose: Pose) => Promise<EditResult>;
   /** Abandons a drag of the molecule, putting it back at the pose it was picked up at. */
   cancelMoleculeDrag: (from: Pose) => Promise<EditResult>;
-  /**
-   * Says where the camera is, to be kept with the molecule so that opening it again shows the same view. Sends once the
-   * camera has been left alone for {@link CAMERA_SAVE_MS}, with the latest. It is not an edit, so it cannot be undone and
-   * the version does not change, but the first one may store the molecule, which is how a reload finds the view.
-   */
+  /** Sends the camera once it has been still for {@link CAMERA_SAVE_MS}; not an undoable edit. */
   saveCamera: (camera: SessionCamera) => void;
-  /** Locks or unlocks atoms, so that they refuse or accept edits. A lock is saved with the molecule but is not an edit, so it cannot be undone. */
+  /** Locks or unlocks atoms; saved with the molecule but not undoable. */
   lockAtoms: (ids: string[], locked: boolean) => Promise<EditResult>;
-  /**
-   * Relaxes the geometry on the server, holding locked atoms where they are. Resolves once the server has started,
-   * not when it has finished: the result is applied as one edit that can be undone, and reported in the activity log.
-   */
+  /** Relaxes the geometry around locked atoms; resolves when it has started, not finished. */
   optimise: () => Promise<EditResult>;
-  /** Asks the server to stop the optimisation under way, which then ends without changing the structure. */
+  /** Stops the running optimisation, leaving the structure unchanged. */
   cancelOptimise: () => Promise<void>;
   /** Takes back the latest edit. */
   undo: () => Promise<EditResult>;
@@ -147,24 +130,15 @@ export interface Session extends Orbitals, Esp, Nci, Basins, ScalarFields, Plane
   redo: () => Promise<EditResult>;
   /** Lists the edits made, or null if they could not be listed. */
   history: () => Promise<{ entries: HistoryEntry[]; position: number } | null>;
-  /**
-   * Moves to a point in the history, by having that many edits in effect.
-   *
-   * @param position how many edits to have in effect
-   * @param discard whether to forget the edits after it, rather than keep them to redo
-   */
+  /** Moves to a point in the history; `discard` forgets the later edits instead of keeping them to redo. */
   goTo: (position: number, discard: boolean) => Promise<EditResult>;
   /** Forgets every edit, leaving the structure as it is. */
   clearHistory: () => Promise<EditResult>;
 }
 
-/**
- * Opens whatever the URL asks for and offers everything that can be done to it, by composing the hooks that each own one
- * part: the connection, the edits, the drags, the optimisation and the camera.
- */
+/** Composes the hooks for the connection, edits, drags, optimisation and camera. */
 export function useSession(client?: ChemistryApi): Session {
-  // a client built fresh each render would change the effect's dependencies every render,
-  // which would close the socket and open another one on every keystroke
+  // a fresh client each render would close and reopen the socket
   const api = useMemo(() => client ?? new ChemistryApi(), [client]);
 
   const events = useRef<SocketEvents>({ reset: () => {}, dropped: () => {} });

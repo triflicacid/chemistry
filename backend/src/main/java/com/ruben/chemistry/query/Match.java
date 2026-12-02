@@ -9,47 +9,34 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * One way a {@link Query} was found to match a substructure of a molecule.
- */
+/** One way a {@link Query} matched a substructure of a molecule. */
 public final class Match
 {
     private final Map<QueryAtom, Atom> atomOf;
     private final Molecule molecule;
 
-    /**
-     * @param atomOf the real atom each query atom was mapped to
-     * @param molecule the molecule {@code atomOf}'s values belong to
-     */
     Match(Map<QueryAtom, Atom> atomOf, Molecule molecule)
     {
         this.atomOf = atomOf;
         this.molecule = molecule;
     }
 
-    /**
-     * @param queryAtom a position in the matched query, by reference
-     * @return the real atom {@code queryAtom} was mapped to, or empty if it isn't part of this match
-     */
+    /** The real atom mapped to a query position (by reference), or empty if it isn't in this match. */
     public Optional<Atom> atomOf(QueryAtom queryAtom)
     {
         return Optional.ofNullable(atomOf.get(queryAtom));
     }
 
-    /**
-     * @return the real atoms this match covers
-     */
+    /** The real atoms this match covers. */
     public Set<Atom> atoms()
     {
         return IdentitySet.copyOf(atomOf.values());
     }
 
     /**
-     * Merges this match with another, independently-found match against the same molecule.
+     * Merges this match with another against the same molecule.
      *
-     * @param other another match against the same molecule
-     * @return a match covering both this match's and {@code other}'s query positions
-     * @throws IllegalArgumentException if {@code other} is a match against a different molecule
+     * @throws IllegalArgumentException if {@code other} is against a different molecule
      */
     Match combinedWith(Match other)
     {
@@ -67,11 +54,7 @@ public final class Match
         return new Match(merged, molecule);
     }
 
-    /**
-     * Builds a standalone molecule covering this match's atoms with their actual bonds, as in the molecule.
-     *
-     * @return a sub-molecule of this match's molecule, induced by this match's atoms
-     */
+    /** The sub-molecule induced by this match's atoms and the bonds between them. */
     public Molecule substructure()
     {
         Set<Atom> atoms = atoms();

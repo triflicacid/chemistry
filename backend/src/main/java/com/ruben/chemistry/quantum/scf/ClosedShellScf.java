@@ -23,10 +23,7 @@ public final class ClosedShellScf
     {
     }
 
-    /**
-     * @param nuclei the point charges
-     * @return the Coulomb repulsion between every pair of them, in hartree
-     */
+    /** Returns the Coulomb repulsion between every pair of the point charges, in hartree. */
     public static double nuclearRepulsion(List<PointCharge> nuclei)
     {
         double energy = 0.0;
@@ -49,9 +46,7 @@ public final class ClosedShellScf
      * Runs the calculation with {@link ScfSettings#defaults()}.
      *
      * @param basis the basis functions, in bohr
-     * @param nuclei the point charges, which carry the effective nuclear charge when core electrons are replaced
      * @param electrons the number of electrons, which must be even and positive
-     * @return the energy, orbitals and density
      * @throws IllegalArgumentException if the electron count is odd or not positive, or too large for the basis
      */
     public static ScfResult run(List<ContractedGaussian> basis, List<PointCharge> nuclei, int electrons)
@@ -61,10 +56,8 @@ public final class ClosedShellScf
 
     /**
      * @param basis the basis functions, in bohr
-     * @param nuclei the point charges, which carry the effective nuclear charge when core electrons are replaced
      * @param electrons the number of electrons, which must be even and positive
-     * @param settings the convergence controls
-     * @return the energy, orbitals and density; {@code converged} is false if the iteration limit was reached
+     * @return the result, with {@code converged} false if the iteration limit was reached
      * @throws IllegalArgumentException if the electron count is odd or not positive, or too large for the basis
      */
     public static ScfResult run(List<ContractedGaussian> basis, List<PointCharge> nuclei, int electrons, ScfSettings settings)
@@ -77,8 +70,7 @@ public final class ClosedShellScf
      * @param nuclei the point charges, which carry the effective nuclear charge when core electrons are replaced
      * @param cores the effective core potentials added to the one-electron Hamiltonian, empty for an all-electron calculation
      * @param electrons the number of electrons treated explicitly, which must be even and positive
-     * @param settings the convergence controls
-     * @return the energy, orbitals and density; {@code converged} is false if the iteration limit was reached
+     * @return the result, with {@code converged} false if the iteration limit was reached
      * @throws IllegalArgumentException if the electron count is odd or not positive, or too large for the basis
      */
     public static ScfResult run(List<ContractedGaussian> basis, List<PointCharge> nuclei, List<EcpCentre> cores, int electrons, ScfSettings settings)
@@ -99,7 +91,7 @@ public final class ClosedShellScf
         ElectronRepulsionTensor repulsion = ElectronRepulsionIntegrals.tensor(basis);
         double nuclear = nuclearRepulsion(nuclei);
 
-        // the transformation drops near-dependent directions, so it may have fewer columns than there are functions
+        // the transformation drops near-dependent directions, so it may have fewer columns than functions
         Matrix transform = Orthogonaliser.canonical(overlap, settings.linearDependencyThreshold());
         if (occupied > transform.columns())
         {
@@ -125,7 +117,7 @@ public final class ClosedShellScf
             boolean converged = iteration > 1 && Math.abs(total - previousEnergy) < settings.energyTolerance() && rms < settings.errorTolerance();
             if (converged || iteration == settings.maxIterations())
             {
-                // orbitals come from the Fock matrix itself rather than an extrapolation
+                // the orbitals come from the Fock matrix itself, not an extrapolation
                 Orbitals last = diagonalise(fock, transform, occupied);
                 return new ScfResult(converged, iteration, total, electronic, nuclear, last.energies(), last.coefficients(), last.density(), overlap);
             }
@@ -146,9 +138,7 @@ public final class ClosedShellScf
     {
     }
 
-    /**
-     * @return the orbitals of a Fock matrix, and the density from filling the lowest {@code occupied} of them twice
-     */
+    /** Returns the orbitals of a Fock matrix and the density from filling the lowest {@code occupied} of them twice. */
     private static Orbitals diagonalise(Matrix fock, Matrix transform, int occupied)
     {
         // in the orthonormal basis the generalised problem F C = S C e is an ordinary symmetric eigenproblem
@@ -174,9 +164,7 @@ public final class ClosedShellScf
         return new Orbitals(eigen.values(), coefficients, density);
     }
 
-    /**
-     * @return the electron-electron part of the Fock matrix, {@code G = sum P_ls [(mn|sl) - 1/2 (ml|sn)]}
-     */
+    /** Returns the electron-electron part of the Fock matrix, {@code G = sum P_ls [(mn|sl) - 1/2 (ml|sn)]}. */
     private static Matrix twoElectron(ElectronRepulsionTensor repulsion, Matrix density)
     {
         int n = density.rows();

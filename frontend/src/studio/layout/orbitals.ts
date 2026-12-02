@@ -9,24 +9,17 @@ import type {
 } from "../session/messages";
 import {MAX_SHOWN, type OrbitalChoice, type OrbitalScope} from "../models/OrbitalModel";
 
-/** How many electronvolts there are in a hartree. */
+/** Electronvolts in a hartree. */
 export const EV_PER_HARTREE = 27.211386;
 
-/** Orbitals whose energies differ by less than this, in hartree, are drawn as one level shared between them. */
+/** Orbitals whose energies differ by less than this, in hartree, are drawn as one shared level. */
 const DEGENERATE = 1e-4;
 
-/**
- * @param hartree an energy in hartree
- * @returns it in electronvolts
- */
 export function toEv(hartree: number): number {
   return hartree * EV_PER_HARTREE;
 }
 
-/**
- * @param orbitals orbitals of one kind, each with its place relative to the gap and whether it holds electrons
- * @returns the position in that list of the one nearest the gap: the HOMO if there is one among them, or else the LUMO, or else the nearest to either
- */
+/** Position of the orbital nearest the gap: the HOMO, else the LUMO, else the nearest to either. */
 export function nearestToGap(orbitals: readonly { offset: number; occupied: boolean }[]): number {
   const away = (orbital: { offset: number; occupied: boolean }) => (orbital.occupied ? -orbital.offset : orbital.offset - 1);
   let best = 0;
@@ -40,20 +33,13 @@ export function nearestToGap(orbitals: readonly { offset: number; occupied: bool
 
 /** Where an orbital is in energy: how high, and how far from the gap. */
 export interface EnergyPlace {
-  /** Its energy, in electronvolts. */
   energyEv: number;
-  /** Whether it holds electrons. */
   occupied: boolean;
-  /** How far it is from the gap, in electronvolts: below the HOMO if it holds electrons, above the LUMO if it does not; never negative. */
+  /** Distance from the gap in electronvolts; never negative. */
   fromGapEv: number;
 }
 
-/**
- * @param levels the orbitals of a set, the lowest in energy first
- * @param homo the index of the highest that holds electrons, or -1 if none does
- * @param index the orbital
- * @returns where it is in energy
- */
+/** Where an orbital is in energy; `homo` is -1 if none is occupied. */
 export function energyPlace(levels: readonly { energy: number }[], homo: number, index: number): EnergyPlace {
   const energyEv = toEv(levels[index]?.energy ?? 0);
   const occupied = index <= homo;
@@ -68,10 +54,7 @@ export interface DecodedField {
   shape: GridShape;
 }
 
-/**
- * @param field what the server said of a field
- * @returns its values and where its grid is, or null if it has none or they are not the size the grid says
- */
+/** A field's values and grid, or null if it has none or they do not match the grid size. */
 export function decodeField(field: FieldResult): DecodedField | null {
   if (!decoded.has(field)) {
     decoded.set(field, decode(field));
@@ -79,13 +62,9 @@ export function decodeField(field: FieldResult): DecodedField | null {
   return decoded.get(field) ?? null;
 }
 
-/** What each field decoded to, so that several parts of the page drawing one field decode it once. */
+/** Decoded fields, so that parts of the page drawing one field decode it once. */
 const decoded = new WeakMap<FieldResult, DecodedField | null>();
 
-/**
- * @param field what the server said of a field
- * @returns its values and where its grid is, or null if it has none or they are not the size the grid says
- */
 function decode(field: FieldResult): DecodedField | null {
   if (field.status !== "complete" || field.values === null || field.grid === null) {
     return null;
@@ -95,11 +74,7 @@ function decode(field: FieldResult): DecodedField | null {
   return values ? { values, shape: field.grid } : null;
 }
 
-/**
- * @param base64 numbers as little-endian 32-bit floats in base64, as the server sends a field
- * @param count how many numbers there should be
- * @returns the numbers, or null if there are not that many
- */
+/** Decodes little-endian 32-bit floats from base64; null if the count differs. */
 export function decodeFloats(base64: string, count: number): Float32Array | null {
   const text = atob(base64);
   if (Math.floor(text.length / 4) !== count) {
@@ -117,30 +92,20 @@ export function decodeFloats(base64: string, count: number): Float32Array | null
   return values;
 }
 
-/**
- * @param levels every orbital
- * @param homo the index of the highest occupied orbital
- * @param around how many orbitals to keep each side of the gap between the highest occupied and the lowest empty
- * @returns the orbitals nearest the gap, which are the ones that matter for reactions, in energy order
- */
+/** The orbitals within `around` of the gap on each side, in energy order. */
 export function nearGap<T extends { index: number }>(levels: readonly T[], homo: number, around: number): T[] {
   return levels.filter((level) => level.index > homo - around && level.index <= homo + around);
 }
 
 /** An orbital placed on the diagram. */
 export interface PlacedLevel extends OrbitalLevel {
-  /** Which of the orbitals at this energy it is, counting from zero. */
+  /** Zero-based position among the orbitals at this energy. */
   column: number;
-  /** How many orbitals there are at this energy, which share the width between them. */
+  /** How many orbitals share this energy and so share the width. */
   columns: number;
 }
 
-/**
- * Gives orbitals of the same energy a column each, so that the lines for them sit side by side and none hides another.
- *
- * @param levels some orbitals, lowest in energy first
- * @returns each with where among the orbitals of its energy it is
- */
+/** Gives orbitals of equal energy a column each; `levels` are lowest energy first. */
 export function place(levels: readonly OrbitalLevel[]): PlacedLevel[] {
   const placed: PlacedLevel[] = [];
   let start = 0;
@@ -157,10 +122,7 @@ export function place(levels: readonly OrbitalLevel[]): PlacedLevel[] {
   return placed;
 }
 
-/**
- * @param offset how far above the highest orbital that holds electrons an orbital is, which is negative below it
- * @returns what chemists call it: HOMO, LUMO, HOMO-1 and so on
- */
+/** The chemist's name for an orbital at an offset from the HOMO: HOMO, LUMO, HOMO−1 and so on. */
 export function nameAt(offset: number): string {
   if (offset <= 0) {
     return offset === 0 ? "HOMO" : `HOMO−${-offset}`;
@@ -168,21 +130,12 @@ export function nameAt(offset: number): string {
   return offset === 1 ? "LUMO" : `LUMO+${offset - 1}`;
 }
 
-/**
- * @param index which orbital it is
- * @param homo the index of the highest orbital that holds electrons, or -1 if none does
- * @returns what chemists call it: HOMO, LUMO, HOMO-1 and so on
- */
+/** The chemist's name for an orbital; `homo` is the index of the highest occupied, or -1 if none. */
 export function nameOf(index: number, homo: number): string {
   return nameAt(index - homo);
 }
 
-/**
- * @param scope what the orbitals are of
- * @param state the session, or null if there is none
- * @returns the molecules to calculate each on its own, as an atom of each: none for everything together, every molecule for
- *     each on its own, and the one for a chosen molecule, which becomes everything together if the session no longer has it
- */
+/** The atoms standing for molecules to calculate on their own; empty for everything together. */
 export function fragmentsFor(scope: OrbitalScope, state: SessionState | null): string[] {
   if (state === null || scope.kind === "all") {
     return [];
@@ -193,29 +146,17 @@ export function fragmentsFor(scope: OrbitalScope, state: SessionState | null): s
   return state.atoms.some((atom) => atom.id === scope.atom) ? [scope.atom] : [];
 }
 
-/**
- * @param channel a set of orbitals
- * @param index one of its orbitals
- * @returns that orbital by its place relative to the gap, which is how a choice is made
- */
+/** An orbital by its place relative to the gap, which is how a choice is made. */
 export function choiceOf(channel: Pick<OrbitalChannel, "spin" | "homo">, index: number): OrbitalChoice {
   return { spin: channel.spin, offset: index - (channel.homo ?? -1) };
 }
 
-/**
- * @param choice the orbital chosen, by its place relative to the gap
- * @returns which way more orbitals are counted from it: away from the gap, so down from the HOMO and up from the LUMO
- */
+/** The direction orbitals are counted from a choice: away from the gap. */
 function outward(choice: OrbitalChoice): 1 | -1 {
   return choice.offset <= 0 ? -1 : 1;
 }
 
-/**
- * @param choice the orbital chosen
- * @param count how many orbitals are drawn, counted outward from it, or null for every one up to {@link MAX_SHOWN}
- * @param place the place of an orbital relative to the gap
- * @returns whether that orbital is one of those drawn
- */
+/** Whether an orbital is among those drawn; `count` null means up to {@link MAX_SHOWN}. */
 export function covers(choice: OrbitalChoice | null, count: number | null, place: OrbitalChoice): boolean {
   if (choice === null) {
     return false;
@@ -232,25 +173,14 @@ export function covers(choice: OrbitalChoice | null, count: number | null, place
   return away >= 0 && away < Math.min(count ?? MAX_SHOWN, MAX_SHOWN);
 }
 
-/** Which orbitals a slice plane shows: the HOMO and those below it, the LUMO and those above it, or both. */
+/** Which orbitals a slice plane shows: the HOMO and below, the LUMO and above, or both. */
 export type OrbitalSliceKind = "homo" | "lumo" | "frontier";
 
-/**
- * @param field what a slice plane shows
- * @returns whether it shows orbitals
- */
 export function isOrbitalSlice(field: string): field is OrbitalSliceKind {
   return field === "homo" || field === "lumo" || field === "frontier";
 }
 
-/**
- * Finds the orbitals a slice plane shows, in every set and molecule: as many from the gap as the number drawn says, on the side it is of.
- *
- * @param result the levels the server last said
- * @param kind the HOMO and those below it, the LUMO and those above it, or both
- * @param count how many orbitals, counted outward from the gap on each side, or null for every one up to {@link MAX_SHOWN}
- * @returns the orbitals to evaluate
- */
+/** The orbitals a slice plane shows, per side of the gap; `count` null means up to {@link MAX_SHOWN}. */
 export function sliceTargets(result: OrbitalsResult, kind: OrbitalSliceKind, count: number | null): OrbitalTarget[] {
   if (kind === "frontier") {
     return resolveTargets(result, { spin: result.channels[0]?.spin ?? "restricted", offset: 0, frontier: true }, count);
@@ -259,17 +189,9 @@ export function sliceTargets(result: OrbitalsResult, kind: OrbitalSliceKind, cou
   return [...new Set(result.channels.map((channel) => channel.spin))].flatMap((spin) => resolveTargets(result, { spin, offset }, count));
 }
 
-/**
- * Finds the orbitals a choice names in each molecule: the HOMO of each, say, and the ones beyond it if more than one is drawn. A
- * molecule that has no such orbital, because it has no set of that spin or fewer orbitals, is left out of that one.
- *
- * @param result the levels the server last said
- * @param choice the orbital chosen
- * @param count how many orbitals are drawn, counted outward from the one chosen, or null for every one up to {@link MAX_SHOWN}
- * @returns the orbitals to evaluate, those of each molecule together
- */
+/** The orbitals a choice names in each molecule; `count` null means up to {@link MAX_SHOWN}. */
 export function resolveTargets(result: OrbitalsResult, choice: OrbitalChoice, count: number | null = 1): OrbitalTarget[] {
-  // the frontier is the HOMO and those below it and the LUMO and those above it, in every set, which are two choices of each
+  // the frontier is the HOMO and below plus the LUMO and above, in every set
   if (choice.frontier) {
     const spins = [...new Set(result.channels.map((channel) => channel.spin))];
     return spins.flatMap((spin) => [0, 1].flatMap((offset) => resolveTargets(result, { spin, offset }, count)));
@@ -290,22 +212,12 @@ export function resolveTargets(result: OrbitalsResult, choice: OrbitalChoice, co
   return targets;
 }
 
-/**
- * @param result the levels the server last said, or null if it has not
- * @param kind the kind of calculation that was asked for
- * @param fragments the molecules that were asked for
- * @returns whether the result is the answer to that, and not to something asked for before it
- */
+/** Whether a result answers the request for that kind and those molecules, and not an earlier one. */
 export function answers(result: OrbitalsResult | null, kind: string, fragments: readonly string[]): result is OrbitalsResult {
   return result !== null && result.requested === kind && result.fragments.length === fragments.length && result.fragments.every((atom, i) => atom === fragments[i]);
 }
 
-/**
- * @param fields the fields the server last said
- * @param targets the orbitals wanted
- * @param state the session
- * @returns the fields of those orbitals that are of the session as it is now, which are the ones that can be drawn
- */
+/** The wanted orbitals' fields that belong to the current session. */
 export function fieldsFor(fields: readonly FieldResult[], targets: readonly OrbitalTarget[], state: SessionState | null): FieldResult[] {
   if (state === null) {
     return [];
@@ -323,17 +235,13 @@ export function fieldsFor(fields: readonly FieldResult[], targets: readonly Orbi
 export interface Frontier {
   /** An atom of the molecule, or null if the orbitals are of the session calculated as one. */
   fragment: string | null;
-  /** The energy of its highest orbital that holds electrons. */
+  /** Energy of the highest occupied orbital. */
   homo: number;
-  /** The energy of its lowest orbital that holds none. */
+  /** Energy of the lowest empty orbital. */
   lumo: number;
 }
 
-/**
- * @param channels the sets of orbitals, which may be of several molecules and, for an unrestricted calculation, have a set for each spin
- * @returns the frontier orbitals of each molecule, in the order the molecules first appear: the highest orbital that holds
- *     electrons in either spin and the lowest that holds none in either; a molecule without both is left out
- */
+/** The frontier orbitals of each molecule across both spins; molecules lacking either are left out. */
 export function frontiers(channels: readonly OrbitalChannel[]): Frontier[] {
   const order: (string | null)[] = [];
   for (const channel of channels) {
@@ -353,19 +261,12 @@ export function frontiers(channels: readonly OrbitalChannel[]): Frontier[] {
   });
 }
 
-/**
- * @param all the frontier orbitals of each molecule
- * @returns for each pair the energy it costs to move an electron from the first molecule's HOMO to the second's LUMO, in hartree,
- *     which is the gap that matters for the first giving electrons to the second; null for a molecule with itself
- */
+/** Hartree from each molecule's HOMO to each other's LUMO; null on the diagonal. */
 export function frontierGaps(all: readonly Frontier[]): (number | null)[][] {
   return all.map((donor, i) => all.map((acceptor, j) => (i === j ? null : acceptor.lumo - donor.homo)));
 }
 
-/**
- * @param gaps the gaps of each pair, as {@link frontierGaps} gives them
- * @returns the donor and acceptor of the smallest gap, or null if there is no pair
- */
+/** The donor and acceptor indices of the smallest gap, or null if there is no pair. */
 export function smallestGap(gaps: readonly (number | null)[][]): [number, number] | null {
   let best: [number, number] | null = null;
   gaps.forEach((row, i) =>
@@ -379,16 +280,7 @@ export function smallestGap(gaps: readonly (number | null)[][]): [number, number
   return best;
 }
 
-/**
- * Smooths orbital energies into a curve, each orbital a bell of the same width, so that clusters and gaps show.
- *
- * @param energies the orbital energies, in any one unit
- * @param width how wide each bell is, as its standard deviation, in the same unit
- * @param from the lowest energy to evaluate at
- * @param to the highest
- * @param points how many energies to evaluate at, evenly spaced from `from` to `to`
- * @returns the curve, whose area is the number of orbitals if the range covers them
- */
+/** Smooths energies into a sum of bells; `width` is the standard deviation in the energies' unit. */
 export function densityOfStates(energies: readonly number[], width: number, from: number, to: number, points: number): { x: number; y: number }[] {
   const scale = 1 / (width * Math.sqrt(2 * Math.PI));
   return Array.from({ length: points }, (_, i) => {
@@ -397,24 +289,16 @@ export function densityOfStates(energies: readonly number[], width: number, from
   });
 }
 
-/** Masses from the largest down, with the running share of the whole, which choosing a share looks up. */
+/** Masses from the largest down with their running share of the whole. */
 interface Cumulative {
-  /** The mass at each point, from the largest down. */
   masses: Float64Array;
-  /** The share of the whole held by the points up to and including each, from zero to one. */
+  /** Share of the whole held by the points up to and including each, from 0 to 1. */
   share: Float64Array;
 }
 
 const cumulatives = new WeakMap<object, Cumulative>();
 
-/**
- * Finds the level at which a surface holds a share of something spread over a grid: the surface where the mass is at least that, which
- * holds that share of the whole. A bigger share is a smaller level and a bigger surface.
- *
- * @param mass how much there is at each point of a grid, none of it negative, such as a probability density
- * @param share how much of the whole the surface is to hold, from zero to one
- * @returns the level to draw the surface at, or zero if there is none anywhere
- */
+/** The level whose surface holds `share` (0 to 1) of the total mass; zero if there is no mass. */
 export function massLevel(mass: ArrayLike<number>, share: number): number {
   let held = cumulatives.get(mass);
   if (!held) {
@@ -454,14 +338,7 @@ export function massLevel(mass: ArrayLike<number>, share: number): number {
 /** The squared amplitude of each orbital, which is its probability at each point. */
 const squares = new WeakMap<Float32Array, Float64Array>();
 
-/**
- * Finds the amplitude at which the surface of an orbital holds a share of it: the surface where the orbital is at least that large, which
- * is how much of the electron's probability, the squared amplitude, lies inside it. A bigger share is a smaller amplitude and a bigger surface.
- *
- * @param values the orbital at each point of a grid
- * @param share how much of the orbital the surface is to hold, from zero to one
- * @returns the amplitude to draw the surface at, or zero if the orbital is nothing everywhere
- */
+/** The amplitude whose surface holds `share` (0 to 1) of the probability; zero if the orbital is zero everywhere. */
 export function amplitudeForShare(values: Float32Array, share: number): number {
   let probability = squares.get(values);
   if (!probability) {
@@ -471,16 +348,9 @@ export function amplitudeForShare(values: Float32Array, share: number): number {
   return Math.sqrt(massLevel(probability, share));
 }
 
-/**
- * How much of an orbital lies inside the surface drawn at each value: the share of its squared amplitude, summed over the grid, at
- * the points where its amplitude is at least that value. A bigger value draws a surface that holds less of the orbital.
- *
- * @param values the orbital at each point of a grid
- * @param levels the values to find the share at, in increasing order
- * @returns the share, from zero to one, at each of those values
- */
+/** The 0 to 1 share of squared amplitude held at or above each of `levels` (increasing). */
 export function enclosedShare(values: Float32Array, levels: readonly number[]): number[] {
-  // each point counts towards every level up to its own amplitude, so it is added once at the highest such level and summed down
+  // each point is added once at its highest level, then summed downwards
   const at = new Array<number>(levels.length).fill(0);
   let total = 0;
   for (const value of values) {
@@ -512,32 +382,25 @@ export function enclosedShare(values: Float32Array, levels: readonly number[]): 
   return share;
 }
 
-/** An orbital that is ready to be drawn. */
+/** An orbital ready to be drawn. */
 export interface DrawnOrbital {
   /** Its values on a grid. */
   field: DecodedField;
-  /** How much of it is pi, or null if the atoms are not flat enough for it to be sigma or pi. */
+  /** Pi share, or null if the atoms are not flat enough for sigma or pi. */
   pi: number | null;
-  /** Whether it holds electrons, so that where orbitals are merged the filled ones are not mixed with the empty. */
+  /** Whether it holds electrons, so merging does not mix filled with empty. */
   occupied: boolean;
-  /** Its place relative to the gap: zero for the HOMO, one for the LUMO, minus one for the orbital below the HOMO, and so on. */
+  /** Place relative to the gap: 0 for the HOMO, 1 for the LUMO, -1 below the HOMO. */
   offset: number;
-  /** Which set of orbitals it is of, which tells a spin-up orbital from a spin-down one of the same type. */
+  /** Which spin set it is of, telling a spin-up orbital from a spin-down one of the same type. */
   spin: "restricted" | "alpha" | "beta";
-  /** How far it is from the gap, in electronvolts, which is what colours it when it is coloured by its energy. */
+  /** Distance from the gap in electronvolts, which colours it by energy. */
   fromGapEv: number;
-  /** How many electrons it counts for where orbitals are merged into one probability: how many it holds, or one if it holds none. */
+  /** Electrons it counts for when merged into one probability: its occupancy, or one if empty. */
   weight: number;
 }
 
-/**
- * @param result the levels the server last said
- * @param targets the orbitals wanted
- * @param fields the fields the server last said
- * @param state the session
- * @returns the orbitals among those wanted whose values have arrived for the session as it is now, each with how much of it is pi, which is
- *     what colours it when it is coloured by character
- */
+/** The wanted orbitals whose values have arrived, each with its pi share. */
 export function drawnOrbitals(result: OrbitalsResult, targets: readonly OrbitalTarget[], fields: readonly FieldResult[], state: SessionState | null): DrawnOrbital[] {
   return targets.flatMap((target) => {
     const decoded = fieldsFor(fields, [target], state).flatMap((field) => decodeField(field) ?? []);

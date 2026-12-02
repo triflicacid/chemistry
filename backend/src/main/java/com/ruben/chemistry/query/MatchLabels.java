@@ -11,20 +11,11 @@ import java.util.Set;
 
 /**
  * Short, deterministic labels for the atoms and bonds a {@link Match} covers.
- * <p>
- * Atoms are labelled by element symbol and a running count per element (Cl1, Cl2, C1, ...);
- * bonds by "#" and a running count (#1, #2, ...).
- *
- * @param atoms the label of each matched atom
- * @param bonds the label of each bond between matched atoms
+ * Atoms are labelled by element and a per-element count (Cl1, Cl2, C1), bonds by "#" and a count (#1, #2).
  */
 public record MatchLabels(Map<Atom, String> atoms, Map<Bond, String> bonds)
 {
-    /**
-     * @param match a match against {@code molecule}
-     * @param molecule the molecule {@code match} was found in
-     * @return labels for the covered atoms and bonds
-     */
+    /** Labels the atoms and bonds covered by {@code match}. */
     public static MatchLabels of(Match match, Molecule molecule)
     {
         Set<Atom> matched = match.atoms();

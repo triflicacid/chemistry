@@ -19,12 +19,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * Finds automorphisms of a molecular graph that preserve atom classes.
- * <p>
- * An automorphism is a permutation of the atoms that preserves atom
- * classes, bonds and declared stereochemistry.
- */
+/** Finds automorphisms of a molecular graph, permutations preserving atom classes, bonds and declared stereochemistry. */
 final class GraphAutomorphismDetector
 {
     /** Caps the search, as exhausting all permutations can take a while. */
@@ -35,12 +30,8 @@ final class GraphAutomorphismDetector
     }
 
     /**
-     * Prepares everything about an automorphism search that depends on the graph and its atom
-     * classes but not on which pair of atoms is being tested.
+     * Prepares the search state that does not depend on the pair of atoms tested.
      *
-     * @param graph the molecular graph
-     * @param atomClasses the current atom class for each atom
-     * @return the prepared search, usable for any pair of atoms
      * @throws IllegalArgumentException if there is not one atom class for every atom
      */
     static AtomEquivalence prepare(Graph graph, int[] atomClasses)
@@ -52,10 +43,8 @@ final class GraphAutomorphismDetector
             throw new IllegalArgumentException("There must be one atom class for every atom");
         }
 
-        // Index stereochemistry before refining atom classes.
         StereoIndex stereo = new StereoIndex(graph, size);
 
-        // Refine classes until no further structural distinctions emerge.
         int[] refinedClasses = refineAtomClasses(
                 graph,
                 atomClasses,
@@ -65,15 +54,7 @@ final class GraphAutomorphismDetector
         return new AtomEquivalence(graph, stereo, refinedClasses);
     }
 
-    /**
-     * Finds an automorphism mapping one atom to another.
-     *
-     * @param graph the molecular graph
-     * @param atomClasses the current atom class for each atom
-     * @param fromAtom the atom to map
-     * @param toAtom the required destination atom
-     * @return an automorphism mapping {@code fromAtom} to {@code toAtom}, or empty if none was found
-     */
+    /** Finds an automorphism mapping one atom to another, or empty if none was found. */
     static Optional<int[]> findAutomorphism(
             Graph graph,
             int[] atomClasses,
@@ -83,9 +64,7 @@ final class GraphAutomorphismDetector
         return prepare(graph, atomClasses).findAutomorphism(fromAtom, toAtom);
     }
 
-    /**
-     * An automorphism search over one graph and one set of atom classes.
-     */
+    /** An automorphism search over one graph and one set of atom classes. */
     static final class AtomEquivalence
     {
         private final Graph graph;
@@ -99,11 +78,6 @@ final class GraphAutomorphismDetector
             this.refinedClasses = refinedClasses;
         }
 
-        /**
-         * @param fromAtom the atom to map
-         * @param toAtom the required destination atom
-         * @return an automorphism mapping {@code fromAtom} to {@code toAtom}, or empty if none was found
-         */
         Optional<int[]> findAutomorphism(int fromAtom, int toAtom)
         {
             int size = graph.atomCount();
@@ -111,7 +85,7 @@ final class GraphAutomorphismDetector
             checkAtomIndex(fromAtom, size);
             checkAtomIndex(toAtom, size);
 
-            // No mapping can undo a refinement, so differing refined classes rule the pair out.
+            // refinement cannot be undone by a mapping
             if (refinedClasses[fromAtom] != refinedClasses[toAtom])
             {
                 return Optional.empty();
@@ -138,19 +112,16 @@ final class GraphAutomorphismDetector
                         int sourceAtom = order[position];
                         int targetAtom = order[target];
 
-                        // Ensure the first atom in the search order maps to the requested target atom.
                         if (position == 0 && target != requiredTargetSlot)
                         {
                             return false;
                         }
 
-                        // Refined classes must be preserved.
                         if (refinedClasses[sourceAtom] != refinedClasses[targetAtom])
                         {
                             return false;
                         }
 
-                        // Preserve every relationship with previously mapped atoms.
                         for (int previous = 0; previous < position; previous++)
                         {
                             int previousSourceAtom = order[previous];
@@ -162,13 +133,12 @@ final class GraphAutomorphismDetector
                             }
                         }
 
-                        // Disallow self-loops (not checked above.)
+                        // self-loops are not covered by the loop above
                         if (graph.bondClass(sourceAtom, sourceAtom) != graph.bondClass(targetAtom, targetAtom))
                         {
                             return false;
                         }
 
-                        // Check stereochemistry as soon as its participants are mapped.
                         return constraints.isPreserved(permutation, position, target);
                     });
 
@@ -177,7 +147,6 @@ final class GraphAutomorphismDetector
                 return Optional.empty();
             }
 
-            // Convert the search-order permutation into an atom-index permutation.
             int[] permutation = permutations.getFirst();
             int[] mapping = new int[size];
 
@@ -193,13 +162,7 @@ final class GraphAutomorphismDetector
         }
     }
 
-    /**
-     * @param graph the molecular graph
-     * @param atomClasses the current atom class for each atom
-     * @param firstAtom the first atom
-     * @param secondAtom the second atom
-     * @return whether an automorphism mapping the first atom to the second was found
-     */
+    /** Whether an automorphism mapping the first atom to the second was found. */
     static boolean areEquivalent(
             Graph graph,
             int[] atomClasses,
@@ -213,15 +176,7 @@ final class GraphAutomorphismDetector
                 secondAtom).isPresent();
     }
 
-    /**
-     * Refines atom classes using neighbourhood and stereochemical signatures.
-     *
-     * @param graph the molecular graph
-     * @param atomClasses the initial atom classes
-     * @param roleByAtom the stereochemical roles of each atom
-     * @param tetrahedralByCentre the tetrahedral configurations indexed by centre
-     * @return refined atom classes
-     */
+    /** Refines atom classes by neighbourhood and stereochemical signatures. */
     private static int[] refineAtomClasses(
             Graph graph,
             int[] atomClasses,
@@ -230,7 +185,6 @@ final class GraphAutomorphismDetector
     {
         int size = atomClasses.length;
 
-        // Initially distinguish atoms by their supplied classes and stereo roles.
         List<BaseSignature> initial = new ArrayList<>(size);
         for (int atom = 0; atom < size; atom++)
         {
@@ -247,7 +201,6 @@ final class GraphAutomorphismDetector
             {
                 List<NeighbourSignature> neighbours = new ArrayList<>();
 
-                // Collect the coloured neighbourhood of this atom.
                 for (int neighbour = 0; neighbour < size; neighbour++)
                 {
                     if (atom == neighbour)
@@ -262,10 +215,10 @@ final class GraphAutomorphismDetector
                     }
                 }
 
-                // Sorted so independent of atom ordering.
+                // sorted to be independent of atom order
                 neighbours.sort(NeighbourSignature.COMPARATOR);
 
-                // Refine tetrahedral parity when ligand classes are distinguishable.
+                // parity is only meaningful once the ligand classes differ
                 Tetrahedral tetrahedral = tetrahedralByCentre[atom];
 
                 TetrahedralSignature tetrahedralSignature = tetrahedral == null
@@ -282,7 +235,6 @@ final class GraphAutomorphismDetector
 
             int[] refined = assignColours(signatures);
 
-            // An unchanged partition is stable.
             if (Arrays.equals(colours, refined))
             {
                 return refined;
@@ -292,18 +244,12 @@ final class GraphAutomorphismDetector
         }
     }
 
-    /**
-     * Creates an order-independent signature for a tetrahedral configuration.
-     *
-     * @param stereo the tetrahedral configuration
-     * @param colours the current atom colours
-     * @return the canonical ligand signature and parity, if distinguishable
-     */
+    /** Creates an order-independent signature for a tetrahedral configuration, if its parity is distinguishable. */
     private static TetrahedralSignature createTetrahedralSignature(Tetrahedral stereo, int[] colours)
     {
         List<Integer> ligandColours = new ArrayList<>(stereo.ligands().length);
 
-        // Implicit hydrogen has a reserved colour distinct from real atoms.
+        // implicit hydrogen has a reserved colour
         for (int ligand : stereo.ligands())
         {
             ligandColours.add(ligand == Graph.IMPLICIT_HYDROGEN
@@ -312,16 +258,12 @@ final class GraphAutomorphismDetector
         }
         ligandColours.sort(Integer::compareTo);
 
-        // Empty where repeated colours leave the parity ambiguous at this refinement level.
+        // empty where repeated colours leave the parity ambiguous
         return new TetrahedralSignature(
                 List.copyOf(ligandColours),
                 stereo.parityAgainst(colours).orElse(null));
     }
 
-    /**
-     * @param signatures the signatures to classify
-     * @return the assigned colour of each signature
-     */
     private static int[] assignColours(List<? extends Signature> signatures)
     {
         Map<Signature, Integer> colourBySignature = new HashMap<>();
@@ -336,12 +278,6 @@ final class GraphAutomorphismDetector
         return colours;
     }
 
-    /**
-     * @param graph the molecular graph
-     * @param size the number of atoms
-     * @param firstAtom the atom to place first in the search order
-     * @return an array of atom indices in search order
-     */
     private static int[] createSearchOrder(Graph graph, int size, int firstAtom)
     {
         int[] order = new int[size];
@@ -355,7 +291,7 @@ final class GraphAutomorphismDetector
             order[slot] = next;
             placed[next] = true;
 
-            // Whatever is still unplaced beside it has just joined the frontier.
+            // atoms beside the placed one join the frontier
             for (int atom = 0; atom < size; atom++)
             {
                 if (!placed[atom] && graph.bondClass(next, atom) != Graph.NO_BOND)
@@ -368,11 +304,7 @@ final class GraphAutomorphismDetector
         return order;
     }
 
-    /**
-     * @param placed whether each atom has been given a search position
-     * @param bondedToPlaced whether each atom is bonded to one that has been given a search position
-     * @return the lowest-indexed unplaced atom on the frontier, or the lowest-indexed unplaced atom
-     */
+    /** Returns the lowest-indexed unplaced atom on the frontier, or else the lowest-indexed unplaced atom. */
     private static int nextToPlace(boolean[] placed, boolean[] bondedToPlaced)
     {
         int firstUnplaced = -1;
@@ -395,19 +327,14 @@ final class GraphAutomorphismDetector
             }
         }
 
-        // Nothing unplaced is bonded to what is placed, so a disconnected component starts here.
+        // a disconnected component starts here
         return firstUnplaced;
     }
 
-    /**
-     * @param order the atom indices in search order
-     * @return an array mapping each atom index to its search position
-     */
     private static int[] createAtomToSearchSlotLookup(int[] order)
     {
         int[] lookup = new int[order.length];
 
-        // Translate atom indices into search positions.
         for (int slot = 0; slot < order.length; slot++)
         {
             lookup[order[slot]] = slot;
@@ -434,14 +361,9 @@ final class GraphAutomorphismDetector
 
         int atomCount();
 
-        /**
-         * @return the class of the bond between two atoms, or {@link #NO_BOND}
-         */
+        /** Returns the class of the bond between two atoms, or {@link #NO_BOND}. */
         int bondClass(int firstAtom, int secondAtom);
 
-        /**
-         * @return every declared configuration
-         */
         default List<StereoDeclaration> stereochemistry()
         {
             return List.of();
@@ -476,9 +398,7 @@ final class GraphAutomorphismDetector
     {
     }
 
-    /**
-     * A graph's declared stereochemistry.
-     */
+    /** A graph's declared stereochemistry. */
     private static final class StereoIndex
     {
         private final int[] roleByAtom;
@@ -488,10 +408,6 @@ final class GraphAutomorphismDetector
 
         private final StereoDeclaration[] elements;
 
-        /**
-         * @param graph the molecular graph
-         * @param size the number of atoms
-         */
         StereoIndex(Graph graph, int size)
         {
             this.roleByAtom = new int[size];
@@ -507,21 +423,13 @@ final class GraphAutomorphismDetector
             }
         }
 
-        /**
-         * Binds this index to one search order, which decides when each declaration can be checked.
-         *
-         * @param order the atom indices in search order
-         * @param slotByAtom lookup from atom indices to search positions
-         * @return the constraints this index places on a search in that order
-         */
+        /** Binds this index to a search order, which decides when each declaration can be checked. */
         StereoConstraints constrain(int[] order, int[] slotByAtom)
         {
             return new StereoConstraints(order, slotByAtom);
         }
 
-        /**
-         * Registers and validates a stereochemical declaration.
-         */
+        /** Registers a declaration, rejecting invalid ones. */
         private void register(StereoDeclaration element, Graph graph, int size)
         {
             switch (element)
@@ -536,7 +444,7 @@ final class GraphAutomorphismDetector
 
                     int[] neighbours = tetrahedral.ligands();
 
-                    // A tetrahedral centre must have exactly four distinct ligands.
+                    // a tetrahedral centre has exactly four distinct ligands
                     if (neighbours.length != 4)
                     {
                         throw new IllegalArgumentException("Tetrahedral centre " + centre + " must have exactly four neighbours");
@@ -547,19 +455,16 @@ final class GraphAutomorphismDetector
                     {
                         checkParticipant(neighbour, size, true);
 
-                        // A centre cannot be its own ligand.
                         if (neighbour == centre)
                         {
                             throw new IllegalArgumentException("Tetrahedral centre cannot be its own neighbour: " + centre);
                         }
 
-                        // Duplicate ligands make the declared parity invalid.
                         if (!uniqueNeighbours.add(neighbour))
                         {
                             throw new IllegalArgumentException("Tetrahedral centre " + centre + " has duplicate neighbours");
                         }
 
-                        // Every explicit ligand must be bonded to the centre.
                         if (neighbour != Graph.IMPLICIT_HYDROGEN && graph.bondClass(centre, neighbour) == Graph.NO_BOND)
                         {
                             throw new IllegalArgumentException("Tetrahedral neighbour " + neighbour + " is not bonded to centre " + centre);
@@ -578,7 +483,6 @@ final class GraphAutomorphismDetector
                         throw new IllegalArgumentException("Double-bond endpoints must be distinct");
                     }
 
-                    // Both endpoints must be connected,
                     if (graph.bondClass(first, second) == Graph.NO_BOND)
                     {
                         throw new IllegalArgumentException("Double-bond endpoints are not bonded: " + first + "-" + second);
@@ -587,7 +491,7 @@ final class GraphAutomorphismDetector
                     int firstReference = checkParticipant(doubleBond.firstReference(), size, true);
                     int secondReference = checkParticipant(doubleBond.secondReference(), size, true);
 
-                    // A reference must identify a substituent, not the opposite endpoint.
+                    // a reference must be a substituent, not the opposite endpoint
                     if (firstReference == second || secondReference == first)
                     {
                         throw new IllegalArgumentException("Double-bond references cannot be opposite endpoints");
@@ -607,9 +511,7 @@ final class GraphAutomorphismDetector
             }
         }
 
-        /**
-         * Validates that a reference substituent belongs to its endpoint.
-         */
+        /** Checks that a reference substituent is bonded to its endpoint. */
         private static void checkReferenceBond(Graph graph, int endpoint, int reference)
         {
             if (reference != Graph.IMPLICIT_HYDROGEN && graph.bondClass(endpoint, reference) == Graph.NO_BOND)
@@ -618,9 +520,7 @@ final class GraphAutomorphismDetector
             }
         }
 
-        /**
-         * Determines whether two neighbour orders differ by an odd permutation.
-         */
+        /** Whether two neighbour orders differ by an odd permutation, or null if they are not permutations of each other. */
         private static Boolean isOddPermutation(int[] from, int[] to)
         {
             if (from.length != to.length)
@@ -631,7 +531,6 @@ final class GraphAutomorphismDetector
             int[] positions = new int[from.length];
             boolean[] matched = new boolean[to.length];
 
-            // Express each source neighbour as its position in the destination order.
             for (int index = 0; index < from.length; index++)
             {
                 int position = indexOfUnmatched(to, matched, from[index]);
@@ -645,7 +544,7 @@ final class GraphAutomorphismDetector
                 positions[index] = position;
             }
 
-            // Count inversions to determine permutation parity.
+            // the parity of the inversion count is the permutation's parity
             int inversions = 0;
 
             for (int first = 0; first < positions.length; first++)
@@ -662,9 +561,7 @@ final class GraphAutomorphismDetector
             return inversions % 2 != 0;
         }
 
-        /**
-         * Finds the first unmatched occurrence of an atom.
-         */
+        /** Finds the first unmatched occurrence of an atom. */
         private static int indexOfUnmatched(int[] atoms, boolean[] matched, int atom)
         {
             for (int index = 0; index < atoms.length; index++)
@@ -678,9 +575,7 @@ final class GraphAutomorphismDetector
             return -1;
         }
 
-        /**
-         * @return {@code atom} if is a valid stereochemical participant, throws otherwise
-         */
+        /** Returns the atom if it is a valid stereochemical participant, else throws. */
         private static int checkParticipant(int atom, int size, boolean allowImplicitHydrogen)
         {
             if (allowImplicitHydrogen && atom == Graph.IMPLICIT_HYDROGEN)
@@ -696,19 +591,13 @@ final class GraphAutomorphismDetector
             return atom;
         }
 
-        /**
-         * The stereochemical constraints a {@link StereoIndex} places on a search in one particular order.
-         */
+        /** The stereochemical constraints a {@link StereoIndex} places on a search in one order. */
         final class StereoConstraints
         {
             private final int[] order;
             private final int[] slotByAtom;
             private final int[] triggerPositions;
 
-            /**
-             * @param order the atom indices in search order
-             * @param slotByAtom lookup from atom indices to search positions
-             */
             private StereoConstraints(int[] order, int[] slotByAtom)
             {
                 this.order = order;
@@ -717,19 +606,17 @@ final class GraphAutomorphismDetector
 
                 for (int index = 0; index < elements.length; index++)
                 {
-                    // Defer each check until its last participant is mapped (when it will be 'triggered'.)
+                    // a check waits for its last participant to be mapped
                     triggerPositions[index] = triggerPosition(elements[index]);
                 }
             }
 
             /**
-             * Checks whether the current partial mapping preserves all stereochemical
-             * constraints whose participating atoms have been mapped.
+             * Whether the partial mapping preserves every stereochemical constraint whose atoms are all mapped.
              *
-             * @param permutation the current partial mapping from search slots to target slots
-             * @param position the search position currently being mapped
-             * @param target the target search slot assigned to the current position
-             * @return whether all applicable stereochemical constraints are preserved
+             * @param permutation the partial mapping from search slots to target slots
+             * @param position the search position being mapped
+             * @param target the target slot assigned to {@code position}
              */
             boolean isPreserved(int[] permutation, int position, int target)
             {
@@ -738,13 +625,12 @@ final class GraphAutomorphismDetector
                     return true;
                 }
 
-                // Stereochemical participation must be preserved.
                 if (roleByAtom[order[position]] != roleByAtom[order[target]])
                 {
                     return false;
                 }
 
-                // Include the candidate mapping when resolving atom images.
+                // the candidate is not in the permutation yet
                 Images images = new Images(
                         order,
                         slotByAtom,
@@ -774,9 +660,6 @@ final class GraphAutomorphismDetector
                 return true;
             }
 
-            /**
-             * @return whether the tetrahedral configuration is preserved under the supplied image mapping.
-             */
             private boolean preserves(Tetrahedral stereo, Images images)
             {
                 Tetrahedral image = tetrahedralByCentre[images.of(stereo.centre())];
@@ -787,7 +670,6 @@ final class GraphAutomorphismDetector
 
                 int[] mapped = images.mapAll(stereo.ligands());
 
-                // Determine whether the mapping changes neighbour ordering parity.
                 Boolean odd = isOddPermutation(image.ligands(), mapped);
                 if (odd == null)
                 {
@@ -798,27 +680,23 @@ final class GraphAutomorphismDetector
                 return expected == stereo.parity();
             }
 
-            /**
-             * @return whether the double-bond configuration is preserved under the supplied image mapping.
-             */
             private boolean preserves(DoubleBond stereo, Images images)
             {
                 int imageFirst = images.of(stereo.firstAtom());
                 int imageSecond = images.of(stereo.secondAtom());
 
-                // Bond lookup is independent of endpoint order.
+                // the lookup ignores endpoint order
                 DoubleBond image = doubleBondByPair.get(DoubleBond.pairKey(imageFirst, imageSecond));
                 if (image == null)
                 {
                     return false;
                 }
 
-                // Align the destination references with the source endpoints.
                 boolean aligned = image.firstAtom() == imageFirst;
                 int imageFirstReference = aligned ? image.firstReference() : image.secondReference();
                 int imageSecondReference = aligned ? image.secondReference() : image.firstReference();
 
-                // An odd number of reference changes reverses the configuration.
+                // each reference that changes side reverses the configuration
                 boolean flipped = (images.of(stereo.firstReference()) != imageFirstReference)
                                 ^ (images.of(stereo.secondReference()) != imageSecondReference);
 
@@ -826,9 +704,7 @@ final class GraphAutomorphismDetector
                 return expected == stereo.configuration();
             }
 
-            /**
-             * Determines the search position at which all atoms participating in the stereochemical element have been mapped.
-             */
+            /** Returns the search position at which every atom of the element has been mapped. */
             private int triggerPosition(StereoDeclaration element)
             {
                 return switch (element)
@@ -845,9 +721,7 @@ final class GraphAutomorphismDetector
                 };
             }
 
-            /**
-             * Finds the last search position occupied by real atoms.
-             */
+            /** Finds the last search position occupied by real atoms. */
             private int lastSlotOf(int... atoms)
             {
                 int last = 0;
@@ -864,15 +738,7 @@ final class GraphAutomorphismDetector
             }
         }
 
-        /**
-         * Resolves source atoms to their destination atoms under a partial permutation.
-         *
-         * @param order atom indices in search order
-         * @param slotByAtom lookup from atom indices to search positions
-         * @param permutation current partial permutation
-         * @param position current search position
-         * @param target candidate destination slot for the current position
-         */
+        /** Resolves source atoms to their destination atoms under a partial permutation. */
         private record Images(
                 int[] order,
                 int[] slotByAtom,
@@ -880,13 +746,9 @@ final class GraphAutomorphismDetector
                 int position,
                 int target)
         {
-            /**
-             * @param atom the source atom index
-             * @return the destination atom index, or the implicit hydrogen sentinel
-             */
+            /** Returns the destination atom index, or the implicit hydrogen sentinel. */
             int of(int atom)
             {
-                // Implicit hydrogen maps to itself.
                 if (atom == Graph.IMPLICIT_HYDROGEN)
                 {
                     return Graph.IMPLICIT_HYDROGEN;
@@ -894,16 +756,11 @@ final class GraphAutomorphismDetector
 
                 int slot = slotByAtom[atom];
 
-                // The current atom has not yet been added to the permutation, so use its candidate target.
+                // the current atom is not in the permutation yet, so use its candidate
                 return order[slot == position ? target : permutation[slot]];
             }
 
-            /**
-             * Maps an array of source atom indices to their corresponding destination atoms
-             *
-             * @param atoms the source atom indices to map
-             * @return the mapped destination atom indices
-             */
+            /** Maps source atom indices to their destination atoms. */
             int[] mapAll(int[] atoms)
             {
                 int[] mapped = new int[atoms.length];

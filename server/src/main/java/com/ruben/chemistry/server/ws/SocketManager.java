@@ -6,25 +6,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Routes WebSocket connections to {@link WebSocketListener}s by path.
- * <p>
- * A route's path is a series of segments; a segment written {@code :name} matches any one
- * segment and exposes it as {@link WebSocketSession#pathParameter(String)}, e.g.
- * <pre>{@code
- * manager.register("/ws/studio/:moleculeId", StudioSocket::new);
- * }</pre>
- */
+/** Routes WebSocket connections to {@link WebSocketListener}s by path. */
 final class SocketManager implements SocketRegistry
 {
     private final List<Route> routes = new ArrayList<>();
 
-    /**
-     * Register all the given endpoints with this manager.
-     *
-     * @param endpoints the endpoints to register
-     * @return this
-     */
     SocketManager registerAll(Iterable<? extends SocketEndpoint> endpoints)
     {
         for (SocketEndpoint endpoint : endpoints)
@@ -50,10 +36,7 @@ final class SocketManager implements SocketRegistry
         routes.add(new Route(pattern, listeners));
     }
 
-    /**
-     * @param path the path a connection was opened on
-     * @return the route that answers it, or {@code null} if no route matches
-     */
+    /** Returns {@code null} if no route matches. */
     Match match(String path)
     {
         List<String> segments = PathPattern.segments(path);
@@ -69,20 +52,11 @@ final class SocketManager implements SocketRegistry
         return null;
     }
 
-    /**
-     * @return every path registered, for logging what the server serves
-     */
     List<String> paths()
     {
         return routes.stream().map(route -> route.pattern.toString()).toList();
     }
 
-    /**
-     * A matched route, ready to serve one connection.
-     *
-     * @param listener the listener made for this connection
-     * @param pathParameters the {@code :name} segments the path filled in
-     */
     record Match(WebSocketListener listener, Map<String, String> pathParameters)
     {
     }

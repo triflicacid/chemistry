@@ -9,12 +9,10 @@ import com.ruben.chemistry.render.scene.Scene;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Writes a {@link Scene} as an SVG document.
- */
+/** Writes a {@link Scene} as an SVG document. */
 public final class SvgWriter
 {
-    /** How many decimal places a number is written to, which is finer than any screen. */
+    /** The decimal places a number is written to, which is finer than any screen. */
     private static final int PLACES = 3;
 
     private final StringBuilder out = new StringBuilder();
@@ -23,19 +21,13 @@ public final class SvgWriter
     {
     }
 
-    /**
-     * @param scene the scene to write
-     * @return a standalone SVG document
-     */
+    /** Writes a standalone SVG document. */
     public static String write(Scene scene)
     {
         return new SvgWriter().document(scene);
     }
 
-    /**
-     * @param value a measurement in pixels
-     * @return it written out as the writer writes every number
-     */
+    /** Writes a measurement in pixels as the writer writes every number. */
     public static String number(double value)
     {
         double rounded = Math.round(value * Math.pow(10, PLACES)) / Math.pow(10, PLACES);
@@ -103,7 +95,7 @@ public final class SvgWriter
         }
     }
 
-    /** Writes an element with nothing inside it, whose geometry is given as names and numbers in turn. */
+    /** Writes an element with nothing inside it, with geometry as alternating names and numbers. */
     private void leaf(String tag, Element<?> element, Object... geometry)
     {
         out.append("  <").append(tag);
@@ -210,10 +202,7 @@ public final class SvgWriter
         return escape((String) value);
     }
 
-    /**
-     * @param text some text to put into the document
-     * @return it with every character XML gives a meaning to replaced by its entity
-     */
+    /** Replaces every character XML gives a meaning to with its entity. */
     static String escape(String text)
     {
         StringBuilder escaped = new StringBuilder(text.length());
@@ -233,10 +222,7 @@ public final class SvgWriter
         return escaped.toString();
     }
 
-    /**
-     * @param text a decimal number
-     * @return it without any trailing zeroes after its point
-     */
+    /** Drops trailing zeroes after the point of a decimal number. */
     private static String stripZeroes(String text)
     {
         int end = text.length();

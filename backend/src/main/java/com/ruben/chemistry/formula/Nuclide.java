@@ -1,9 +1,6 @@
 package com.ruben.chemistry.formula;
 
-/**
- * Nuclide symbols as written in a formula: an element symbol optionally prefixed by a mass
- * number, e.g. {@code "C"}, {@code "2H"}, or {@code "13C"}.
- */
+/** Nuclide symbols as written in a formula: an element symbol with an optional mass number, e.g. {@code "C"}, {@code "2H"}. */
 final class Nuclide
 {
     /** The element symbol standing for any element. */
@@ -17,9 +14,9 @@ final class Nuclide
     }
 
     /**
-     * @param element the element symbol
-     * @param massNumber the mass number, or zero if the nuclide is unspecified
-     * @return the nuclide's symbol
+     * Returns the nuclide's symbol.
+     *
+     * @param massNumber zero if the nuclide is unspecified
      */
     static String symbolOf(String element, int massNumber)
     {
@@ -30,20 +27,13 @@ final class Nuclide
         return massNumber + element;
     }
 
-    /**
-     * @param symbol a nuclide symbol
-     * @return the element symbol it names
-     */
     static String elementOf(String symbol)
     {
         int digits = leadingDigits(symbol);
         return symbol.substring(digits);
     }
 
-    /**
-     * @param symbol a nuclide symbol
-     * @return the mass number it declares, or zero if it declares none
-     */
+    /** Returns the symbol's mass number, or zero if it has none. */
     static int massNumberOf(String symbol)
     {
         int digits = leadingDigits(symbol);
@@ -51,12 +41,9 @@ final class Nuclide
     }
 
     /**
-     * Writes a nuclide symbol for display.
+     * Writes a nuclide symbol for display, e.g. {@code [2H]}, {@code ²H} or {@code D}.
      *
-     * @param symbol the nuclide symbol to write
-     * @param unicode whether to render a mass number as superscript digits rather than bracketed plain ones
-     * @param style how to name a labelled nuclide
-     * @return the symbol as it should appear in a formula, e.g. {@code [2H]}, {@code ²H}, or {@code D}
+     * @param unicode whether to write a mass number as superscript digits rather than bracketed plain ones
      */
     static String render(String symbol, boolean unicode, IsotopeStyle style)
     {
@@ -76,19 +63,13 @@ final class Nuclide
         return (unicode ? Unicode.superscript(massNumber) + element : "[" + massNumber + element + "]");
     }
 
-    /**
-     * @param symbol a nuclide symbol
-     * @return whether it stands for any element rather than a named one
-     */
+    /** Returns whether the symbol stands for any element. */
     static boolean isWildcard(String symbol)
     {
         return symbol.equals(WILDCARD);
     }
 
-    /**
-     * @param symbol a nuclide symbol
-     * @return how many characters of {@code symbol} are its leading mass number
-     */
+    /** Returns how many leading characters of the symbol are its mass number. */
     private static int leadingDigits(String symbol)
     {
         int index = 0;

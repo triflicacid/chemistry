@@ -11,11 +11,11 @@ export interface DrawnChannel extends Omit<OrbitalChannel, "levels"> {
 }
 
 export interface LevelDiagramProps {
-  /** The sets of orbitals to draw, side by side: one for each molecule, and two for each where the spins have a set each. */
+  /** The orbital sets drawn side by side, one per molecule, or two where spins differ. */
   channels: readonly DrawnChannel[];
-  /** The orbital that is chosen, or null if none is. It is drawn in every set that has one in that place. */
+  /** The chosen orbital, or null; drawn in every set that has one at that position. */
   selected: OrbitalChoice | null;
-  /** How many orbitals are drawn, counted outward from the one chosen, or null for every one. */
+  /** How many orbitals to draw outward from the chosen one, or null for all. */
   count: number | null;
   /** Told which orbital was chosen. */
   onSelect: (choice: OrbitalChoice) => void;
@@ -28,7 +28,7 @@ const MARGIN = { left: 52, right: 8, top: 24, bottom: 10 };
 /** How tall the strip that takes a click is, so that a thin line is easy to hit. */
 const HIT = 14;
 
-/** The room each set of orbitals leaves beside its lines for their names, which is less where the sets are narrow. */
+/** The room beside each set's lines for names, less when sets are narrow. */
 function namesRoom(section: number): number {
   return section > 220 ? 78 : section > 130 ? 52 : 0;
 }
@@ -69,7 +69,7 @@ export function LevelDiagram({ channels, selected, count, onSelect, height = 240
           const lines = Math.max(1, section - room);
           const homo = channel.homo ?? -1;
           const placed = place(channel.levels);
-          // the orbitals of one energy are named together, beside the first of them
+          // orbitals of equal energy are named once, beside the first
           const names = new Map<number, string[]>();
           for (const level of placed) {
             names.set(level.index - level.column, [...(names.get(level.index - level.column) ?? []), nameOf(level.index, homo)]);

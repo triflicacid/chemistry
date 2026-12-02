@@ -13,7 +13,7 @@ export function elfGradient(): string {
   return `linear-gradient(to right, ${NEUTRAL_COLOUR}, ${ELF_COLOUR})`;
 }
 
-/** The colour-scale centre: the vertex median for one-signed fields, or zero where the sign is meaningful. */
+/** The colour-scale centre: the median for one-signed fields, else zero. */
 export type MapCentre = "median" | "zero";
 
 /** A density surface with another field sampled at each vertex. */
@@ -30,11 +30,7 @@ export interface FieldOnSurface {
 /** The last result per density, reused while the same inputs are requested. */
 const held = new WeakMap<DecodedField, { isovalue: number; field: DecodedField; about: MapCentre; made: FieldOnSurface }>();
 
-/**
- * The density surface with another field, possibly on a different grid, sampled at its vertices.
- *
- * @param isovalue electrons/bohr³
- */
+/** The density surface (isovalue in electrons/bohr³) with another field sampled at its vertices. */
 export function fieldOnSurface(density: DecodedField, isovalue: number, field: DecodedField, about: MapCentre): FieldOnSurface {
   const kept = held.get(density);
   if (kept && kept.isovalue === isovalue && kept.field === field && kept.about === about) {
@@ -47,8 +43,7 @@ export function fieldOnSurface(density: DecodedField, isovalue: number, field: D
     values[v] = sampleGrid(field.values, field.shape, surface.positions[v * 3] as number, surface.positions[v * 3 + 1] as number, surface.positions[v * 3 + 2] as number);
   }
 
-  // the density falls away on the outer surface, so fields like the Laplacian are one-signed there and a zero-centred scale would be a single
-  // colour; the median centre avoids that, and the limit ignores spikes
+  // one-signed fields would be a single colour on a zero-centred scale, so centre on the median
   const found = Array.from(values).filter((value) => !Number.isNaN(value));
   const centre = about === "zero" ? 0 : median(found);
   const made = { surface, values, centre, limit: strongest(found.map((value) => Math.abs(value - centre))) };

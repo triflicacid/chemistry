@@ -12,7 +12,6 @@ export interface Basins {
   /**
    * @param fragment an atom of the molecule, or null for the whole session
    * @param multiplicity null for the lowest the electron count allows
-   * @param automatic true when triggered by a session change rather than the user
    */
   requestBasins: (model: string, fragment: string | null, multiplicity: number | null, automatic?: boolean) => void;
 }

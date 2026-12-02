@@ -3,20 +3,15 @@ import type {ChargesResult} from "../session/messages";
 
 /** Partial charges drawn as colours. */
 export interface ChargeScale {
-  /** The colour of each atom that has a charge, by the atom's identifier. */
+  /** Colour by atom identifier, for atoms that have a charge. */
   colours: Map<string, string>;
-  /** The charge of each atom, in elementary charges, by the atom's identifier. */
+  /** Charge by atom identifier, in elementary charges. */
   charges: Map<string, number>;
-  /** The charge at which the colour is as strong as it gets, in elementary charges. */
+  /** The charge, in elementary charges, at which the colour is strongest. */
   limit: number;
 }
 
-/**
- * Colours atoms by their partial charge on a scale centred on zero.
- *
- * @param result what the server last said of the charges
- * @returns the colours and the range they cover, or null if there are no charges to show
- */
+/** Colours atoms by partial charge on a scale centred on zero; null if there are no charges. */
 export function chargeScale(result: ChargesResult | null): ChargeScale | null {
   if (!result || result.status !== "complete" || result.charges.length === 0) {
     return null;

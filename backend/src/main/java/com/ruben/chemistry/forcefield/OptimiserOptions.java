@@ -5,13 +5,11 @@ import java.util.Set;
 /**
  * Controls the limited-memory BFGS geometry optimiser.
  *
- * @param maxIterations the most iterations to run
  * @param memory the number of correction pairs to keep
  * @param forceTolerance the largest net molecular force at which the search has converged
  * @param energyTolerance the largest energy change at which the search has converged
  * @param maxLineSearch the most backtracking steps per iteration
  * @param initialStep the step length each line search starts from
- * @param fixedMolecules the molecules that must not move
  */
 public record OptimiserOptions(int maxIterations, int memory, double forceTolerance, double energyTolerance, int maxLineSearch, double initialStep, Set<MoleculeRef> fixedMolecules)
 {
@@ -29,9 +27,7 @@ public record OptimiserOptions(int maxIterations, int memory, double forceTolera
         fixedMolecules = Set.copyOf(fixedMolecules);
     }
 
-    /**
-     * @return practical default settings for molecular geometry optimisation
-     */
+    /** Returns practical default settings for molecular geometry optimisation. */
     public static OptimiserOptions defaults()
     {
         return new OptimiserOptions(500, 8, 1.0e-5, 1.0e-10, 30, 1.0, Set.of());

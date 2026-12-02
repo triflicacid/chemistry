@@ -13,8 +13,7 @@ import java.util.List;
 /**
  * The x, y and z axes from the origin, each a shaft ending in a cone, in red, green and blue.
  * <p>
- * Each axis is cut into short pieces that are depth-sorted with the atoms and bonds, so an axis
- * passes behind what is nearer to the camera and in front of what is further.
+ * Each axis is cut into short pieces depth-sorted with the atoms and bonds, so it passes behind what is nearer the camera.
  */
 final class AxesOverlay
 {
@@ -47,7 +46,7 @@ final class AxesOverlay
         return new Vec3(axis == 0 ? 1 : 0, axis == 1 ? 1 : 0, axis == 2 ? 1 : 0);
     }
 
-    /** @return the projected ends of every axis, for sizing the picture */
+    /** The projected ends of every axis, for sizing the picture. */
     static List<Camera.Projected> ends(Projection layout)
     {
         List<Camera.Projected> ends = new ArrayList<>();

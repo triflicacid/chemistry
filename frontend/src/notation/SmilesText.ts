@@ -7,25 +7,21 @@ export interface Highlight {
   colour: number;
 }
 
-/** What reacts to the pointer on the text, each told the index of the character it is on. */
+/** Pointer handlers, told the index of the character under the pointer. */
 export interface TextHandlers {
   /** The pointer is over a character, or null when it is over none. */
   hover: (offset: number | null) => void;
   pick: (offset: number) => void;
 }
 
-/** SMILES text that the pointer can mark and click, which may be one part of a longer text. */
+/** SMILES text the pointer can mark and click, possibly part of a longer text. */
 export class SmilesText {
   /** How many highlight colours the stylesheet defines (.smiles-highlight-0 ...). */
   private static readonly COLOURS = 3;
 
   readonly element = document.createElement("code");
 
-  /**
-   * @param text the text shown
-   * @param className the stylesheet class to give it
-   * @param origin where `text` begins in the longer text it is part of, or 0 if it is the whole
-   */
+  /** `origin` is where `text` starts in the longer text, or 0 if it is the whole. */
   constructor(
     private readonly text: string,
     className = "smiles",
@@ -40,12 +36,7 @@ export class SmilesText {
     return this.text;
   }
 
-  /**
-   * Makes the text respond to the pointer, which marks it as something to click.
-   *
-   * @param handlers told the character the pointer is over, or null when it is over none, and which one is clicked
-   * @returns how to stop listening
-   */
+  /** Attaches pointer handlers and returns a function that removes them. */
   listen(handlers: TextHandlers): () => void {
     const move = (event: PointerEvent) => {
       const offset = this.offsetAt(event.clientX, event.clientY);
@@ -80,7 +71,7 @@ export class SmilesText {
       return null;
     }
 
-    // the caret sits between characters, so the one under the pointer is whichever side of it the point is on
+    // the caret sits between characters, so try the one on either side
     const walker = document.createTreeWalker(this.element, NodeFilter.SHOW_TEXT);
     let before = 0;
     for (let text = walker.nextNode(); text !== null && text !== node; text = walker.nextNode()) {
@@ -95,10 +86,7 @@ export class SmilesText {
     return null;
   }
 
-  /**
-   * @param span a range in the longer text's offsets
-   * @returns the part of it that is in this text, in this text's offsets, or null if none is
-   */
+  /** Converts a range from the longer text's offsets, or null if it lies outside. */
   private within(span: Span | null): Span | null {
     if (span === null) {
       return null;
@@ -125,10 +113,7 @@ export class SmilesText {
     return false;
   }
 
-  /**
-   * Highlights exactly the given none-overlapping ranges, each in its own colour.
-   * A colour cycles through the pallet, and a range of null is left out.
-   */
+  /** Highlights the ranges in cycling colours, skipping null ones. */
   highlight(highlights: readonly Highlight[]): void {
     const ordered = highlights
       .map((entry) => ({ span: this.within(entry.span), colour: entry.colour }))

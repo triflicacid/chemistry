@@ -3,13 +3,10 @@ import type {OrbitalChoice} from "../models/OrbitalModel";
 import type {OrbitalChannel, OrbitalLevel} from "../session/messages";
 import {choiceOf, covers, nameOf} from "./orbitals";
 
-/** What kinds of function an orbital's share is split into, in the order the server sends them. */
+/** The kinds of function an orbital's share is split into, in the server's order. */
 export const KINDS = ["s", "p", "d and higher"] as const;
 
-/**
- * @param level an orbital
- * @returns how much of it is on each atom, over all kinds of function
- */
+/** How much of an orbital is on each atom, summed over all kinds of function. */
 export function atomShares(level: Pick<OrbitalLevel, "weights">): number[] {
   const shares: number[] = [];
   for (let at = 0; at + KINDS.length <= level.weights.length; at += KINDS.length) {
@@ -18,10 +15,7 @@ export function atomShares(level: Pick<OrbitalLevel, "weights">): number[] {
   return shares;
 }
 
-/**
- * @param level an orbital
- * @returns how much of it is in s functions, in p functions and in d and higher, over all atoms, which is its character
- */
+/** An orbital's character: its total weight in s, p and d-and-higher functions, over all atoms. */
 export function characterOf(level: Pick<OrbitalLevel, "weights">): number[] {
   const totals = KINDS.map(() => 0);
   level.weights.forEach((weight, i) => {
@@ -30,12 +24,7 @@ export function characterOf(level: Pick<OrbitalLevel, "weights">): number[] {
   return totals;
 }
 
-/**
- * How many atoms an orbital is spread over.
- *
- * @param level an orbital
- * @returns the effective number of atoms it is on, or zero if it is on none
- */
+/** The effective number of atoms an orbital spreads over (inverse participation ratio); zero if none. */
 export function participation(level: Pick<OrbitalLevel, "weights">): number {
   const shares = atomShares(level);
   const total = shares.reduce((sum, share) => sum + share, 0);
@@ -45,18 +34,13 @@ export function participation(level: Pick<OrbitalLevel, "weights">): number {
 
 /** The molecule an orbital is mostly on. */
 export interface Dominant {
-  /** Which molecule, by its place in the list given. */
+  /** Index in the molecules list given. */
   molecule: number;
-  /** How much of the orbital is on it, from zero to one. */
+  /** Fraction of the orbital on it, 0 to 1. */
   share: number;
 }
 
-/**
- * @param level an orbital
- * @param atoms the atoms the orbital's weights are of, in order
- * @param molecules the atoms of each molecule
- * @returns the molecule most of the orbital is on, or null if there are no molecules or the orbital is on none of them
- */
+/** The molecule holding most of the orbital, or null if none does. */
 export function dominantMolecule(level: Pick<OrbitalLevel, "weights">, atoms: readonly string[], molecules: readonly (readonly string[])[]): Dominant | null {
   const shares = atomShares(level);
   const total = shares.reduce((sum, share) => sum + share, 0);
@@ -70,45 +54,29 @@ export function dominantMolecule(level: Pick<OrbitalLevel, "weights">, atoms: re
   return best;
 }
 
-/** How far apart an orbital is for the two spins. */
+/** The spin-up energy less the spin-down energy of one orbital. */
 export interface Splitting {
-  /** Which orbital of each set, counting from the lowest in energy at zero. */
+  /** Index within each set, from 0 at the lowest energy. */
   index: number;
-  /** The spin-up energy less the spin-down energy, in hartree. */
+  /** In hartree. */
   split: number;
 }
 
-/**
- * @param alpha the spin-up set of orbitals
- * @param beta the spin-down set, of the same molecule
- * @returns for each orbital that both sets have, how much higher the spin-up one is than the spin-down one, which says how strongly the
- *     electrons of an open-shell molecule polarise: zero for a closed-shell one
- */
+/** The spin-up minus spin-down energy of each orbital; zero for a closed shell. */
 export function spinSplittings(alpha: { levels: readonly OrbitalLevel[] }, beta: { levels: readonly OrbitalLevel[] }): Splitting[] {
   const count = Math.min(alpha.levels.length, beta.levels.length);
   return Array.from({ length: count }, (_, index) => ({ index, split: (alpha.levels[index] as OrbitalLevel).energy - (beta.levels[index] as OrbitalLevel).energy }));
 }
 
-/** The bars of the localisation chart, and what a click on each of them means. */
 export interface LocalisationBars {
   bars: Bar[];
-  /** The orbital each bar is of, by its place relative to the gap, which is what is chosen when the bar is clicked. */
+  /** The orbital each bar is of, relative to the gap. */
   choices: Map<string, OrbitalChoice>;
-  /** The bars of the orbitals that are drawn now. */
+  /** The bars of the orbitals drawn now. */
   picked: Set<string>;
 }
 
-/**
- * Makes the bars of how many atoms each orbital is spread over, one for each orbital of each set, and says which orbital a click on each
- * chooses and which bars are of the orbitals that are drawn now.
- *
- * @param channels the sets of orbitals to make bars of, which may be only those near the gap
- * @param selected the orbital drawn, or null if none is
- * @param count how many orbitals are drawn, counted outward from the one chosen, or null for every one
- * @param molecules the atoms of each molecule, to say which one holds most of an orbital of everything together
- * @param nameOfMolecule names a molecule from an atom of it
- * @returns the bars, with what choosing each means
- */
+/** Bars of how many atoms each orbital spreads over; `selected` is null if none is drawn, `count` null for all. */
 export function localisationBars(
   channels: readonly (Omit<OrbitalChannel, "levels"> & { levels: readonly OrbitalLevel[] })[],
   selected: OrbitalChoice | null,
@@ -144,23 +112,13 @@ export function localisationBars(
   return { bars, choices, picked };
 }
 
-/** The sigma and pi share of each orbital, as bars, and what a click on each means. */
+/** The sigma and pi share of each orbital, as bars. */
 export interface PiBars extends LocalisationBars {
-  /** How far the atoms lie off their plane, for each set that has a plane, in angstroms; used to say why there are no bars. */
+  /** Atoms' distance off their plane for each set that has one, in ångströms. */
   flatness: number[];
 }
 
-/**
- * Makes the bars of how much of each orbital is sigma and how much is pi, one for each orbital of each flat set, and says which orbital a click
- * on each chooses and which bars are of the orbitals that are drawn now. A set whose atoms do not lie flat has no bars, since sigma and pi mean
- * nothing for it.
- *
- * @param channels the sets of orbitals to make bars of, which may be only those near the gap
- * @param selected the orbital drawn, or null if none is
- * @param count how many orbitals are drawn, counted outward from the one chosen, or null for every one
- * @param nameOfMolecule names a molecule from an atom of it
- * @returns the bars, with what choosing each means
- */
+/** Bars per orbital showing its sigma and pi share; a set whose atoms are not flat has none. */
 export function piBars(
   channels: readonly (Omit<OrbitalChannel, "levels"> & { levels: readonly OrbitalLevel[] })[],
   selected: OrbitalChoice | null,

@@ -15,13 +15,9 @@ final class InitialGuess
     }
 
     /**
-     * A guess at the Fock matrix that does not need a density, from the generalised Wolfsberg-Helmholz approximation: each
-     * off-diagonal element is the overlap between two functions times the mean of their core energies, scaled up. It puts
-     * the electrons where bonding is rather than where the core Hamiltonian would.
+     * Returns a symmetric Fock guess from the generalised Wolfsberg-Helmholz approximation, which needs no density.
      *
-     * @param core the one-electron Hamiltonian
-     * @param overlap the overlap of the basis functions
-     * @return the guess, which is symmetric
+     * <p>Each off-diagonal element is the overlap times the mean of the two core energies, scaled up.
      */
     static Matrix fock(Matrix core, Matrix overlap)
     {

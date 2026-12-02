@@ -7,11 +7,9 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * A group of atoms that is treated as one molecule in an interaction-energy calculation.
+ * A group of atoms treated as one molecule in an interaction-energy calculation.
  *
- * @param elements the element symbol of each atom
- * @param positions the position of each atom, in bohr
- * @param charge the total charge of the fragment
+ * @param positions in bohr
  */
 public record Fragment(List<String> elements, List<Vec3> positions, int charge)
 {
@@ -31,18 +29,12 @@ public record Fragment(List<String> elements, List<Vec3> positions, int charge)
         positions = List.copyOf(positions);
     }
 
-    /**
-     * @return the number of atoms
-     */
     public int size()
     {
         return elements.size();
     }
 
-    /**
-     * @param other the fragment to join this one to
-     * @return the atoms of this fragment followed by those of {@code other}, with their charges added
-     */
+    /** Returns the atoms of this fragment followed by those of {@code other}, with their charges added. */
     public Fragment plus(Fragment other)
     {
         List<String> joinedElements = new ArrayList<>(elements);

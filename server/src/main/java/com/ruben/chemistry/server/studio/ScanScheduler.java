@@ -8,9 +8,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-/**
- * Scans the interaction energy of two of a session's molecules along a hydrogen bond.
- */
+/** Scans the interaction energy of two of a session's molecules along a hydrogen bond. */
 public final class ScanScheduler implements AutoCloseable
 {
     /** How long a session must be left alone before its scan is calculated. */
@@ -19,20 +17,12 @@ public final class ScanScheduler implements AutoCloseable
     private final JobScheduler<ScanReport> jobs;
     private final Function<ScfListener, PartialChargeModel> charges;
 
-    /**
-     * Assigns each molecule's charges with the studio's automatic Hartree-Fock model.
-     *
-     * @param debounce how long a session must be left alone before its scan is calculated
-     */
+    /** Charges come from the studio's Mulliken model. */
     public ScanScheduler(Duration debounce)
     {
         this(new JobScheduler<>(debounce), listener -> ChargeModels.create(ChargeModels.MULLIKEN, listener));
     }
 
-    /**
-     * @param debounce how long a session must be left alone before its scan is calculated
-     * @param charges makes the model that assigns each molecule's charges, given what to tell how it is getting on
-     */
     public ScanScheduler(Duration debounce, Function<ScfListener, PartialChargeModel> charges)
     {
         this(new JobScheduler<>(debounce), Objects.requireNonNull(charges, "charges"));
@@ -44,10 +34,7 @@ public final class ScanScheduler implements AutoCloseable
         this.charges = charges;
     }
 
-    /**
-     * @param session the session to scan
-     * @param deliver told the result, from another thread, only if it is not out of date
-     */
+    /** Requests a scan; {@code deliver} runs on another thread, only if the result is current. */
     public void schedule(StudioSession session, Consumer<ScanReport> deliver)
     {
         jobs.schedule(session,

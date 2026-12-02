@@ -20,7 +20,7 @@ import type {StudioSocket} from "./studioSocket";
 import type {EditResult, SubmitResult} from "./types";
 import type {SessionLink} from "./useSocket";
 
-/** The edits of the structure, each sent to the session on the version the one before left. */
+/** The structure edits, each sent on the version the previous one left. */
 export interface Edits {
   serially: <T>(task: () => Promise<T>) => Promise<T>;
 
@@ -48,10 +48,7 @@ export interface Edits {
   clearHistory: () => Promise<EditResult>;
 }
 
-/**
- * @param change what was changed about an atom
- * @returns the fields it changed, in words, for the activity log
- */
+/** The fields a change to an atom touched, in words. */
 function describeChange(change: AtomChange): string {
   const fields = [change.element !== undefined && "the element", change.charge !== undefined && "the charge", change.isotope !== undefined && "the isotope"];
   return fields.filter(Boolean).join(" and ");
@@ -96,10 +93,9 @@ export function useEdits({ socketRef, held, adopt, note }: SessionLink): Edits {
   }, []);
 
   /**
-   * Puts atoms at positions, in one patch.`
+   * Puts atoms at positions, in one patch.
    *
-   * @param moves the atoms and where to put each
-   * @param commit whether this ends the edit it belongs to; a patch that does not is part of a drag
+   * @param commit false while the patch is part of a drag
    */
   const send = useCallback(
     (moves: AtomMove[], commit: boolean): Promise<EditResult> =>
@@ -118,7 +114,7 @@ export function useEdits({ socketRef, held, adopt, note }: SessionLink): Edits {
             return { kind: "conflict" };
           }
 
-          // a resync that landed meanwhile is authoritative, and already says where the atom is
+          // a resync that landed meanwhile already holds the atom's position
           if (held.current?.version === base.version) {
             adopt(applyAck(base, moves, reply));
           }
@@ -156,7 +152,7 @@ export function useEdits({ socketRef, held, adopt, note }: SessionLink): Edits {
             return { kind: "conflict" };
           }
 
-          // a resync that landed meanwhile is authoritative, and already says what the structure is
+          // a resync that landed meanwhile already holds the structure
           if (held.current?.version === base.version) {
             adopt(reply.state);
           }
@@ -215,8 +211,7 @@ export function useEdits({ socketRef, held, adopt, note }: SessionLink): Edits {
   /**
    * Asks the server to reshape a bond.
    *
-   * @param ask makes the request, given the socket and the state it is made on
-   * @param message what to say in the log when it is done, or null to say nothing, as for part of a drag
+   * @param message what to log when done, or null for nothing
    */
   const reshape = useCallback(
     (ask: (socket: StudioSocket, base: SessionState) => Promise<BondEditAck | SessionConflict>, message: string | null): Promise<EditResult> =>
@@ -235,7 +230,7 @@ export function useEdits({ socketRef, held, adopt, note }: SessionLink): Edits {
             return { kind: "conflict" };
           }
 
-          // a resync that landed meanwhile is authoritative, and already says where the atoms are
+          // a resync that landed meanwhile already holds the atoms' positions
           if (held.current?.version === base.version) {
             adopt(applyAck(base, reply.atoms, reply));
           }
@@ -254,8 +249,7 @@ export function useEdits({ socketRef, held, adopt, note }: SessionLink): Edits {
   /**
    * Sends a change to a bond.
    *
-   * @param edit what to change it to
-   * @param commit whether this ends the edit it belongs to; a change that does not is part of a drag
+   * @param commit false while the change is part of a drag
    */
   const sendBond = useCallback(
     (edit: BondEdit, commit: boolean): Promise<EditResult> => {
@@ -294,8 +288,7 @@ export function useEdits({ socketRef, held, adopt, note }: SessionLink): Edits {
   /**
    * Puts the molecule at a pose.
    *
-   * @param pose where to put it
-   * @param commit whether this ends the edit it belongs to; a patch that does not is part of a drag
+   * @param commit false while the patch is part of a drag
    */
   const sendPose = useCallback(
     (pose: Pose, commit: boolean): Promise<EditResult> =>
@@ -314,7 +307,7 @@ export function useEdits({ socketRef, held, adopt, note }: SessionLink): Edits {
             return { kind: "conflict" };
           }
 
-          // a resync that landed meanwhile is authoritative, and already says where the molecule is
+          // a resync that landed meanwhile already holds the molecule's pose
           if (held.current?.version === base.version) {
             adopt({
               ...base,
@@ -357,7 +350,7 @@ export function useEdits({ socketRef, held, adopt, note }: SessionLink): Edits {
             return { kind: "conflict" };
           }
 
-          // a resync that landed meanwhile is authoritative, and already says what is locked
+          // a resync that landed meanwhile already holds the locks
           if (held.current?.version === base.version) {
             adopt({ ...base, version: reply.version, locked: reply.locked, saved_molecule_id: reply.saved_molecule_id });
           }
@@ -388,7 +381,7 @@ export function useEdits({ socketRef, held, adopt, note }: SessionLink): Edits {
             return { kind: "conflict" };
           }
 
-          // the answer is only the atoms that moved; a resync that landed meanwhile already says where they are
+          // only moved atoms are returned; a resync that landed meanwhile already holds them
           if (held.current?.version === base.version) {
             adopt(applyAck(base, reply.atoms, reply, reply.transform));
           }

@@ -8,10 +8,7 @@ import java.util.List;
  * A regular grid of points in space.
  *
  * @param origin the point with all indices zero, in ångström
- * @param spacing the distance between neighbouring points, in ångström
- * @param nx the number of points along x
- * @param ny the number of points along y
- * @param nz the number of points along z
+ * @param spacing between neighbouring points, in ångström
  */
 public record FieldGrid(Vec3 origin, double spacing, int nx, int ny, int nz)
 {
@@ -32,9 +29,8 @@ public record FieldGrid(Vec3 origin, double spacing, int nx, int ny, int nz)
      *
      * @param points the positions to hold, in ångström
      * @param margin how far beyond the points the grid reaches, in ångström
-     * @param longestSide the most points along the longest side, which sets how fine the grid is for a large molecule
-     * @param finest the least spacing, in ångström, however small the molecule is
-     * @return the grid
+     * @param longestSide the most points along the longest side, which coarsens the grid for a large molecule
+     * @param finest the least spacing in ångström, however small the molecule
      * @throws IllegalArgumentException if there are no points
      */
     public static FieldGrid around(List<Vec3> points, double margin, int longestSide, double finest)
@@ -67,31 +63,19 @@ public record FieldGrid(Vec3 origin, double spacing, int nx, int ny, int nz)
         return (int) Math.ceil(extent / spacing) + 1;
     }
 
-    /**
-     * @return how many points the grid has
-     */
+    /** Returns how many points the grid has. */
     public int size()
     {
         return nx * ny * nz;
     }
 
-    /**
-     * @param i the index along x
-     * @param j the index along y
-     * @param k the index along z
-     * @return where that point is, in ångström
-     */
+    /** Returns the position of point (i, j, k) in ångström. */
     public Vec3 pointAt(int i, int j, int k)
     {
         return new Vec3(origin.x() + i * spacing, origin.y() + j * spacing, origin.z() + k * spacing);
     }
 
-    /**
-     * @param i the index along x
-     * @param j the index along y
-     * @param k the index along z
-     * @return the position of the point in a list of values that runs along x fastest, then y, then z
-     */
+    /** Returns the index of point (i, j, k) in a value list running x fastest, then y, then z. */
     public int indexOf(int i, int j, int k)
     {
         return (k * ny + j) * nx + i;

@@ -13,19 +13,13 @@ class AngleFanTest
 {
     private static final double TOLERANCE = 1e-9;
 
-    /**
-     * @param radians an angle in radians
-     * @return the same direction in degrees, from zero up to but not including a whole turn
-     */
+    /** The direction in degrees, from zero up to but not including a whole turn. */
     private static double degrees(double radians)
     {
         return Math.toDegrees(AngleFan.normalise(radians));
     }
 
-    /**
-     * @param directions the directions to check, in radians
-     * @param expected the degrees each of them should point in, in order
-     */
+    /** Checks the directions, in radians, point at the expected degrees in order. */
     private static void assertDegrees(List<Double> directions, double... expected)
     {
         assertThat(directions).hasSize(expected.length);

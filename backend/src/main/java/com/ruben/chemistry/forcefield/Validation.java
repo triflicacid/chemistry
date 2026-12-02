@@ -1,8 +1,6 @@
 package com.ruben.chemistry.forcefield;
 
-/**
- * Checks shared by the force field's value types.
- */
+/** Checks shared by the force field's value types. */
 final class Validation
 {
     private Validation()
@@ -10,7 +8,8 @@ final class Validation
     }
 
     /**
-     * @param value a number
+     * Rejects a number that is not finite.
+     *
      * @param name what the number is, for the error message
      * @throws IllegalArgumentException if {@code value} is not finite
      */

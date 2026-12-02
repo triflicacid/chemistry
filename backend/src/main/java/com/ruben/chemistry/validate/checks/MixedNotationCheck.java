@@ -10,10 +10,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/**
- * Reports {@link Rule#AROMATIC_RING_MIXED_NOTATION}: a ring written with aromatic bonds for some
- * of its bonds and alternating ones for the rest.
- */
+/** Reports {@link Rule#AROMATIC_RING_MIXED_NOTATION}: a ring written with aromatic bonds for some bonds and alternating ones for the rest. */
 public final class MixedNotationCheck implements Check
 {
     @Override

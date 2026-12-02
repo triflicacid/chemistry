@@ -8,9 +8,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The basis functions of one molecule in one shape.
+ * The basis functions of one molecule conformer.
  *
- * @param functions the basis functions, atom by atom in site order and shell by shell in library order
+ * @param functions ordered atom by atom in site order, then shell by shell in library order
  * @param siteOfFunction the site index of the atom each function is centred on
  */
 public record BasisSet(List<ContractedGaussian> functions, List<Integer> siteOfFunction)
@@ -26,10 +26,8 @@ public record BasisSet(List<ContractedGaussian> functions, List<Integer> siteOfF
     }
 
     /**
-     * @param structure the molecule, with positions in ångström
-     * @param conformer the index of the shape to use
-     * @param library the basis set to take each element's shells from
-     * @return the basis functions, centred on the atoms with positions converted to bohr
+     * Builds the basis functions centred on the atoms, converting positions from ångström to bohr.
+     *
      * @throws IllegalArgumentException if an element is not in the library or the conformer does not exist
      */
     public static BasisSet build(Structure3D structure, int conformer, BasisLibrary library)
@@ -58,9 +56,6 @@ public record BasisSet(List<ContractedGaussian> functions, List<Integer> siteOfF
         return new BasisSet(functions, siteOfFunction);
     }
 
-    /**
-     * @return the number of basis functions
-     */
     public int size()
     {
         return functions.size();

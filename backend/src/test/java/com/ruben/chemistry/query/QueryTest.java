@@ -119,8 +119,7 @@ class QueryTest
         @Test
         void findMatches_does_not_duplicate_an_occurrence_both_patterns_found()
         {
-            // propane: both patterns match the 2 terminal carbons, so the union still has 3
-            // entries (one per carbon), not 5
+            // propane: both patterns match the 2 terminal carbons, so the union has 3 entries, not 5
             MatchingQuery either = query("[#6]").or(query("[CH3]"));
 
             assertThat(either.findMatches(molecule("CCC"))).hasSize(3);
@@ -158,8 +157,7 @@ class QueryTest
         @Test
         void matches_when_both_patterns_occur_but_find_different_occurrences()
         {
-            // propane: [#6] matches all 3 carbons, [CH3] only the 2 terminal ones -
-            // the middle carbon is found by exactly one of the two
+            // propane: [#6] matches all 3 carbons, [CH3] the 2 terminal ones, so the middle one is found once
             MatchingQuery partiallyShared = query("[#6]").exclusiveOr(query("[CH3]"));
 
             assertThat(partiallyShared.matches(molecule("CCC"))).isTrue();

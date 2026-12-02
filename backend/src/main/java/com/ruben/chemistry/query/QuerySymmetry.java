@@ -13,17 +13,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Finds symmetries of a query relative to a particular target molecule.
- * <p>
- * Two query positions are considered interchangeable when swapping them
- * preserves their degrees, accepted target atoms, and accepted target bonds.
- * The resulting permutations therefore describe equivalent query
- * assignments for the supplied molecule, rather than intrinsic symmetries
- * of the query or automorphisms of the molecule itself.
- * <p>
- * Queries containing atom chirality or double-bond stereochemistry are
- * not supported, as stereochemistry needs to be relative to atom bindings,
- * and this just involves atom predicates.
+ * Symmetries of a query relative to a target molecule.
+ * Two positions are interchangeable when swapping them preserves their degrees, accepted atoms and accepted bonds.
+ * Queries declaring chirality or double-bond stereo are not supported.
  */
 final class QuerySymmetry
 {
@@ -35,7 +27,7 @@ final class QuerySymmetry
     /** Caps the work spent on a highly symmetric query; a subset of the symmetries still prunes soundly. */
     private static final int MAX_PERMUTATIONS = 64;
 
-    /** The non-identity symmetries of the query, mapping each position index to its permuted position index. */
+    /** The non-identity symmetries, mapping each position index to its permuted position index. */
     private final List<int[]> permutations;
 
     /** Maps each query atom to its index in the list returned by {@link Query#atoms()}. */
@@ -56,16 +48,10 @@ final class QuerySymmetry
         Arrays.fill(this.boundTo, UNBOUND);
     }
 
-    /**
-     * Creates the query symmetries that are valid for the supplied target molecule.
-     *
-     * @param query the query whose positions are compared
-     * @param molecule the target molecule against which symmetry is evaluated
-     * @return the target-relative query symmetries, or {@link #NONE} when symmetry analysis is not supported for the query
-     */
+    /** The symmetries valid for {@code molecule}, or {@link #NONE} when the query is unsupported. */
     static QuerySymmetry of(Query query, Molecule molecule)
     {
-        // if any stereochemistry, ABORT
+        // stereochemistry is unsupported
         if (!query.declaredChirality().isEmpty() || !query.declaredDoubleBondStereo().isEmpty())
         {
             return NONE;
@@ -86,12 +72,7 @@ final class QuerySymmetry
         return new QuerySymmetry(permutations, indexBy(positions), indexBy(molecule.atoms()));
     }
 
-    /**
-     * @param query the pattern whose symmetries to find
-     * @param molecule the molecule the query will be matched against
-     * @param positions the query's atom positions
-     * @return every permutation of {@code positions} that preserves the query, leaving out the identity
-     */
+    /** Every non-identity permutation of {@code positions} that preserves the query. */
     private static List<int[]> permutationsOf(Query query, Molecule molecule, List<QueryAtom> positions)
     {
         int size = positions.size();
@@ -127,11 +108,7 @@ final class QuerySymmetry
         return true;
     }
 
-    /**
-     * @param query the pattern the positions belong to
-     * @param positions the query's atom positions
-     * @return the number of bonds each of {@code positions} has, by position index
-     */
+    /** The bond count of each position, by position index. */
     private static int[] degreesOf(Query query, List<QueryAtom> positions)
     {
         int[] degrees = new int[positions.size()];
@@ -142,11 +119,7 @@ final class QuerySymmetry
         return degrees;
     }
 
-    /**
-     * @param molecule the molecule to test against
-     * @param positions the query's atom positions
-     * @return the real atoms each of {@code positions} accepts, by position index
-     */
+    /** The real atoms each position accepts, by position index. */
     private static List<BitSet> acceptedAtomsOf(Molecule molecule, List<QueryAtom> positions)
     {
         List<BitSet> acceptedAtoms = new ArrayList<>(positions.size());
@@ -157,11 +130,7 @@ final class QuerySymmetry
         return acceptedAtoms;
     }
 
-    /**
-     * @param query the pattern the positions belong to
-     * @param positions the query's atom positions
-     * @return the query bond joining each pair of positions, by their two indices in either order (symmetric)
-     */
+    /** The query bond joining each pair of position indices, symmetric, or {@code null} where unbonded. */
     private static QueryBond[][] joiningBonds(Query query, List<QueryAtom> positions)
     {
         int size = positions.size();
@@ -178,11 +147,7 @@ final class QuerySymmetry
         return joining;
     }
 
-    /**
-     * @param molecule the molecule to test against
-     * @param query the pattern whose bonds to test
-     * @return the real bonds each of {@code query}'s bonds accepts, keyed by bond reference identity
-     */
+    /** The real bonds each query bond accepts, keyed by bond identity. */
     private static Map<QueryBond, BitSet> acceptedBondsOf(Molecule molecule, Query query)
     {
         Map<QueryBond, BitSet> acceptedBonds = new IdentityHashMap<>();
@@ -193,13 +158,7 @@ final class QuerySymmetry
         return acceptedBonds;
     }
 
-    /**
-     * Numbers a list by position, starting at 0
-     *
-     * @param items the items to number, in the order giving each its index
-     * @param <T> the type of item
-     * @return the index of each of {@code items}
-     */
+    /** Maps each item, by identity, to its index in the list. */
     private static <T> Map<T, Integer> indexBy(List<T> items)
     {
         Map<T, Integer> indices = new IdentityHashMap<>();
@@ -210,11 +169,7 @@ final class QuerySymmetry
         return indices;
     }
 
-    /**
-     * @param molecule the molecule to test against
-     * @param position the query position to test
-     * @return the real atoms of {@code molecule} that {@code position} accepts, by atom index
-     */
+    /** The atoms of {@code molecule} that {@code position} accepts, by atom index. */
     private static BitSet accepted(Molecule molecule, QueryAtom position)
     {
         List<Atom> atoms = molecule.atoms();
@@ -229,11 +184,7 @@ final class QuerySymmetry
         return set;
     }
 
-    /**
-     * @param molecule the molecule to test against
-     * @param bond the query bond to test
-     * @return the real bonds of {@code molecule} that {@code bond} accepts, by bond index
-     */
+    /** The bonds of {@code molecule} that {@code bond} accepts, by bond index. */
     private static BitSet accepted(Molecule molecule, QueryBond bond)
     {
         List<Bond> bonds = molecule.bonds();
@@ -248,15 +199,7 @@ final class QuerySymmetry
         return set;
     }
 
-    /**
-     * @param permutation the permutation being built, filled below {@code position}
-     * @param position the position being mapped
-     * @param target the target it would be mapped to
-     * @param joining the query bond between each pair of positions, or {@code null}
-     * @param acceptedBonds the real bonds each query bond accepts
-     * @return {@code true} if mapping {@code position} to {@code target} keeps every bond to an
-     *     already-permuted position, joined by a bond accepting the same real bonds
-     */
+    /** Whether mapping {@code position} to {@code target} keeps every bond to an already-permuted position. */
     private static boolean bondsAgree(
             int[] permutation,
             int position,
@@ -264,12 +207,12 @@ final class QuerySymmetry
             QueryBond[][] joining,
             Map<QueryBond, BitSet> acceptedBonds)
     {
-        // only the positions already mapped; a later one tests its pair with this one when its turn comes
+        // later positions test their pair with this one in their turn
         for (int earlier = 0; earlier < position; earlier++)
         {
             QueryBond before = joining[position][earlier];
             QueryBond after = joining[target][permutation[earlier]];
-            // the mapped pair has to be bonded exactly when this pair is
+            // the mapped pair must be bonded exactly when this pair is
             if ((before == null) != (after == null))
             {
                 return false;
@@ -282,20 +225,12 @@ final class QuerySymmetry
         return true;
     }
 
-    /**
-     * @return the number of non-identity symmetries found
-     */
     int symmetryCount()
     {
         return permutations.size();
     }
 
-    /**
-     * Records that a position has been bound.
-     *
-     * @param position the query position just bound
-     * @param atom the real atom it was bound to
-     */
+    /** Records that a position is bound to a real atom. */
     void bind(QueryAtom position, Atom atom)
     {
         Integer index = positionIndices.get(position);
@@ -305,11 +240,7 @@ final class QuerySymmetry
         }
     }
 
-    /**
-     * Undoes a {@link #bind}
-     *
-     * @param position the query position no longer bound
-     */
+    /** Undoes a {@link #bind}. */
     void unbind(QueryAtom position)
     {
         Integer index = positionIndices.get(position);
@@ -320,15 +251,8 @@ final class QuerySymmetry
     }
 
     /**
-     * Decides whether the assignment bound so far is the one worth exploring, of the several
-     * equivalent assignments these symmetries produce over the same real atoms.
-     * The current assignment is dictated by {@link #bind}/{@link #unbind}.
-     * <p>
-     * E.g., matching {@code CC} against ethane binds its two positions to the two carbons either way round;
-     * this method would keep the way round taking the first carbon for the first position, and abandons the branch below the other.
-     *
-     * @return {@code true} if the search should continue below what is currently bound, or
-     *     {@code false} once an equivalent assignment coming earlier makes this branch redundant
+     * Whether the current binding is the first of its symmetric equivalents, so the search can continue below it.
+     * For example {@code CC} against ethane keeps the order taking the first carbon first.
      */
     boolean comesFirst()
     {
@@ -342,10 +266,7 @@ final class QuerySymmetry
         return true;
     }
 
-    /**
-     * @param permutation one of this query's symmetries
-     * @return {@code false} only once {@code permutation} is known to give an equivalent assignment that comes first
-     */
+    /** False only once the permutation gives an equivalent assignment that comes first. */
     private boolean comesFirstUnder(int[] permutation)
     {
         for (int i = 0; i < permutation.length; i++)
@@ -354,16 +275,16 @@ final class QuerySymmetry
             int theirs = boundTo[permutation[i]];
             if (mine == UNBOUND || theirs == UNBOUND)
             {
-                // nothing to compare yet, so nothing to rule this assignment out
+                // nothing to compare yet
                 return true;
             }
-            // the first position whose atoms differ decides, as a lexicographic comparison of the two assignments
+            // the first differing position decides, as a lexicographic comparison
             if (mine != theirs)
             {
                 return mine < theirs;
             }
         }
-        // the permutation maps the assignment onto itself, so no equivalent one comes before it
+        // the permutation maps the assignment onto itself
         return true;
     }
 }

@@ -29,11 +29,7 @@ final class StructureExport
         this.strain = strain;
     }
 
-    /**
-     * @param graph the graph to export
-     * @param strain the strain to give the structure
-     * @return the export, with the positions the graph has now standing in for the structure's conformer
-     */
+    /** Exports the graph, with its current positions standing in for the structure's conformer. */
     static StructureExport of(Graph graph, double strain)
     {
         Molecule molecule = graph.molecule();
@@ -42,7 +38,7 @@ final class StructureExport
         absorbed.values().forEach(gone::addAll);
         List<Atom> kept = molecule.atoms().stream().filter(atom -> !gone.contains(atom)).toList();
 
-        // the collapsed molecule lists the hydrogens it implies atom by atom, after every atom it holds
+        // the collapsed molecule lists implied hydrogens after all the atoms
         List<String> order = new ArrayList<>();
         kept.forEach(atom -> order.add(graph.atomIds().get(atom)));
         for (Atom atom : kept)
@@ -55,26 +51,19 @@ final class StructureExport
         return new StructureExport(counted, shape, List.copyOf(order), strain);
     }
 
-    /**
-     * @return the graph's molecule with its hydrogens taken back into counts, which is how it is stored
-     */
+    /** The graph's molecule with hydrogens taken back into counts. */
     Molecule collapsed()
     {
         return collapsed;
     }
 
-    /**
-     * @return the atom each site of {@link #structure} is, in site order
-     */
+    /** The atom of each site, in site order. */
     List<String> sites()
     {
         return nodeAtoms;
     }
 
-    /**
-     * @param geometry where each atom is now
-     * @return the structure, whose positions are the ones given, not recentred
-     */
+    /** The structure with the given positions, not recentred. */
     Structure3D structure(Map<String, Vec3> geometry)
     {
         List<Vec3> positions = new ArrayList<>(nodeAtoms.size());
@@ -83,10 +72,7 @@ final class StructureExport
         return new Structure3D(shape.sites(), shape.connections(), List.of(new Structure3D.Conformer(strain, positions)));
     }
 
-    /**
-     * @param locked the atoms that are locked
-     * @return the position in the structure of each locked atom
-     */
+    /** The position in the structure of each locked atom. */
     Set<Integer> lockedSites(Set<String> locked)
     {
         Set<Integer> sites = new LinkedHashSet<>();

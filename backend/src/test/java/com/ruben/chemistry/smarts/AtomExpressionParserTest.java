@@ -470,8 +470,7 @@ class AtomExpressionParserTest
         @Test
         void throws_for_a_trailing_unconsumed_token()
         {
-            // OR with nothing valid left dangling after it would be caught by parseUnary instead;
-            // this exercises the top-level leftover-token check with two complete expressions
+            // two complete expressions exercise the top-level leftover-token check, not parseUnary
             assertThatThrownBy(() -> parse(element("C"), element("O"), OR))
                 .isInstanceOf(InvalidNotationException.class);
         }
@@ -487,7 +486,7 @@ class AtomExpressionParserTest
         @Test
         void throws_when_an_expression_start_has_no_matching_end_marker()
         {
-            // detecting this is now the resolver's own job - it's the one walking the span
+            // detecting this is the resolver's own job, as it walks the span
             Query irrelevant = new Query.Builder().addAtom(new QueryAtom(AtomPredicates.any())).build();
 
             assertThatThrownBy(() -> result(List.of(EXPRESSION_START, atom("C")), fixedResult(irrelevant)))

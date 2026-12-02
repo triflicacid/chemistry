@@ -1,8 +1,6 @@
 package com.ruben.chemistry.render;
 
-/**
- * How an atom itself is drawn.
- */
+/** How an atom is drawn. */
 public enum AtomShape
 {
     /** As its element symbol. */

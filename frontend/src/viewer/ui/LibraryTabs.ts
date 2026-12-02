@@ -1,12 +1,7 @@
 import type { ChemistryApi } from "../../api/ChemistryApi";
 import { libraryAction, libraryCell, libraryRow, type LibraryTab } from "./LibraryDialog";
 
-/**
- * The molecules to draw.
- *
- * @param api the server to search
- * @param insert shows a molecule in a panel of its own
- */
+/** The molecules tab; `insert` opens a molecule in a new panel. */
 export function moleculeTab(api: ChemistryApi, insert: (smiles: string) => Promise<void> | void): LibraryTab {
   return {
     label: "Molecules",
@@ -26,13 +21,7 @@ export function moleculeTab(api: ChemistryApi, insert: (smiles: string) => Promi
   };
 }
 
-/**
- * The SMARTS patterns to search molecules with.
- *
- * @param api the server to search
- * @param apply searches the molecules on the page for a pattern
- * @param insert shows a molecule in a panel of its own
- */
+/** The SMARTS patterns tab; `apply` searches the page's molecules and `insert` opens a molecule in a new panel. */
 export function queryTab(
   api: ChemistryApi,
   apply: (smarts: string) => void,

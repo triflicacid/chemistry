@@ -8,15 +8,15 @@ export interface StudioRing {
   readonly info: RingInfo;
   /** The pi system the ring is part of. */
   readonly system: SystemInfo | null;
-  /** The ring's atoms, in the order of `info.atoms`, which is also the order of `info.spans`. */
+  /** The ring's atoms, ordered like `info.atoms` and `info.spans`. */
   readonly atoms: readonly string[];
   readonly bonds: readonly string[];
-  /** The atoms and bonds of every ring fused into the same pi system, this ring's own included. */
+  /** The atoms and bonds of all rings fused into this ring's pi system, itself included. */
   readonly systemAtoms: readonly string[];
   readonly systemBonds: readonly string[];
 }
 
-/** The session's atom or bond id as an index into the metadata, which numbers from zero. */
+/** The session's atom or bond id as a zero-based metadata index. */
 export function indexOfId(id: string, prefix: "a" | "b"): number | null {
   if (!id.startsWith(prefix)) {
     return null;
@@ -77,33 +77,17 @@ export class Chemistry {
     rings.forEach((ring) => this.byId.set(ring.id, ring));
   }
 
-  /**
-   * Finds a ring.
-   *
-   * @param id a ring identifier
-   * @returns the ring, or undefined if there is none
-   */
+  /** Finds a ring by identifier, or undefined if there is none. */
   ring(id: string): StudioRing | undefined {
     return this.byId.get(id);
   }
 
-  /**
-   * Finds the rings an atom or bond is part of.
-   *
-   * @param kind whether `id` names an atom or a bond
-   * @param id the atom or bond identifier
-   * @returns the rings, in the order the metadata lists them
-   */
+  /** Finds the rings an atom or bond (per `kind`) is part of, in metadata order. */
   ringsOf(kind: "atom" | "bond", id: string): StudioRing[] {
     return this.rings.filter((ring) => (kind === "atom" ? ring.atoms : ring.bonds).includes(id));
   }
 
-  /**
-   * Finds the rings that share a pi system with a ring.
-   *
-   * @param ring the ring
-   * @returns every other ring fused into the same system
-   */
+  /** Finds every other ring fused into the same pi system as a ring. */
   fusedWith(ring: StudioRing): StudioRing[] {
     return ring.info.system === null ? [] : this.rings.filter((other) => other !== ring && other.info.system === ring.info.system);
   }

@@ -24,22 +24,22 @@ final class DebugOverlay
     private static final Colour HOT = Colour.of("#e41a1c");
     private static final Colour PI = Colour.of("#16a085");
 
-    /** How wide a π lobe is drawn, in angstroms, before what it holds is counted. */
+    /** The width of a π lobe in angstroms, before what it holds is counted. */
     private static final double PI_LOBE_RADIUS = 0.08;
 
-    /** How much wider each π electron the lobe holds draws it, in angstroms. */
+    /** The extra width each π electron the lobe holds adds, in angstroms. */
     private static final double PI_LOBE_PER_ELECTRON = 0.04;
 
-    /** How wide the lozenge of a π cloud is drawn across its bond, in angstroms. */
+    /** The width of a π cloud's lozenge across its bond, in angstroms. */
     private static final double PI_CLOUD_WIDTH = 0.22;
 
-    /** How thick it is out of the plane of its system, in angstroms. */
+    /** The thickness of a π cloud's lozenge out of the plane of its system, in angstroms. */
     private static final double PI_CLOUD_THICKNESS = 0.1;
 
-    /** How far along the way to its tip a lobe starts, leaving the nucleus clear. */
+    /** The fraction of the way to its tip where a lobe starts, leaving the nucleus clear. */
     private static final double PI_LOBE_START = 0.15;
 
-    /** How many corners an oval of the π overlays is drawn with. */
+    /** The corners of an oval in the π overlays. */
     private static final int OVAL_CORNERS = 24;
 
     /** The strain at which an atom is tinted as red as it will go. */
@@ -51,9 +51,7 @@ final class DebugOverlay
     {
     }
 
-    /**
-     * @return how far each node is tinted towards red, from 0 to 1; all zero unless strain is shown
-     */
+    /** How far each node is tinted towards red, from 0 to 1, with all zero unless strain is shown. */
     static double[] heat(Projection layout, RenderStyle3D style)
     {
         double[] heat = new double[layout.nodes().size()];
@@ -74,10 +72,10 @@ final class DebugOverlay
     }
 
     /**
-     * @param layout what is being drawn
-     * @param style how it is drawn, which says which overlays are shown
+     * Where each shown overlay's lobes land in the layout's units.
+     *
      * @param shown which nodes are drawn at all
-     * @return where each shown overlay's lobes land in the layout's units, x then y
+     * @return the points, x then y
      */
     static List<double[]> reach(Projection layout, RenderStyle3D style, boolean[] shown)
     {
@@ -119,10 +117,6 @@ final class DebugOverlay
      * Notes where one lobe tip lands, if it is drawn at all.
      *
      * @param points the points collected so far, which this adds to
-     * @param layout what is being drawn
-     * @param shown which nodes are drawn
-     * @param node the node the lobe sits on
-     * @param tip where the lobe reaches
      */
     private static void reached(List<double[]> points, Projection layout, boolean[] shown, int node, Vec3 tip)
     {
@@ -331,16 +325,7 @@ final class DebugOverlay
         }
     }
 
-    /**
-     * Draws the π cloud of each conjugated system.
-     *
-     * @param scene what is being drawn into
-     * @param layout what is being drawn
-     * @param style how it is drawn
-     * @param frame where the drawing's pixels lie
-     * @param shown which nodes are drawn
-     * @param diagnostics what the geometry says, which holds the systems
-     */
+    /** Draws the π cloud of each conjugated system. */
     private static void piSystems(SceneBuilder scene, Projection layout, RenderStyle3D style, SceneRenderer3D.Frame frame, boolean[] shown, Diagnostics diagnostics)
     {
         double ppa = style.pixelsPerAngstrom();
@@ -369,11 +354,7 @@ final class DebugOverlay
         }
     }
 
-    /**
-     * @param layout what is being drawn
-     * @param cloud the cloud over one bond
-     * @return half the lozenge's short axis, in angstroms
-     */
+    /** Half the lozenge's short axis, in angstroms. */
     private static double acrossAsSeen(Projection layout, Diagnostics.PiCloud cloud)
     {
         Camera.Projected top = layout.camera().project(cloud.above());
@@ -384,16 +365,7 @@ final class DebugOverlay
         return PI_CLOUD_WIDTH * (1 - edgeOn) + PI_CLOUD_THICKNESS * edgeOn;
     }
 
-    /**
-     * Draws the p orbital standing on each atom of a conjugated system..
-     *
-     * @param scene what is being drawn into
-     * @param layout what is being drawn
-     * @param style how it is drawn
-     * @param frame where the drawing's pixels lie
-     * @param shown which nodes are drawn
-     * @param diagnostics what the geometry says, which holds the systems
-     */
+    /** Draws the p orbital standing on each atom of a conjugated system. */
     private static void piOrbitals(SceneBuilder scene, Projection layout, RenderStyle3D style, SceneRenderer3D.Frame frame, boolean[] shown, Diagnostics diagnostics)
     {
         double ppa = style.pixelsPerAngstrom();
@@ -418,16 +390,7 @@ final class DebugOverlay
         }
     }
 
-    /**
-     * Labels each conjugated system with what it amounts to, in the middle of its atoms.
-     *
-     * @param scene what is being drawn into
-     * @param layout what is being drawn
-     * @param style how it is drawn
-     * @param frame where the drawing's pixels lie
-     * @param shown which nodes are drawn
-     * @param diagnostics what the geometry says, which holds the systems
-     */
+    /** Labels each conjugated system with what it amounts to, in the middle of its atoms. */
     private static void piLabels(SceneBuilder scene, Projection layout, RenderStyle3D style, SceneRenderer3D.Frame frame, boolean[] shown, Diagnostics diagnostics)
     {
         for (Diagnostics.Conjugation system : diagnostics.conjugations())
@@ -450,11 +413,8 @@ final class DebugOverlay
     /**
      * Draws one lobe of a π orbital, as an oval standing clear of the nucleus.
      *
-     * @param scene what is being drawn into
-     * @param nucleus where the atom the lobe stands on is drawn
-     * @param tip where the lobe reaches
-     * @param electrons how many π electrons that atom lends
-     * @param unit how many pixels an angstrom is at the lobe's depth
+     * @param electrons how many π electrons the atom lends
+     * @param unit the pixels an angstrom takes at the lobe's depth
      */
     private static void lobe(SceneBuilder scene, Point nucleus, Point tip, int electrons, double unit)
     {
@@ -468,8 +428,6 @@ final class DebugOverlay
     /**
      * Draws an oval, as a polygon of the ellipse the two axes give.
      *
-     * @param scene what is being drawn into
-     * @param centre the middle of the oval
      * @param along half of its long axis, which is where it points
      * @param width half of its short axis, in pixels
      */

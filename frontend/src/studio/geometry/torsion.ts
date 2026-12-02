@@ -2,7 +2,7 @@ import type {Vec3} from "../../api/types/structure";
 import {ELEMENTS} from "./elements";
 import type {StateIndex} from "./StateIndex";
 
-/** The atoms a torsion about a bond is measured between: one bonded to each end, which with the bond's two atoms make four. */
+/** The four atoms of a torsion: one bonded to each end of the bond, plus the bond's two. */
 export interface Reference {
   /** The atom bonded to the bond's first atom. */
   first: string;
@@ -10,27 +10,13 @@ export interface Reference {
   second: string;
 }
 
-/**
- * Finds the atoms a torsion about a bond could be measured from at one end. The session checks the choice made from
- * these; this is for offering them.
- *
- * @param index the session's atoms and bonds
- * @param bond the bond
- * @param end which end of the bond
- * @returns the atoms bonded to that end other than the one at the far end of the bond, heaviest first
- */
+/** Lists candidate torsion atoms at one end of a bond, heaviest first. */
 export function referencesAt(index: StateIndex, bond: { first: string; second: string }, end: "first" | "second"): string[] {
   const far = end === "first" ? bond.second : bond.first;
   return heaviestFirst(index, index.neighboursOf(bond[end]).filter((id) => id !== far));
 }
 
-/**
- * Puts atoms in order of weight.
- *
- * @param index the session's atoms
- * @param ids the atoms to order
- * @returns them, heaviest element first, ties in the order given
- */
+/** Puts atoms in order of weight, heaviest element first, ties in the order given. */
 export function heaviestFirst(index: StateIndex, ids: readonly string[]): string[] {
   const number = (id: string) => ELEMENTS.indexOf(index.atoms.get(id)?.element ?? "") + 1;
   return ids
@@ -39,13 +25,7 @@ export function heaviestFirst(index: StateIndex, ids: readonly string[]): string
     .map(({ id }) => id);
 }
 
-/**
- * Chooses the atoms to measure a torsion between when the user has not.
- *
- * @param index the session's atoms and bonds
- * @param bond the bond
- * @returns the heaviest atom bonded to each end, or null if an end has nothing else bonded to it, which leaves no torsion
- */
+/** Picks the heaviest atom at each end of a bond, or null if an end has no other atom. */
 export function defaultReference(index: StateIndex, bond: { first: string; second: string }): Reference | null {
   const [first] = referencesAt(index, bond, "first");
   const [second] = referencesAt(index, bond, "second");
@@ -53,14 +33,11 @@ export function defaultReference(index: StateIndex, bond: { first: string; secon
 }
 
 /**
- * Measures a torsion: the angle between two planes that meet at a bond, as seen along it.
- * It is positive when, looking along the bond from `b` to `c`, the far atom `d` is clockwise of the near atom `a`.
+ * Measures a torsion in degrees, positive when `d` is clockwise of `a` looking along `b` to `c`.
  *
  * @param a the atom bonded to `b`
- * @param b the first atom of the bond
- * @param c the second atom of the bond
  * @param d the atom bonded to `c`
- * @returns the angle in degrees, above -180 and up to 180
+ * @returns degrees, above -180 and up to 180
  */
 export function torsion(a: Vec3, b: Vec3, c: Vec3, d: Vec3): number {
   const ab = minus(b, a);

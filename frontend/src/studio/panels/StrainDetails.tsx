@@ -6,7 +6,7 @@ import {describeFinding, isCurrent} from "../layout/findings";
 import {Property} from "./paneParts";
 
 interface StrainDetailsProps {
-  /** The atoms of what is selected: the atom, or the two ends of a bond. */
+  /** The selected atom, or the two ends of the selected bond. */
   atoms: string[];
   index: StateIndex;
   geometry: GeometryResult | null;

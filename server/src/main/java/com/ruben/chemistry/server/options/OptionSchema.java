@@ -7,43 +7,22 @@ import com.ruben.chemistry.server.render.Render2dOptions;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Describes the 2D drawing options a client may set.
- */
+/** Describes the options a client may set. */
 public final class OptionSchema
 {
-    /**
-     * One of a fixed set of values.
-     *
-     * @param value what is sent to the server
-     * @param label what is shown to the user
-     */
     public record Choice(String value, String label)
     {
     }
 
-    /**
-     * The option is ignored while another option has a given value.
-     *
-     * @param option the other option
-     * @param value the value it has
-     */
     public record Condition(String option, String value)
     {
     }
 
     /**
      * @param name the key in {@link Render2dOptions}, in snake_case
-     * @param label a short name to show
-     * @param description what it does
-     * @param type {@code boolean}, {@code number}, {@code text}, {@code choice}, or {@code arrangement} (a {@code choice} of
-     *     lines, optionally followed by {@code :<n>} fragments per line)
-     * @param defaultValue what is used if the client does not set it
-     * @param unit what a number counts, or {@code null}
-     * @param min the least a number may be, or {@code null}
-     * @param max the most a number may be, or {@code null}
-     * @param choices the values a {@code choice} or {@code arrangement} may take, or {@code null}
-     * @param ignoredWhen when the option has no effect, or {@code null}
+     * @param type {@code boolean}, {@code number}, {@code text}, {@code choice} or {@code arrangement}
+     *     (a {@code choice} of lines, optionally with {@code :<n>} fragments per line)
+     * @param unit {@code null} unless a number
      */
     public record Option(
             String name,
@@ -81,9 +60,6 @@ public final class OptionSchema
     {
     }
 
-    /**
-     * @return the options a client may set for a 2D drawing, in the order to show them
-     */
     public static List<Option> options2d()
     {
         RenderStyle style = RenderStyle.defaults();
@@ -126,10 +102,7 @@ public final class OptionSchema
     public static final int DEFAULT_MAX_MATCHES = 10;
     public static final int MAX_MATCHES = 100;
 
-    /**
-     * @return the options a client may set for how a SMARTS pattern's matches are shown, in the order to show them.
-     *     A {@code text} option is free text; here {@code match_colour} is a hex colour, or blank for a colour per match.
-     */
+    /** {@code match_colour} is a hex colour; blank gives each match its own colour. */
     public static List<Option> optionsMatch()
     {
         return List.of(
@@ -165,10 +138,7 @@ public final class OptionSchema
     static final double MAX_CONFORMERS = 20;
     static final double MAX_DEBUG_THRESHOLD = 10;
 
-    /**
-     * @return the options a client may set for a 3D view, in the order to show them. Only {@code conformers} changes
-     *     what the server sends; the rest are applied by the client, so changing them needs no request.
-     */
+    /** The server only acts on {@code conformers}. */
     public static List<Option> options3d()
     {
         return List.of(

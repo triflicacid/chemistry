@@ -41,13 +41,13 @@ export interface PiOrbital3D {
   node: number;
   /** How many pi electrons the atom lends its system. */
   electrons: number;
-  /** Where the lobe one side of the plane reaches; the same side for every orbital of one system. */
+  /** Where the lobe on one side of the plane reaches. */
   above: Vec3;
   /** Where the lobe on the other side reaches. */
   below: Vec3;
 }
 
-/** One bond's share of a pi system's cloud: the lozenge lying over it, on each face of the system. */
+/** The lozenge of a pi system's cloud lying over one bond. */
 export interface PiCloud3D {
   /** The site at one end of the bond. */
   first: number;
@@ -59,11 +59,7 @@ export interface PiCloud3D {
   below: Vec3;
 }
 
-/**
- * One conjugated pi system, as the two pictures chemistry draws of one: the p orbital standing on
- * each atom, and the cloud they overlap into. A system is aromatic when its bonds can be assigned
- * as alternating single and double bonds, not by its electron count; see SystemInfo.
- */
+/** The p orbitals and cloud of one conjugated pi system. */
 export interface Conjugation3D {
   /** One orbital per atom of the system, in the molecule's own order. */
   orbitals: PiOrbital3D[];

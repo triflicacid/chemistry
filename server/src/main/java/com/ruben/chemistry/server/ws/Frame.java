@@ -11,19 +11,10 @@ import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
-/**
- * One WebSocket frame (RFC 6455 section 5.2).
- * <p>
- * {@link #read} decodes a frame sent by a client, unmasking its payload; {@link #write}
- * encodes one to send to a client, which is never masked.
- *
- * @param fin whether this frame completes its message
- * @param opcode what the frame carries
- * @param payload the unmasked payload, owned by this frame
- */
+/** One WebSocket frame (RFC 6455 section 5.2) with an unmasked payload. */
 public record Frame(boolean fin, Opcode opcode, byte[] payload)
 {
-    /** The largest payload a control frame may carry, per RFC 6455 section 5.5. */
+    /** The largest control-frame payload, in bytes (RFC 6455 section 5.5). */
     public static final int MAX_CONTROL_PAYLOAD = 125;
 
     public Frame
@@ -34,38 +25,23 @@ public record Frame(boolean fin, Opcode opcode, byte[] payload)
         payload = payload.clone();
     }
 
-    /**
-     * @return a defensive copy of this frame's payload
-     */
     @Override
     public byte[] payload()
     {
         return payload.clone();
     }
 
-    /**
-     * @param text the message text
-     * @return a complete text frame holding it as UTF-8
-     */
     public static Frame text(String text)
     {
         return new Frame(true, Opcode.TEXT, text.getBytes(StandardCharsets.UTF_8));
     }
 
-    /**
-     * @param payload the message bytes
-     * @return a complete binary frame holding them
-     */
     public static Frame binary(byte[] payload)
     {
         return new Frame(true, Opcode.BINARY, payload);
     }
 
-    /**
-     * @param closeCode why the connection is closing
-     * @param reason a human-readable explanation, truncated to fit a control frame
-     * @return a close frame holding the code and reason
-     */
+    /** The {@code reason} may be {@code null} and is truncated to fit a control frame. */
     public static Frame close(CloseCode closeCode, String reason)
     {
         Objects.requireNonNull(closeCode, "closeCode");
@@ -73,7 +49,7 @@ public record Frame(boolean fin, Opcode opcode, byte[] payload)
         byte[] text = reason == null ? new byte[0] : reason.getBytes(StandardCharsets.UTF_8);
         int length = Math.min(text.length, MAX_CONTROL_PAYLOAD - 2);
 
-        // Do not split a multi-byte UTF-8 character.
+        // do not split a multi-byte UTF-8 character
         while (length > 0 && length < text.length && (text[length] & 0xC0) == 0x80)
         {
             length--;
@@ -87,16 +63,7 @@ public record Frame(boolean fin, Opcode opcode, byte[] payload)
         return new Frame(true, Opcode.CLOSE, payload);
     }
 
-    /**
-     * Reads the next frame, blocking until it has arrived in full.
-     *
-     * @param in the client's stream
-     * @param maxPayload the largest single-frame payload accepted, in bytes
-     * @return the frame read
-     * @throws EOFException if the stream ends before the frame is complete
-     * @throws IOException if the stream cannot be read
-     * @throws WebSocketException if the frame breaks the protocol
-     */
+    /** Reads the next frame; {@code maxPayload} is in bytes. */
     public static Frame read(InputStream in, long maxPayload) throws IOException
     {
         Objects.requireNonNull(in, "in");
@@ -123,7 +90,7 @@ public record Frame(boolean fin, Opcode opcode, byte[] payload)
         Opcode opcode = Opcode.of(first & 0x0F)
                 .orElseThrow(() -> new WebSocketException(CloseCode.PROTOCOL_ERROR, "Reserved opcode " + (first & 0x0F)));
 
-        // The client half of a connection must mask, so that a hostile page cannot make a proxy read a crafted payload as a second request.
+        // clients must mask frames to defeat proxy cache poisoning
         boolean masked = (second & 0x80) != 0;
         if (!masked)
         {
@@ -200,7 +167,6 @@ public record Frame(boolean fin, Opcode opcode, byte[] payload)
 
         Frame frame = new Frame(fin, opcode, payload);
 
-        // Validate this close frame.
         if (opcode == Opcode.CLOSE)
         {
             frame.closeCode();
@@ -210,13 +176,6 @@ public record Frame(boolean fin, Opcode opcode, byte[] payload)
         return frame;
     }
 
-    /**
-     * Writes this frame unmasked, as a server must, and flushes it.
-     *
-     * @param out the client's stream
-     * @throws IOException if the stream cannot be written
-     * @throws WebSocketException if this frame is invalid
-     */
     public void write(OutputStream out) throws IOException
     {
         Objects.requireNonNull(out, "out");
@@ -264,12 +223,7 @@ public record Frame(boolean fin, Opcode opcode, byte[] payload)
         out.flush();
     }
 
-    /**
-     * @return the close code this close frame carries, or {@link CloseCode#NO_STATUS} if
-     *     it carries none. Application-defined codes are represented as
-     *     {@link CloseCode#NORMAL}; use {@link #closeStatusCode()} to retrieve the exact code.
-     * @throws WebSocketException if the payload is not a valid close frame body
-     */
+    /** Maps application codes (3000-4999) to {@link CloseCode#NORMAL}. */
     public CloseCode closeCode()
     {
         int code = closeStatusCode();
@@ -279,8 +233,7 @@ public record Frame(boolean fin, Opcode opcode, byte[] payload)
             return CloseCode.NO_STATUS;
         }
 
-        // orElseGet, not orElse: orElse evaluates its argument even when the code is a
-        // known one, so invalidCloseCode would throw for every valid close frame
+        // orElseGet, not orElse: orElse would throw for every valid code
         return CloseCode.of(code)
                 .filter(CloseCode::isSendable)
                 .orElseGet(() -> code >= 3000 && code <= 4999
@@ -288,10 +241,7 @@ public record Frame(boolean fin, Opcode opcode, byte[] payload)
                         : invalidCloseCode(code));
     }
 
-    /**
-     * @return the raw close status code, or -1 if the frame carries no status code
-     * @throws WebSocketException if the payload contains an invalid status code
-     */
+    /** Returns -1 if there is no status code. */
     public int closeStatusCode()
     {
         if (opcode != Opcode.CLOSE)
@@ -320,10 +270,6 @@ public record Frame(boolean fin, Opcode opcode, byte[] payload)
         return code;
     }
 
-    /**
-     * @return the reason this close frame carries, or an empty string if it carries none
-     * @throws WebSocketException if the reason is not valid UTF-8
-     */
     public String closeReason()
     {
         if (opcode != Opcode.CLOSE)

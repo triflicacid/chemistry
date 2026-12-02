@@ -7,40 +7,26 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
 
-/**
- * Ways of choosing the {@link FormulaSettings} a {@link FormulaUnit} of a fragmented formula is
- * written by, for {@link FormulaSettings.Fragmented#withRenderers(Function)}.
- */
+/** Ways of choosing the {@link FormulaSettings} for each {@link FormulaUnit} of a fragmented formula. */
 public final class UnitRenderers
 {
     private UnitRenderers()
     {
     }
 
-    /**
-     * @param settings the settings to write every unit with
-     * @return a choice writing every unit alike
-     */
+    /** Chooses the same settings for every unit. */
     public static Function<FormulaUnit, FormulaSettings> alike(FormulaSettings settings)
     {
         return unit -> settings;
     }
 
-    /**
-     * Begins a chain of rules tried in the order they are given.
-     *
-     * @param query the pattern a unit must match for {@code settings} to be chosen
-     * @param settings the settings to write a matching unit with
-     * @return the rules so far, to be closed off by {@link Rules#otherwise}
-     */
+    /** Begins a chain of rules tried in the order given, to be closed by {@link Rules#otherwise}. */
     public static Rules when(MoleculeQuery query, FormulaSettings settings)
     {
         return new Rules().add(query, settings);
     }
 
-    /**
-     * A chain of pattern rules, each tried in turn until one matches the unit being written.
-     */
+    /** A chain of pattern rules, tried in turn until one matches the unit. */
     public static final class Rules
     {
         private final List<MoleculeQuery> queries = new ArrayList<>();
@@ -50,22 +36,13 @@ public final class UnitRenderers
         {
         }
 
-        /**
-         * @param query the pattern a unit must match for {@code settings} to be chosen
-         * @param settings the settings to write a matching unit with
-         * @return these rules, with the new rule tried after those already given
-         */
+        /** Adds a rule tried after those already given. */
         public Rules when(MoleculeQuery query, FormulaSettings settings)
         {
             return add(query, settings);
         }
 
-        /**
-         * Closes off the chain.
-         *
-         * @param fallback the settings to write a unit matching no rule with
-         * @return a choice made by the rules given, falling back to {@code fallback}
-         */
+        /** Closes the chain, writing a unit matching no rule with {@code fallback}. */
         public Function<FormulaUnit, FormulaSettings> otherwise(FormulaSettings fallback)
         {
             Objects.requireNonNull(fallback, "fallback");

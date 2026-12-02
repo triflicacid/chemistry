@@ -13,8 +13,8 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 /**
- * Reports what a bond's written symbol says that the bond itself does not:
- * {@link Rule#STEREO_DIRECTION_NOT_ON_DOUBLE_BOND} and {@link Rule#NOTATION_REDUNDANT_BOND_ORDER}.
+ * Reports what a bond's written symbol says that the bond does not: {@link Rule#STEREO_DIRECTION_NOT_ON_DOUBLE_BOND}
+ * and {@link Rule#NOTATION_REDUNDANT_BOND_ORDER}.
  */
 public final class WrittenBondChecks implements Check
 {
@@ -30,7 +30,7 @@ public final class WrittenBondChecks implements Check
     @Override
     public void check(Molecule molecule, Consumer<Finding> findings)
     {
-        // a molecule that was never written has no symbols to measure it against
+        // a molecule never written has no symbols to measure against
     }
 
     @Override
@@ -40,7 +40,7 @@ public final class WrittenBondChecks implements Check
         {
             for (String symbol : written.symbolsOf(bond))
             {
-                // a ring closure writing only its digits leaves no symbol at all
+                // a ring closure writing only digits leaves no symbol
                 if (!symbol.isEmpty())
                 {
                     checkSymbol(molecule, bond, symbol, findings);
@@ -49,12 +49,6 @@ public final class WrittenBondChecks implements Check
         }
     }
 
-    /**
-     * @param molecule the molecule being checked
-     * @param bond a bond of it
-     * @param symbol the symbol one end of the bond was written with
-     * @param findings where to report what is found
-     */
     private static void checkSymbol(Molecule molecule, Bond bond, String symbol, Consumer<Finding> findings)
     {
         if (DIRECTIONS.contains(symbol))
@@ -73,11 +67,7 @@ public final class WrittenBondChecks implements Check
         }
     }
 
-    /**
-     * @param molecule the molecule being checked
-     * @param bond a bond of it
-     * @return whether either end of the bond also holds a double bond, which a direction describes
-     */
+    /** Whether either end of the bond also holds a double bond, which a direction describes. */
     private static boolean flanksADoubleBond(Molecule molecule, Bond bond)
     {
         return Stream.of(bond.first(), bond.second())
@@ -85,13 +75,10 @@ public final class WrittenBondChecks implements Check
             .anyMatch(other -> other != bond && other.order() == BondOrder.DOUBLE);
     }
 
-    /**
-     * @param bond a bond of the molecule being checked
-     * @return the symbol that writing nothing would have meant here
-     */
+    /** The symbol that writing nothing would have meant for the bond. */
     private static String impliedSymbol(Bond bond)
     {
-        // two aromatic atoms side by side imply the aromatic bond, which is why a single bond between them must say so
+        // two aromatic atoms side by side imply the aromatic bond, so a single bond between them must say so
         return bond.first().aromatic() && bond.second().aromatic() ? ":" : "-";
     }
 }

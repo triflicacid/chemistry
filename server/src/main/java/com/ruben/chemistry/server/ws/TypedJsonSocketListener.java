@@ -6,20 +6,11 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * A WebSocket listener for JSON messages carrying a {@code type}.
- * <p>
- * Every incoming message must be a JSON object with a non-blank {@code type}.
- * Registered handlers receive the parsed message and its optional {@code sequence}.
- * Messages without a registered handler receive an error response.
- */
+/** Sends each JSON message to the handler for its {@code type}. */
 public abstract class TypedJsonSocketListener implements WebSocketListener
 {
     private final Map<String, MessageHandler> handlers;
 
-    /**
-     * @param handlers the handlers registered for this socket's message types
-     */
     protected TypedJsonSocketListener(Map<String, MessageHandler> handlers)
     {
         Objects.requireNonNull(handlers, "handlers");
@@ -41,8 +32,7 @@ public abstract class TypedJsonSocketListener implements WebSocketListener
     @Override
     public final void onMessage(WebSocketMessage message, WebSocketContext context) throws IOException
     {
-        // a message this listener cannot read is answered, not fatal: one bad message from
-        // a client should not cost the user their editing session
+        // a bad message gets an error reply instead of ending the session
         Map<String, Object> body = message.asJson().orElse(null);
         if (body == null)
         {
@@ -59,7 +49,6 @@ public abstract class TypedJsonSocketListener implements WebSocketListener
             return;
         }
 
-        // Handle special case here
         if ("ping".equals(type))
         {
             context.sendJson(reply("pong", sequence));
@@ -81,26 +70,13 @@ public abstract class TypedJsonSocketListener implements WebSocketListener
         handler.handle(context, body, sequence);
     }
 
-    /**
-     * Decides whether a message may go on to its handler.
-     *
-     * @param context the connection that sent the message
-     * @param body the parsed message
-     * @param type the message's type
-     * @param sequence the message's sequence number, if it had one
-     * @return {@code true} to handle the message, which is what this does unless overridden
-     * @throws IOException if the connection cannot be written
-     */
+    /** Accepts everything unless overridden; {@code sequence} may be {@code null}. */
     protected boolean accepts(WebSocketContext context, Map<String, Object> body, String type, Long sequence) throws IOException
     {
         return true;
     }
 
-    /**
-     * @param type the type being answered
-     * @param sequence the sequence number of the message being answered, if it had one
-     * @return a reply envelope
-     */
+    /** The {@code sequence} may be {@code null}. */
     protected static Map<String, Object> reply(String type, Long sequence)
     {
         return sequence == null
@@ -108,10 +84,7 @@ public abstract class TypedJsonSocketListener implements WebSocketListener
                 : Map.of("type", type, "sequence", sequence);
     }
 
-    /**
-     * @param body a parsed message
-     * @return its sequence number, or {@code null} if it carried none that is a whole number
-     */
+    /** Returns {@code null} if there is no whole-number sequence. */
     private static Long sequence(Map<String, Object> body)
     {
         Object value = body.get("sequence");
@@ -131,18 +104,10 @@ public abstract class TypedJsonSocketListener implements WebSocketListener
         }
     }
 
-    /**
-     * Handles one registered message type.
-     */
     @FunctionalInterface
     protected interface MessageHandler
     {
-        /**
-         * @param context the connection that sent the message
-         * @param body the parsed message
-         * @param sequence the message's optional sequence number
-         * @throws IOException if the connection cannot be written
-         */
+        /** The {@code sequence} may be {@code null}. */
         void handle(WebSocketContext context, Map<String, Object> body, Long sequence) throws IOException;
     }
 }

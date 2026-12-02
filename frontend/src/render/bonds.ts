@@ -6,29 +6,21 @@ import type {Primitives} from "./primitives";
 export type Style = "ball_and_stick" | "sticks" | "wireframe" | "spacefill";
 export const STYLES: readonly Style[] = ["ball_and_stick", "sticks", "wireframe", "spacefill"];
 
-/**
- * @param value anything
- * @returns it if it is a style, and otherwise the default
- */
+/** Returns `value` if it is a style, otherwise the default. */
 export function asStyle(value: unknown): Style {
   return STYLES.find((style) => style === value) ?? "ball_and_stick";
 }
 
-/** What is needed of a bond to draw it: the two atoms it joins, by index, and its order. */
+/** The atom indices and order of a bond. */
 export type BondEnds = Pick<Connection3D, "first" | "second" | "order">;
 
 const BALL_FRACTION = 0.25;
 const LONE_ATOM_RADIUS = 0.2;
 
-/** The radius of a ball drawn for an atom that is not bonded to anything shown, in `sticks` and `wireframe`. */
+/** The radius of the ball for an atom with no shown bonds. */
 export { LONE_ATOM_RADIUS };
 
-/**
- * @param radius the atom's van der Waals radius
- * @param style how the molecule is drawn
- * @param bonded whether any bond shown touches the atom
- * @returns the radius, which is zero where no ball is drawn
- */
+/** The radius an atom's ball is drawn with, zero where no ball is drawn. */
 export function ballRadius(radius: number, style: Style, bonded: boolean): number {
   switch (style) {
     case "spacefill":
@@ -40,18 +32,7 @@ export function ballRadius(radius: number, style: Style, bonded: boolean): numbe
   }
 }
 
-/**
- * Builds the drawing of one bond.
- *
- * @param kit the shared geometry to build from
- * @param link the connection to draw
- * @param sites the atoms or sites, by index, which give the colour at each end
- * @param style how the molecule is drawn, which sets the thickness
- * @param point where a site is, by site index
- * @param neighbours the sites each drawn site is connected to, which say which way a multiple bond fans out
- * @param ringCentre the centre of the ring system the bond is in, if it is aromatic
- * @returns the bond's meshes, or null if its ends coincide so that there is nothing to draw
- */
+/** Builds the drawing of one bond, or null if its ends coincide. */
 export function buildBond(
   kit: Primitives,
   link: BondEnds,
@@ -114,11 +95,7 @@ export function buildBond(
   return group;
 }
 
-/**
- * Works out which way a bond's extra lines are laid out: towards the ring, or into the plane of a neighbour.
- *
- * @returns a unit vector at right angles to the bond
- */
+/** The unit vector perpendicular to the bond along which extra lines are spread. */
 function across(
   link: BondEnds,
   from: Vector3,
@@ -149,17 +126,7 @@ function across(
   return along.clone().cross(any).normalize();
 }
 
-/**
- * Adds a dashed line between two points, the first half in one colour and the second in another.
- *
- * @param kit the shared geometry to build from
- * @param group where the dashes are added
- * @param a where the line starts
- * @param b where it ends
- * @param width the radius of each dash
- * @param first the colour of the half nearer `a`
- * @param second the colour of the half nearer `b`
- */
+/** Adds a dashed line from `a` to `b`, coloured half-and-half; `width` is each dash's radius. */
 function addDashes(kit: Primitives, group: Group, a: Vector3, b: Vector3, width: number, first: Color, second: Color): void {
   const length = a.distanceTo(b);
   const period = 0.2;

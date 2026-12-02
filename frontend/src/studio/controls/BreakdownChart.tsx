@@ -33,10 +33,7 @@ const SPACER = 2;
 /** How round the outer end of a bar is. */
 const ROUND = 4;
 
-/**
- * Stacked horizontal bars, one for each interaction, whose parts that raise the energy run to the right of zero and those that
- * lower it run to the left, with a tick where they add up to. All the bars share one scale, so their sizes can be compared.
- */
+/** Stacked horizontal bars per interaction on one shared scale, with a tick at each sum. */
 export function BreakdownChart({ label, rows, unit }: BreakdownChartProps) {
   const [box, width] = useWidth<HTMLDivElement>(480);
   const low = Math.min(0, ...rows.map((row) => row.stack.low));
@@ -75,7 +72,7 @@ export function BreakdownChart({ label, rows, unit }: BreakdownChartProps) {
               </text>
               {row.stack.segments.map((segment) => {
                 const [a, b] = [x(Math.min(segment.from, segment.to)), x(Math.max(segment.from, segment.to))];
-                // a part is inset by the spacer on each side that has a neighbour, and rounded only at the end of the stack
+                // inset by the spacer beside each neighbour; rounded only at the stack's end
                 const outward = segment.value >= 0 ? segment.to === row.stack.high : segment.to === row.stack.low;
                 const start = a + (segment.value >= 0 && segment.from > 0 ? SPACER / 2 : 0);
                 const stop = b - (segment.value < 0 && segment.from < 0 ? SPACER / 2 : 0);
@@ -116,14 +113,7 @@ export function BreakdownChart({ label, rows, unit }: BreakdownChartProps) {
   );
 }
 
-/**
- * @param x where the bar starts
- * @param y where its top is
- * @param width how wide it is
- * @param height how tall it is
- * @param round which end is rounded: the right, the left, or neither
- * @returns a path for a rectangle that is square at the baseline and rounded at the outer end of the stack
- */
+/** A path for a bar square at the baseline and rounded at the outer end; `round` picks right, left or neither. */
 function bar(x: number, y: number, width: number, height: number, round: "left" | "right" | "none"): string {
   const r = round === "none" ? 0 : Math.min(ROUND, width, height / 2);
   const right = x + width;
@@ -135,10 +125,7 @@ function bar(x: number, y: number, width: number, height: number, round: "left" 
       : `M${x} ${y}H${right}V${bottom}H${x}Z`;
 }
 
-/**
- * @param value a number
- * @returns it with a sign, to a tenth
- */
+/** A number with a sign, to a tenth. */
 function signed(value: number): string {
   return `${value >= 0 ? "+" : "−"}${Math.abs(value).toFixed(1)}`;
 }

@@ -26,7 +26,7 @@ export function describing(moleculeId: string, smiles: string): void {
   window.history.replaceState(null, "", url);
 }
 
-/** Rewrites the query string to name only a SMILES, for a structure that no stored molecule describes. */
+/** Rewrites the query string to name only a SMILES. */
 export function describingSmiles(smiles: string): void {
   const url = new URL(window.location.href);
   url.searchParams.delete("molecule");

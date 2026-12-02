@@ -1,11 +1,6 @@
 import type {GeometryFinding, GeometryResult, SessionState} from "../session/messages";
 
-/**
- * Says what is wrong in a line, with atoms named as the rest of Studio names them.
- *
- * @param finding the term beyond its tolerance
- * @param label names an atom from its identifier
- */
+/** Describes a finding in one line, naming atoms with `label`. */
 export function describeFinding(finding: GeometryFinding, label: (id: string) => string): string {
   const atoms = finding.atoms.map(label);
   switch (finding.kind) {
@@ -18,11 +13,7 @@ export function describeFinding(finding: GeometryFinding, label: (id: string) =>
   }
 }
 
-/**
- * @param state the session
- * @param geometry what the server last said of its geometry
- * @param atoms the atoms of the part to describe, or undefined for the whole molecule
- */
+/** Summarises strain as a figure and verdict, for `atoms` or else the whole molecule. */
 export function describeStrain(state: SessionState, geometry: GeometryResult | null, atoms?: ReadonlySet<string>): string {
   if (!geometry) {
     return "not examined yet";
@@ -39,12 +30,7 @@ export function describeStrain(state: SessionState, geometry: GeometryResult | n
   return `${strain.toFixed(2)} · ${strained ? "strained" : "happy"}${wait}`;
 }
 
-/**
- * Whether a result describes the session as it is now.
- *
- * @param geometry what the server last said of the geometry
- * @param state the session's state
- */
+/** Whether a result describes the session as it is now. */
 export function isCurrent(geometry: GeometryResult | null, state: SessionState | null): boolean {
   return geometry !== null && state !== null && geometry.session_id === state.session_id && geometry.version === state.version;
 }

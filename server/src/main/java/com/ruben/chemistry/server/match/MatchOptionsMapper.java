@@ -5,17 +5,9 @@ import com.ruben.chemistry.render.match.MatchStyle;
 import com.ruben.chemistry.server.options.OptionSchema;
 import com.ruben.chemistry.server.options.OptionValues;
 
-/**
- * Turns {@link MatchOptions} into how matches are found and shown.
- */
+/** Maps {@link MatchOptions} to matching settings. */
 public final class MatchOptionsMapper
 {
-    /**
-     * @param merged whether every match is highlighted at once
-     * @param allMatches whether matches covering the same atoms in another order count
-     * @param maxMatches the most matches to show
-     * @param style how matches are highlighted
-     */
     public record Matching(boolean merged, boolean allMatches, int maxMatches, MatchStyle style)
     {
     }
@@ -24,11 +16,7 @@ public final class MatchOptionsMapper
     {
     }
 
-    /**
-     * @param options what the client asked for
-     * @return how to find and highlight matches
-     * @throws com.ruben.chemistry.server.molecule.MoleculeException {@code INVALID_OPTIONS} if a value is not allowed
-     */
+    /** @throws com.ruben.chemistry.server.molecule.MoleculeException {@code INVALID_OPTIONS} for a disallowed value */
     public static Matching map(MatchOptions options)
     {
         String view = OptionValues.choice("view", options.view(), OptionSchema.VIEWS);

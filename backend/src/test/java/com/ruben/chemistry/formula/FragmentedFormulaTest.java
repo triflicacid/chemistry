@@ -347,18 +347,13 @@ class FragmentedFormulaTest
         }
     }
 
-    /**
-     * @param unit the unit to write
-     * @return settings writing the unit condensed, unless it is a lone water
-     */
+    /** Returns settings writing the unit condensed, unless it is a lone water. */
     private static FormulaSettings condenseAllButWater(FormulaUnit unit)
     {
         return unit.structure().atomCount() > 1 ? FormulaSettings.condensed() : FormulaSettings.molecular();
     }
 
-    /**
-     * @return {@code CCO.O}
-     */
+    /** Returns {@code CCO.O}. */
     private static Molecule hydratedEthanol()
     {
         Atom methyl = Atom.organic("C");
@@ -371,9 +366,7 @@ class FragmentedFormulaTest
             .build();
     }
 
-    /**
-     * @return {@code [Cu+2].[O-]S(=O)(=O)[O-].O.O.O.O.O}
-     */
+    /** Returns {@code [Cu+2].[O-]S(=O)(=O)[O-].O.O.O.O.O}. */
     private static Molecule copperSulfatePentahydrate()
     {
         Molecule.Builder builder = new Molecule.Builder()
@@ -386,11 +379,7 @@ class FragmentedFormulaTest
         return builder.build();
     }
 
-    /**
-     * Adds {@code [O-]S(=O)(=O)[O-]} to a builder.
-     *
-     * @param builder the builder to add the sulfate ion to
-     */
+    /** Adds {@code [O-]S(=O)(=O)[O-]} to a builder. */
     private static void addSulfate(Molecule.Builder builder)
     {
         Atom sulfur = Atom.organic("S");

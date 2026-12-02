@@ -9,11 +9,7 @@ public final class Vectors
     {
     }
 
-    /**
-     * @param first one vector
-     * @param second another vector of the same length
-     * @return their dot product
-     */
+    /** Returns the dot product of two vectors of the same length. */
     public static double dot(double[] first, double[] second)
     {
         double sum = 0;
@@ -24,11 +20,7 @@ public final class Vectors
         return sum;
     }
 
-    /**
-     * @param first one vector of three components
-     * @param second another
-     * @return the vector at right angles to both, as long as the area they span
-     */
+    /** Returns the cross product of two three-component vectors, as long as the area they span. */
     public static double[] cross(double[] first, double[] second)
     {
         return new double[] {
@@ -38,8 +30,9 @@ public final class Vectors
     }
 
     /**
-     * @param vector a vector of three components, which must not be of no length
-     * @return it, scaled to one long
+     * Scales a three-component vector to length one.
+     *
+     * @param vector must not have zero length
      */
     public static double[] normalised(double[] vector)
     {
@@ -48,11 +41,9 @@ public final class Vectors
     }
 
     /**
+     * Returns the vector from the second point to the first.
+     *
      * @param x the points, as all components of each point in turn
-     * @param dimensions how many components each point has
-     * @param first the point to measure from
-     * @param second the point to measure to
-     * @return the vector from the second point to the first
      */
     public static double[] offset(double[] x, int dimensions, int first, int second)
     {
@@ -64,10 +55,7 @@ public final class Vectors
         return offset;
     }
 
-    /**
-     * @param values some numbers
-     * @return the largest of them, ignoring sign
-     */
+    /** Returns the largest of the values, ignoring sign. */
     public static double worst(double[] values)
     {
         double worst = 0;

@@ -15,11 +15,9 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 /**
- * Unrestricted Hartree-Fock, the Pople-Nesbet equations: spin-up and spin-down electrons occupy different
- * orbitals, so molecules with unpaired electrons can be treated.
+ * Unrestricted Hartree-Fock (Pople-Nesbet), in which spin-up and spin-down electrons occupy different orbitals.
  *
- * <p>For equal numbers of spin-up and spin-down electrons and the default starting guess the two sets of orbitals
- * stay equal and the result is that of {@link ClosedShellScf}.
+ * <p>For equal electron counts and the default guess the two orbital sets stay equal and the result is that of {@link ClosedShellScf}.
  */
 public final class UnrestrictedScf
 {
@@ -28,13 +26,10 @@ public final class UnrestrictedScf
     }
 
     /**
-     * Runs the calculation with {@link ScfSettings#defaults()}
+     * Runs the calculation with {@link ScfSettings#defaults()}.
      *
      * @param basis the basis functions, in bohr
-     * @param nuclei the point charges
      * @param alphaElectrons the number of spin-up electrons, at least {@code betaElectrons}
-     * @param betaElectrons the number of spin-down electrons
-     * @return the energy, orbitals and densities
      * @throws IllegalArgumentException if a count is negative, there are no electrons, there are more spin-down than spin-up electrons, or a spin has more electrons than independent functions
      */
     public static UnrestrictedScfResult run(List<ContractedGaussian> basis, List<PointCharge> nuclei, int alphaElectrons, int betaElectrons)
@@ -47,9 +42,7 @@ public final class UnrestrictedScf
      * @param nuclei the point charges, which carry the effective nuclear charge when core electrons are replaced
      * @param cores the effective core potentials added to the one-electron Hamiltonian, empty for an all-electron calculation
      * @param alphaElectrons the number of spin-up electrons treated explicitly, at least {@code betaElectrons}
-     * @param betaElectrons the number of spin-down electrons treated explicitly
-     * @param settings the convergence controls
-     * @return the energy, orbitals and densities; {@code converged} is false if the iteration limit was reached
+     * @return the result, with {@code converged} false if the iteration limit was reached
      * @throws IllegalArgumentException if a count is negative, there are no electrons, there are more spin-down than spin-up electrons, or a spin has more electrons than independent functions
      */
     public static UnrestrictedScfResult run(List<ContractedGaussian> basis, List<PointCharge> nuclei, List<EcpCentre> cores, int alphaElectrons, int betaElectrons, ScfSettings settings)
@@ -62,10 +55,8 @@ public final class UnrestrictedScf
      * @param nuclei the point charges, which carry the effective nuclear charge when core electrons are replaced
      * @param cores the effective core potentials added to the one-electron Hamiltonian, empty for an all-electron calculation
      * @param alphaElectrons the number of spin-up electrons treated explicitly, at least {@code betaElectrons}
-     * @param betaElectrons the number of spin-down electrons treated explicitly
-     * @param settings the convergence controls
      * @param mixing the angle in radians by which the starting spin-down HOMO is rotated into the LUMO, 0 for none
-     * @return the energy, orbitals and densities; {@code converged} is false if the iteration limit was reached
+     * @return the result, with {@code converged} false if the iteration limit was reached
      * @throws IllegalArgumentException if a count is negative, there are no electrons, there are more spin-down than spin-up electrons, a spin has more electrons than independent functions, or mixing is requested with no spin-down electron or no empty orbital to mix with
      */
     public static UnrestrictedScfResult run(List<ContractedGaussian> basis, List<PointCharge> nuclei, List<EcpCentre> cores, int alphaElectrons, int betaElectrons, ScfSettings settings, double mixing)
@@ -74,19 +65,15 @@ public final class UnrestrictedScf
     }
 
     /**
-     * Starts from given orbitals instead of those of the core Hamiltonian. The core guess ignores electron
-     * repulsion and can put the electrons in the wrong orbitals, so that the iteration settles on a solution that
-     * is not the lowest; orbitals from a restricted open-shell calculation are a better start.
+     * Starts from given orbitals instead of those of the core Hamiltonian, which ignores electron repulsion and can settle on a solution that is not the lowest.
      *
      * @param basis the basis functions, in bohr
      * @param nuclei the point charges, which carry the effective nuclear charge when core electrons are replaced
      * @param cores the effective core potentials added to the one-electron Hamiltonian, empty for an all-electron calculation
      * @param alphaElectrons the number of spin-up electrons treated explicitly, at least {@code betaElectrons}
-     * @param betaElectrons the number of spin-down electrons treated explicitly
-     * @param settings the convergence controls
      * @param mixing the angle in radians by which the starting spin-down HOMO is rotated into the LUMO, 0 for none
-     * @param guess the starting orbitals as columns over the basis functions, orthonormal under the overlap matrix and ordered from the most to the least occupied, used for both spins; {@code null} for the orbitals of the core Hamiltonian
-     * @return the energy, orbitals and densities; {@code converged} is false if the iteration limit was reached
+     * @param guess the starting orbitals as columns over the basis functions, orthonormal under the overlap and ordered from the most to the least occupied, used for both spins; {@code null} for the core Hamiltonian orbitals
+     * @return the result, with {@code converged} false if the iteration limit was reached
      * @throws IllegalArgumentException if a count is negative, there are no electrons, there are more spin-down than spin-up electrons, a spin has more electrons than independent functions, mixing is requested with no spin-down electron or no empty orbital to mix with, or the guess does not match the basis
      */
     public static UnrestrictedScfResult run(List<ContractedGaussian> basis, List<PointCharge> nuclei, List<EcpCentre> cores, int alphaElectrons, int betaElectrons, ScfSettings settings, double mixing, Matrix guess)
@@ -110,7 +97,7 @@ public final class UnrestrictedScf
         ElectronRepulsionTensor repulsion = ElectronRepulsionIntegrals.tensor(basis);
         double nuclear = ClosedShellScf.nuclearRepulsion(nuclei);
 
-        // the transformation drops near-dependent directions, so it may have fewer columns than there are functions
+        // the transformation drops near-dependent directions, so it may have fewer columns than functions
         Matrix transform = Orthogonaliser.canonical(overlap, settings.linearDependencyThreshold());
         if (alphaElectrons > transform.columns())
         {
@@ -155,7 +142,7 @@ public final class UnrestrictedScf
             boolean converged = iteration > 1 && Math.abs(totalEnergy - previousEnergy) < settings.energyTolerance() && rms < settings.errorTolerance();
             if (converged || iteration == settings.maxIterations())
             {
-                // orbitals come from the Fock matrices themselves rather than an extrapolation
+                // the orbitals come from the Fock matrices themselves, not an extrapolation
                 Orbitals lastAlpha = diagonalise(fockAlpha, transform);
                 Orbitals lastBeta = diagonalise(fockBeta, transform);
                 return new UnrestrictedScfResult(converged, iteration, totalEnergy, electronic, nuclear, alphaElectrons, betaElectrons,
@@ -195,9 +182,7 @@ public final class UnrestrictedScf
         return new Orbitals(eigen.values(), transform.times(eigen.vectors()));
     }
 
-    /**
-     * @return the density of the lowest {@code occupied} orbitals, each holding one electron
-     */
+    /** Returns the density of the lowest {@code occupied} orbitals, each holding one electron. */
     static Matrix density(Matrix coefficients, int occupied)
     {
         int n = coefficients.rows();
@@ -277,9 +262,7 @@ public final class UnrestrictedScf
         return block;
     }
 
-    /**
-     * Fills the Coulomb matrix {@code J = sum P_ls (mn|sl)} and the exchange matrices {@code K = sum P_ls (ml|sn)}
-     */
+    /** Fills the Coulomb matrix {@code J = sum P_ls (mn|sl)} and the exchange matrices {@code K = sum P_ls (ml|sn)}. */
     static void twoElectron(ElectronRepulsionTensor repulsion, Matrix total, Matrix alpha, Matrix beta, Matrix coulomb, Matrix exchangeAlpha, Matrix exchangeBeta)
     {
         int n = total.rows();

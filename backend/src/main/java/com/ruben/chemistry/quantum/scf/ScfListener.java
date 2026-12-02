@@ -1,10 +1,8 @@
 package com.ruben.chemistry.quantum.scf;
 
 /**
- * Told how a self-consistent-field calculation is getting on, from the thread running it.
- * <p>
- * A listener may stop the calculation by throwing an unchecked exception, such as
- * {@link java.util.concurrent.CancellationException}, which then propagates out of the calculation.
+ * Told how a self-consistent-field calculation is getting on, and able to stop it by throwing an unchecked
+ * exception such as {@link java.util.concurrent.CancellationException}.
  */
 public interface ScfListener
 {
@@ -19,11 +17,7 @@ public interface ScfListener
     /** The stage of a calculation that iterates the orbitals until they are self-consistent. */
     String ITERATING = "iterating";
 
-    /**
-     * Told when a calculation moves on to a stage.
-     *
-     * @param stage {@link #INTEGRALS} or {@link #ITERATING}
-     */
+    /** Told when a calculation moves on to a stage, {@link #INTEGRALS} or {@link #ITERATING}. */
     default void stage(String stage)
     {
     }
@@ -33,7 +27,7 @@ public interface ScfListener
      *
      * @param iteration how many have been built, from 1
      * @param energy the total energy so far, in hartree
-     * @param error the root-mean-square element of the Fock-density commutator, which is zero at self-consistency
+     * @param error the root-mean-square element of the Fock-density commutator, zero at self-consistency
      */
     default void iteration(int iteration, double energy, double error)
     {

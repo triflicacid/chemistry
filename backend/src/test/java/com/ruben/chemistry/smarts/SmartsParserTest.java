@@ -164,11 +164,7 @@ class SmartsParserTest
         @Test
         void a_nested_recursive_primitive_resolves_against_real_smarts_not_a_stand_in()
         {
-            // [$(C=[$(*N)])]: a carbon double-bonded to an atom that itself has a nitrogen
-            // neighbour (the inner $(*N)'s own anchor is the wildcard, bound to that atom
-            // itself; *its* neighbour is what must be N) - the inner $(*N) only resolves
-            // correctly if the outer $(...) is parsed by a real, recursive SmartsParser
-            // rather than some flat stand-in
+            // [$(C=[$(*N)])]: the inner $(*N) resolves only if the outer $(...) is parsed by a real, recursive SmartsParser
             Query pattern = parse("[$(C=[$(*N)])]");
 
             Molecule matching = molecule("C=NN");
@@ -220,8 +216,7 @@ class SmartsParserTest
         @Test
         void matches_a_hydrogen_bearing_stereocentre_written_after_another_atom()
         {
-            // the hydrogen is written after the atom the stereocentre came from, so the parity
-            // as written is one swap away from the order it is stored in
+            // the hydrogen is written after the stereocentre's source atom, so the parity is one swap from the stored order
             Molecule target = molecule("CCN[C@H](F)Cl");
 
             assertThat(new SubstructureMatcher(target).matches(parse("N[C@H](F)Cl"))).isTrue();
@@ -241,8 +236,7 @@ class SmartsParserTest
         @Test
         void does_not_match_a_hydrogen_bearing_stereocentre_when_the_pattern_counts_no_hydrogen()
         {
-            // a parity is an order of four neighbours, and [C@] names only three: it never says
-            // where the hydrogen sits in that order, which is what would decide the parity
+            // a parity orders four neighbours and [C@] names three, so the hydrogen's place is never said
             Molecule target = molecule("[C@H](F)(Cl)Br");
 
             assertThat(new SubstructureMatcher(target).matches(parse("[C@](F)(Cl)Br"))).isFalse();

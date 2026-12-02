@@ -30,12 +30,7 @@ async function metadataOf(state: SessionState): Promise<MoleculeMetadata> {
   return api.metadata(created.id);
 }
 
-/**
- * Reads the chemistry of the session's molecule from the server.
- *
- * @param state the session's state, or null before one opens
- * @returns the chemistry, null until it has been read, and whether reading failed
- */
+/** Reads the molecule's chemistry from the server; null until read, plus a failure flag. */
 export function useChemistry(state: SessionState | null): ChemistryStatus {
   const [found, setFound] = useState<{ key: string; metadata: MoleculeMetadata } | null>(null);
   const [failedKey, setFailedKey] = useState<string | null>(null);
@@ -57,7 +52,7 @@ export function useChemistry(state: SessionState | null): ChemistryStatus {
     return () => {
       current = false;
     };
-    // the structure is what is read, so only a change of it reads again
+    // only the structure is read, so only a change to it reads again
   }, [key]);
 
   return useMemo(() => {

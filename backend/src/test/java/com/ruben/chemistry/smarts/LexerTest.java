@@ -348,8 +348,7 @@ class LexerTest
         @Test
         void a_recursive_primitives_spliced_in_tokens_carry_positions_in_the_outer_source()
         {
-            // "[$(CC)]": the second 'C' sits at index 4 in the full string, not index 1
-            // (its position within the extracted "CC" substring)
+            // "[$(CC)]": the second 'C' sits at index 4 in the full string, not index 1 in "CC"
             List<Token> tokens = tokenizeWithoutEof("[$(CC)]");
 
             assertThat(tokens).extracting(Token::position).containsExactly(0, 1, 3, 4, 5, 6);
@@ -392,8 +391,7 @@ class LexerTest
         @Test
         void throws_for_a_bare_parenthesis_inside_brackets_not_preceded_by_a_dollar()
         {
-            // '(' / ')' are only ever reached inside brackets via lexExpression(), right after
-            // a '$' - a bare one is a genuine syntax error
+            // '(' and ')' are reached inside brackets only right after a '$', so a bare one is a syntax error
             assertThatThrownBy(() -> tokenize("[(C)]"))
                 .isInstanceOf(InvalidNotationException.class)
                 .hasMessageContaining("Unexpected character");

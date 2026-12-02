@@ -24,68 +24,71 @@ import type {ItemSet, PartItem} from "../../models/items";
 import {type Emphasis, NO_ITEMS} from "../../models/items";
 import {atomRadius, BEAD, isThin, PICK_ATOM, PICK_BOND} from "./styles";
 
-/** A bond as the drawing holds it: which atoms it joins by position in the atom list, so the shared drawing code can take it. */
+/** A bond whose ends are atom-list indices, in the form the shared drawing code takes. */
 export interface Link extends BondEnds {
   bond: SessionBond;
 }
 
+/** An atom's drawn ball, optional pick proxy and badge. */
 export interface AtomNode {
   atom: SessionAtom;
   index: number;
-  /** Where the atom is. The ball and the charge badge both read this, so moving it moves them. */
+  /** Atom position in the molecule's frame; moving it moves the ball and badge. */
   at: Vector3;
   ball: Mesh;
-  /** The radius the ball is drawn with when nothing is tinted. */
+  /** Ball radius when nothing is tinted. */
   radius: number;
-  /** Pick target of an atom if the radius is too small. */
+  /** Invisible pick sphere for atoms whose ball is too small to point at, else null. */
   pick: Mesh | null;
   badge: Sprite | null;
-  /** The indices of the atoms bonded to this one. */
+  /** Indices of the bonded atoms. */
   neighbours: number[];
 }
 
+/** A bond and its current drawing, null while it draws nothing. */
 export interface BondNode {
   link: Link;
   drawn: { group: Group; part: Part } | null;
 }
 
-/** Everything about a state that decides how it is drawn, other than the atoms' positions. */
+/** A fingerprint of everything that decides how a state is drawn except atom positions. */
 export function structureKeyOf(state: SessionState): string {
   const atoms = state.atoms.map((atom) => `${atom.id}:${atom.element}:${atom.charge}:${atom.colour}:${atom.radius}`);
   const bonds = state.bonds.map((bond) => `${bond.id}:${bond.first}:${bond.second}:${bond.order}`);
   return `${atoms.join(",")}|${bonds.join(",")}`;
 }
 
+/** The molecule's atoms and bonds as three.js objects in one group. */
 export class MoleculeScene {
   readonly content = new Group();
   atoms: AtomNode[] = [];
   bonds: BondNode[] = [];
   atomById = new Map<string, AtomNode>();
-  /** What is tinted. It is kept across redraws as atoms move. */
+  /** What is tinted; kept across redraws as atoms move. */
   emphasis: Emphasis = { selected: NO_ITEMS, active: NO_ITEMS, hover: NO_ITEMS };
-  /** Whether to leave what is selected undrawn, with no lengths or names for it or for what is hovered. Hover is still tinted. */
+  /** Whether selected items are left undrawn and hover is still tinted, with no lengths or names. */
   plain = false;
-  /** Whether to label the lengths of what is selected, and name the atoms of what is selected or hovered. */
+  /** Whether to label lengths of the selection and name atoms of the selection or hover. */
   measured = true;
   locked: ReadonlySet<string> = new Set();
-  /** A fingerprint of everything about the structure except where its atoms are. */
+  /** A fingerprint of everything about the structure except atom positions. */
   structureKey = "";
-  /** How atoms and bonds are drawn. A change is shown by drawing the state afresh. */
+  /** How atoms and bonds are drawn; a change takes effect on the next build. */
   style: Style = "ball_and_stick";
-  /** The colour to draw each atom with in place of its element's, by atom, or null to draw every atom as its element. */
+  /** Per-atom colour overriding the element's, or null to use element colours. */
   private atomColours: ReadonlyMap<string, string> | null = null;
-  /** The charges that decide which atoms are labelled as polar, and how big a charge has to be, or null to label none. */
+  /** Partial charges and the magnitude (elementary charges) above which an atom is labelled. */
   private polarity: { charges: ReadonlyMap<string, number>; threshold: number } | null = null;
   /** The δ+ and δ− labels drawn now. */
   private polarBadges: Sprite[] = [];
 
   private readonly registry = new PartRegistry();
   private readonly raycaster = new Raycaster();
-  /** The padlock drawn on each locked atom. */
+  /** The padlock on each locked atom. */
   private lockBadges = new Map<string, Sprite>();
   private bondsOf = new Map<number, BondNode[]>();
   private ringCentres = new Map<Link, Vector3>();
-  /** The atoms bonded to each atom, by position in the atom list, as the drawing code wants them. */
+  /** Bonded atoms of each atom, by atom-list index, in the form the drawing code takes. */
   private neighbourMap = new Map<number, number[]>();
 
   constructor(
@@ -93,13 +96,13 @@ export class MoleculeScene {
     private readonly kit: Primitives,
   ) {}
 
-  /** Where an atom is, by position in the atom list. A copy, since the drawing code moves the points it is given. */
+  /** A copy of an atom's position by atom-list index, since the drawing code mutates points. */
   private readonly point = (index: number): Vector3 => (this.atoms[index]?.at ?? new Vector3()).clone();
 
-  /** Draws a state afresh. What was drawn must have been cleared. */
+  /** Draws a state; anything previously drawn must have been cleared. */
   build(state: SessionState): void {
     const index = new Map(state.atoms.map((atom, i) => [atom.id, i]));
-    // a style that draws bonded atoms small or not at all still draws one with nothing bonded to it
+    // styles that draw bonded atoms small or not at all still draw an atom with no bonds
     const bonded = new Set(state.bonds.flatMap((bond) => [bond.first, bond.second]));
     this.atoms = state.atoms.map((atom, i) => this.drawAtom(atom, i, bonded.has(atom.id)));
     this.atomById = new Map(this.atoms.map((node) => [node.atom.id, node]));
@@ -141,7 +144,7 @@ export class MoleculeScene {
     this.registry.add("atom", null, { element: atom.element }, ball, atom.id);
     this.content.add(ball);
 
-    // a ball too small to point at so use an imaginary sphere instead
+    // too small to point at, so an invisible sphere stands in
     let pick: Mesh | null = null;
     if (isThin(this.style)) {
       pick = new Mesh(this.kit.sphereGeometry, new MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
@@ -160,10 +163,9 @@ export class MoleculeScene {
   }
 
   /**
-   * Draws atoms in colours of their own in place of their elements', and keeps doing so when the state is drawn afresh.
+   * Overrides atom colours, persisting across rebuilds.
    *
-   * @param colours the colour of each atom to draw differently, by atom; an atom it does not name keeps its element's
-   *     colour. Null draws every atom as its element.
+   * @param colours colour by atom id; null restores element colours
    */
   colourAtoms(colours: ReadonlyMap<string, string> | null): void {
     this.atomColours = colours;
@@ -174,24 +176,23 @@ export class MoleculeScene {
       }
     }
 
-    // a bond is drawn half in the colour of each atom it joins, so it is drawn again, which also drops its tint
+    // bonds are coloured by their end atoms, so they are redrawn, which drops their tint
     this.bonds.forEach((bond) => this.redraw(bond));
     this.refreshEmphasis();
   }
 
   /**
-   * Labels the atoms that are strongly positive (δ+) or negative (δ−), and keeps doing so when the state is drawn afresh.
-   * An atom with a formal charge is left alone, since its badge says that already.
+   * Labels strongly positive (δ+) or negative (δ−) atoms, skipping atoms with a formal charge.
    *
-   * @param charges each atom's partial charge, by atom, or null to label none
-   * @param threshold how far from zero a partial charge must be, in elementary charges, to be labelled
+   * @param charges partial charge by atom id, or null to label none
+   * @param threshold magnitude in elementary charges needed to be labelled
    */
   labelPolarity(charges: ReadonlyMap<string, number> | null, threshold: number): void {
     this.polarity = charges ? { charges, threshold } : null;
     this.drawPolarity();
   }
 
-  /** Draws the polarity labels afresh, taking away the ones drawn before. */
+  /** Redraws the polarity labels. */
   private drawPolarity(): void {
     for (const badge of this.polarBadges) {
       this.content.remove(badge);
@@ -218,7 +219,7 @@ export class MoleculeScene {
     return Math.max(node.radius, isThin(this.style) ? BEAD : 0);
   }
 
-  /** Draws a bond afresh from where its atoms are now, replacing what was drawn. */
+  /** Redraws a bond from the current atom positions, replacing the old drawing. */
   private redraw(bond: BondNode): void {
     if (bond.drawn) {
       this.content.remove(bond.drawn.group);
@@ -239,7 +240,7 @@ export class MoleculeScene {
     if (!group) {
       return;
     }
-    // a bond too thin to point at is picked by an unseen cylinder along it
+    // thin bonds are picked by an invisible cylinder along them
     if (isThin(this.style)) {
       const proxy = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
       group.add(this.kit.cylinder(this.point(bond.link.first), this.point(bond.link.second), PICK_BOND, proxy));
@@ -250,7 +251,7 @@ export class MoleculeScene {
     bond.drawn = { group, part };
   }
 
-  /** Takes everything drawn away. */
+  /** Removes everything drawn. */
   clear(): void {
     disposeMaterials(this.content);
     this.content.clear();
@@ -268,7 +269,7 @@ export class MoleculeScene {
   /**
    * Moves atoms, redrawing them and only the bonds their positions affect.
    *
-   * @param moves each atom's identifier and where it now is; unknown identifiers and atoms already there are skipped
+   * @param moves atom id and new position; unknown ids and atoms already there are skipped
    * @returns whether any atom moved
    */
   moveAtoms(moves: Iterable<readonly [string, Vec3]>): boolean {
@@ -286,7 +287,7 @@ export class MoleculeScene {
       return false;
     }
 
-    // a bond's extra lines fan out towards its neighbours' atoms, so the bonds one step out turn as well as the ones at the atom
+    // extra bond lines fan towards neighbouring atoms, so bonds one step out turn too
     const affected = new Set<BondNode>();
     for (const node of moved) {
       for (const index of [node.index, ...node.neighbours]) {
@@ -294,7 +295,7 @@ export class MoleculeScene {
       }
     }
     if ([...affected].some((bond) => bond.link.order === "AROMATIC")) {
-      // a ring's centre is the mean of all of it, so every aromatic bond may have shifted
+      // a ring's centre is the mean of the whole ring, so every aromatic bond may shift
       this.ringCentres = aromaticCentres(this.bonds.map((bond) => bond.link), this.point);
       this.bonds.filter((bond) => bond.link.order === "AROMATIC").forEach((bond) => affected.add(bond));
     }
@@ -303,7 +304,7 @@ export class MoleculeScene {
     return true;
   }
 
-  /** Draws a padlock on each locked atom and takes it off the rest. */
+  /** Adds a padlock to each locked atom and removes it from the rest. */
   refreshLocks(): void {
     for (const [id, badge] of this.lockBadges) {
       if (!this.locked.has(id) || !this.atomById.has(id)) {
@@ -323,7 +324,7 @@ export class MoleculeScene {
     }
   }
 
-  /** Tints what is selected, active and hovered. Hover shows over active, and active over selected. */
+  /** Tints selected, active and hovered parts; hover wins over active, which wins over selected. */
   refreshEmphasis(): void {
     const { selected, active, hover } = this.emphasis;
     const ends = new Map((this.emphasis.ends ?? []).map((end) => [end.id, END_TINTS[end.colour - 1]]));
@@ -343,7 +344,7 @@ export class MoleculeScene {
     }
     applyTints(this.registry.parts, tints);
 
-    // where the style draws an atom small or not at all, hovering or selecting it swells a bead there
+    // in styles that draw an atom small or not at all, hover or selection swells a bead
     if (isThin(this.style)) {
       for (const node of this.atoms) {
         const tinted = tints.has(node.ball);
@@ -355,35 +356,30 @@ export class MoleculeScene {
     this.stage.requestRender();
   }
 
-  /** Where an atom is in the scene, which is not where it is in the molecule's own frame once the molecule has moved. */
+  /** An atom's position in the scene rather than the molecule's frame. */
   worldOf(node: AtomNode): Vector3 {
     return this.content.localToWorld(node.at.clone());
   }
 
-  /**
-   * Turns a ray in the scene into the same ray in the molecule's own frame, which is where atoms are placed.
-   *
-   * @param ray a ray in the scene
-   * @returns the ray in the molecule's frame
-   */
+  /** Converts a scene-space ray into the molecule's frame, where atoms are placed. */
   localRay(ray: Ray): Ray {
     const inverse = this.content.quaternion.clone().invert();
     return new Ray(this.content.worldToLocal(ray.origin.clone()), ray.direction.clone().applyQuaternion(inverse));
   }
 
-  /** The point where the pointer's ray first meets a drawn part, in the scene, or undefined if it meets none. */
+  /** Where the pointer's ray first meets a drawn part, in the scene; undefined on a miss. */
   hitPoint(event: PointerEvent): Vector3 | undefined {
     return this.registry.cast(this.raycaster, this.stage.camera, this.stage.pointer(event))?.point;
   }
 
-  /** The part of the molecule under the pointer, or null for none. */
+  /** The part under the pointer, or null. */
   pickAt(event: PointerEvent): PartItem | null {
     const hit = this.registry.cast(this.raycaster, this.stage.camera, this.stage.pointer(event));
     const id = hit?.part.ref.id;
     return hit && id !== undefined ? { kind: hit.part.ref.kind, id } : null;
   }
 
-  /** The middle of the box round every atom, in the scene, or its origin if none is drawn. */
+  /** The centre of the box round every atom, in the scene, or the origin if none is drawn. */
   middleOfAtoms(): Vector3 {
     const box = new Box3();
     this.atoms.forEach((node) => box.expandByPoint(this.worldOf(node)));

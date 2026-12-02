@@ -6,9 +6,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/**
- * Something a molecule can be checked for.
- */
+/** Something a molecule can be checked for. */
 public enum Rule
 {
     /** A molecule with no atoms at all. */
@@ -137,42 +135,28 @@ public enum Rule
         this.enabledByDefault = enabledByDefault;
     }
 
-    /**
-     * @return this rule's identifier, e.g. {@code "aromatic.bond.not-in-ring"}
-     */
+    /** The identifier, e.g. {@code "aromatic.bond.not-in-ring"}. */
     public String id()
     {
         return id;
     }
 
-    /**
-     * @return how much a finding of this rule ought to stop its caller
-     */
     public Severity severity()
     {
         return severity;
     }
 
-    /**
-     * @return what part of a molecule this rule is about
-     */
     public Category category()
     {
         return category;
     }
 
-    /**
-     * @return whether this rule runs unless a caller asks otherwise
-     */
     public boolean isEnabledByDefault()
     {
         return enabledByDefault;
     }
 
-    /**
-     * @param id a rule identifier
-     * @return the rule with that {@link #id()}, or empty if there is none
-     */
+    /** The rule with that {@link #id()}, or empty if there is none. */
     public static Optional<Rule> byId(String id)
     {
         return Optional.ofNullable(BY_ID.get(id));

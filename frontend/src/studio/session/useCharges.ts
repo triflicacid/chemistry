@@ -13,34 +13,27 @@ export interface Calculating {
 }
 
 export interface Charges {
-  /** The partial charges as the server last said, or null if it has not. They describe the version in `version`. */
+  /** The partial charges as last reported, or null; they describe `version`. */
   charges: ChargesResult | null;
   /** The calculation under way, or null if there is none. */
   calculating: Calculating | null;
-  /** How the calculation under way is getting on, or null if the server has not said yet. */
+  /** Progress of the calculation, or null before the first report. */
   progress: ChargesProgress | null;
   /**
-   * Asks the server for the charges of the session as it is now. Several asks close together are answered once, and one
-   * that comes while another is under way abandons it.
+   * Asks for the charges of the session as it is now; asks close together are answered once.
    *
-   * @param model the name of the model to assign them with
    * @param multiplicity null for the lowest the electron count allows
-   * @param automatic whether it is asked only because the session changed, so that an answer that says what the last did is not warned of again
    */
   requestCharges: (model: string, multiplicity: number | null, automatic?: boolean) => void;
 }
 
-/**
- * Keeps the partial charges the server sends, how it is getting on with them, and asks for them.
- *
- * @param link the connection
- */
+/** Keeps the partial charges and their progress, and asks for them. */
 export function useCharges({ socketRef, held, note, warn }: SessionLink): Charges {
   const warnOnce = useWarner(warn);
   const [charges, setCharges] = useState<ChargesResult | null>(null);
   const [calculating, setCalculating] = useState<Calculating | null>(null);
   const [progress, setProgress] = useState<ChargesProgress | null>(null);
-  // what the latest request asked for, which the listeners read without being made again by it
+  // the latest request, read by listeners without re-subscribing
   const asked = useRef<string | null>(null);
   const automatically = useRef(false);
 

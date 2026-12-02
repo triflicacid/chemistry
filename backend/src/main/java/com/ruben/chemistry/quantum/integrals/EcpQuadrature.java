@@ -1,11 +1,11 @@
 package com.ruben.chemistry.quantum.integrals;
 
 /**
- * The numerical grid around each core-potential centre that its integrals are evaluated on.
+ * The numerical grid around each core-potential centre.
  *
- * @param radialPoints the number of points along each ray from the centre
- * @param polarPoints the number of Gauss-Legendre points in the polar angle; the number of directions is {@code 2 * polarPoints^2}
- * @param radialScale the distance in bohr where the radial points are densest, as in {@code RadialGrid.mapped}
+ * @param radialPoints points along each ray from the centre
+ * @param polarPoints Gauss-Legendre points in the polar angle, giving {@code 2 * polarPoints^2} directions
+ * @param radialScale distance in bohr where the radial points are densest, as in {@code RadialGrid.mapped}
  */
 public record EcpQuadrature(int radialPoints, int polarPoints, double radialScale)
 {

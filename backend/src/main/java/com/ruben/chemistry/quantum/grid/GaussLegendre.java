@@ -1,17 +1,16 @@
 package com.ruben.chemistry.quantum.grid;
 
 /**
- * Gauss-Legendre quadrature on the interval from -1 to 1, which integrates polynomials up to degree {@code 2n - 1}
- * exactly with {@code n} points.
+ * Gauss-Legendre quadrature on [-1, 1], exact for polynomials up to degree {@code 2n - 1} with {@code n} points.
  *
- * @param nodes the points, in ascending order
- * @param weights the weight of each point
+ * @param nodes in ascending order
  */
 public record GaussLegendre(double[] nodes, double[] weights)
 {
     /**
-     * @param count the number of points, at least 1
-     * @return the rule with that many points
+     * Returns the rule with {@code count} points.
+     *
+     * @param count at least 1
      * @throws IllegalArgumentException if {@code count} is less than 1
      */
     public static GaussLegendre of(int count)
@@ -24,7 +23,7 @@ public record GaussLegendre(double[] nodes, double[] weights)
         double[] weights = new double[count];
         for (int i = 0; i < count; i++)
         {
-            // each root of the Legendre polynomial is refined by Newton's method from a cosine estimate
+            // each Legendre root is refined by Newton's method from a cosine estimate
             double x = Math.cos(Math.PI * (i + 0.75) / (count + 0.5));
             for (int iteration = 0; iteration < 100; iteration++)
             {
@@ -36,16 +35,14 @@ public record GaussLegendre(double[] nodes, double[] weights)
                 }
             }
             double slope = derivative(count, x);
-            // the estimates run from the largest root down, so they are stored from the far end to give ascending order
+            // estimates run from the largest root down, so they are stored from the far end for ascending order
             nodes[count - 1 - i] = x;
             weights[count - 1 - i] = 2.0 / ((1.0 - x * x) * slope * slope);
         }
         return new GaussLegendre(nodes, weights);
     }
 
-    /**
-     * @return {@code P_n(x)} followed by {@code P_(n-1)(x)}
-     */
+    /** Returns {@code P_n(x)} followed by {@code P_(n-1)(x)}. */
     private static double[] legendre(int n, double x)
     {
         double previous = 1.0;
@@ -59,9 +56,7 @@ public record GaussLegendre(double[] nodes, double[] weights)
         return new double[] {current, previous};
     }
 
-    /**
-     * @return {@code P_n'(x)}, from the identity {@code (x^2 - 1) P_n' = n (x P_n - P_(n-1))}
-     */
+    /** Returns {@code P_n'(x)} from {@code (x^2 - 1) P_n' = n (x P_n - P_(n-1))}. */
     private static double derivative(int n, double x)
     {
         double[] values = legendre(n, x);

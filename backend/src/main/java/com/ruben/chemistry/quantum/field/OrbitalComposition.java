@@ -15,14 +15,11 @@ public final class OrbitalComposition
     }
 
     /**
-     * The Mulliken gross population of an orbital: each basis function's coefficient times its overlap with the orbital, which adds up
-     * to one over all functions for a normalised orbital, gathered by the atom the function is on and by its kind.
+     * The Mulliken gross population of an orbital: each basis function's coefficient times its overlap with the orbital, which sums
+     * to one for a normalised orbital, gathered by atom and by function kind.
      *
-     * @param orbitals the calculation the orbital is of
-     * @param channel the set of orbitals it is in
-     * @param orbital which orbital of the set
      * @param sites how many atoms there are
-     * @return for each atom, how much of the orbital is in its s, its p, and its d or higher functions
+     * @return for each atom, the orbital's share in its s, p, and d or higher functions
      * @throws IllegalArgumentException if the orbital is not in the set
      */
     public static double[][] gross(MolecularOrbitals orbitals, MolecularOrbitals.Channel channel, int orbital, int sites)
@@ -50,16 +47,11 @@ public final class OrbitalComposition
     }
 
     /**
-     * How much each orbital of a molecule is in each orbital of the whole that contains it, which is the overlap of the two. The whole
-     * is made of the same basis functions at the same places as the molecule, so the molecule's orbital is a combination of some of the whole's.
+     * The overlap of each orbital of a molecule with each orbital of the whole containing it, built on the same basis functions at the same places.
      *
-     * @param whole the calculation of everything together
-     * @param wholeChannel a set of its orbitals
-     * @param functions which of the whole's basis functions are the molecule's, in the order of the molecule's own
-     * @param molecule the calculation of the molecule on its own
-     * @param moleculeChannel a set of its orbitals
-     * @return for each of the whole's orbitals and each of the molecule's, the overlap between them
-     * @throws IllegalArgumentException if the molecule does not have as many basis functions as are said to be its
+     * @param functions which of the whole's basis functions are the molecule's, in the molecule's own order
+     * @return the overlap indexed by the whole's orbital, then the molecule's
+     * @throws IllegalArgumentException if the molecule does not have as many basis functions as {@code functions} lists
      */
     public static double[][] overlaps(MolecularOrbitals whole, MolecularOrbitals.Channel wholeChannel, List<Integer> functions, MolecularOrbitals molecule, MolecularOrbitals.Channel moleculeChannel)
     {
@@ -73,7 +65,7 @@ public final class OrbitalComposition
         int wholeOrbitals = wholeChannel.energies().length;
         int moleculeOrbitals = moleculeChannel.energies().length;
 
-        // the overlap of each of the molecule's functions with each of the whole's orbitals
+        // overlap of each of the molecule's functions with each of the whole's orbitals
         double[][] with = new double[functions.size()][wholeOrbitals];
         for (int mu = 0; mu < functions.size(); mu++)
         {

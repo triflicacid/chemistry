@@ -432,9 +432,7 @@ class MoleculeTest
         @Test
         void does_not_double_count_the_perimeter_of_two_fused_rings_as_a_third_ring()
         {
-            // C12CCCC1CCCC2: two fused six-membered rings sharing the shared1-shared2 edge:
-            // that edge's own shortest cycle is one of the two six-rings, not the
-            // ten-membered perimeter, so only two rings should be found overall
+            // C12CCCC1CCCC2: each fused edge's shortest cycle is a six-ring, not the ten-membered perimeter
             Atom a1 = Atom.organic("C");
             Atom a2 = Atom.organic("C");
             Atom a3 = Atom.organic("C");
@@ -884,9 +882,7 @@ class MoleculeTest
         @Test
         void infers_zero_hydrogens_for_a_two_connected_aromatic_nitrogen_assuming_pyridine_type()
         {
-            // cnc fragment, i.e. the ring nitrogen's local bonding in pyridine (c1ccncc1) -
-            // the same local bonding as pyrrole's N-H, which is why real SMILES spells that
-            // one out as [nH] rather than leaving it to be inferred
+            // cnc fragment, the ring nitrogen of pyridine, which pyrrole's N-H is spelled out as [nH] to distinguish
             Atom nitrogen = Atom.aromatic("N");
             Atom left = Atom.aromatic("C");
             Atom right = Atom.aromatic("C");
@@ -902,10 +898,7 @@ class MoleculeTest
         @Test
         void infers_zero_hydrogens_for_a_two_connected_aromatic_oxygen_or_sulfur()
         {
-            // coc / csc fragment, i.e. the ring heteroatom's local bonding in furan
-            // (c1ccoc1) and thiophene (c1ccsc1): both lone-pair heteroatoms with two single
-            // Kekule bonds and never a hydrogen, despite the aromatic weighting alone
-            // suggesting more bonding than either element's lowest valence allows
+            // coc / csc fragment of furan and thiophene: two single bonds and never a hydrogen, despite the aromatic weighting
             for (String element : List.of("O", "S"))
             {
                 Atom heteroatom = Atom.aromatic(element);

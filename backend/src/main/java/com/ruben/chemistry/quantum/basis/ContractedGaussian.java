@@ -6,10 +6,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * A basis function: a fixed combination of Cartesian Gaussians sharing one centre and one set of powers of
- * x, y and z, scaled so that its overlap with itself is one.
- */
+/** A basis function: normalised (unit self-overlap) combination of Cartesian Gaussians sharing one centre and powers. */
 public final class ContractedGaussian
 {
     private final Vec3 centre;
@@ -18,9 +15,9 @@ public final class ContractedGaussian
     private final double[] coefficients;
 
     /**
-     * @param centre the position of the function, in bohr
-     * @param angular the powers of x, y and z
-     * @param primitives the terms, each weighted by the coefficient tabulated for a normalised primitive
+     * Builds a function from primitives weighted by coefficients tabulated for normalised primitives.
+     *
+     * @param centre in bohr
      * @throws IllegalArgumentException if there are no primitives, or their combination has no norm
      */
     public ContractedGaussian(Vec3 centre, AngularMomentum angular, List<GaussianPrimitive> primitives)
@@ -60,54 +57,34 @@ public final class ContractedGaussian
         }
     }
 
-    /**
-     * @return the position of the function, in bohr
-     */
+    /** Returns the centre in bohr. */
     public Vec3 centre()
     {
         return centre;
     }
 
-    /**
-     * @return the powers of x, y and z
-     */
     public AngularMomentum angular()
     {
         return angular;
     }
 
-    /**
-     * @return the number of primitives
-     */
     public int size()
     {
         return exponents.length;
     }
 
-    /**
-     * @param index the primitive's index
-     * @return its exponent
-     */
     public double exponent(int index)
     {
         return exponents[index];
     }
 
-    /**
-     * @param index the primitive's index
-     * @return the weight of the unnormalised Cartesian Gaussian {@code x^lx y^ly z^lz exp(-a r^2)}
-     */
+    /** Returns the weight of the unnormalised primitive {@code x^lx y^ly z^lz exp(-a r^2)}. */
     public double coefficient(int index)
     {
         return coefficients[index];
     }
 
-    /**
-     * @param x the x coordinate of a point, in bohr
-     * @param y the y coordinate of the point, in bohr
-     * @param z the z coordinate of the point, in bohr
-     * @return the value of the function at the point
-     */
+    /** Evaluates the function at a point given in bohr. */
     public double valueAt(double x, double y, double z)
     {
         double dx = x - centre.x();
@@ -126,9 +103,9 @@ public final class ContractedGaussian
     public static final int DERIVATIVES = 10;
 
     /**
-     * Evaluates the function and its first and second derivatives at a point given in bohr.
+     * Evaluates the function and its first and second derivatives at a point in bohr.
      *
-     * @param into receives the value, then d/dx, d/dy, d/dz, then d2/dx2, d2/dy2, d2/dz2, d2/dxdy, d2/dxdz, d2/dydz
+     * @param into receives the value, d/dx, d/dy, d/dz, then d2/dx2, d2/dy2, d2/dz2, d2/dxdy, d2/dxdz, d2/dydz
      * @throws IllegalArgumentException if {@code into} is shorter than {@link #DERIVATIVES}
      */
     public void derivativesAt(double x, double y, double z, double[] into)
@@ -168,7 +145,7 @@ public final class ContractedGaussian
     /**
      * Computes {@code d^l exp(-a d^2)} and its first two derivatives in d, with d in bohr.
      *
-     * @param into receives the value, first derivative and second derivative
+     * @param into receives the value, first and second derivative
      */
     private static void along(double d, int l, double a, double[] into)
     {
@@ -178,28 +155,19 @@ public final class ContractedGaussian
         into[2] = (l * (l - 1) * power(d, l - 2) - 2.0 * a * (2 * l + 1) * power(d, l) + 4.0 * a * a * power(d, l + 2)) * decay;
     }
 
-    /** Returns {@code base^exponent}, or zero for a negative exponent, whose term is multiplied by zero anyway. */
+    /** Returns {@code base^exponent}, or zero for a negative exponent (its term is multiplied by zero). */
     private static double power(double base, int exponent)
     {
         return exponent < 0 ? 0.0 : Math.pow(base, exponent);
     }
 
-    /**
-     * @param exponent the exponent of a primitive
-     * @param angular its powers of x, y and z
-     * @return the factor that makes the primitive {@code x^lx y^ly z^lz exp(-a r^2)} have unit self-overlap
-     */
+    /** Returns the factor giving the primitive {@code x^lx y^ly z^lz exp(-a r^2)} unit self-overlap. */
     private static double primitiveNormalisation(double exponent, AngularMomentum angular)
     {
         return 1.0 / Math.sqrt(sameCentreOverlap(exponent, exponent, angular));
     }
 
-    /**
-     * @param a the exponent of one primitive
-     * @param b the exponent of the other, on the same centre with the same powers
-     * @param angular the powers of x, y and z of both
-     * @return the overlap of the two unnormalised primitives
-     */
+    /** Returns the overlap of two unnormalised primitives on the same centre with the same powers. */
     private static double sameCentreOverlap(double a, double b, AngularMomentum angular)
     {
         double p = a + b;
@@ -210,10 +178,7 @@ public final class ContractedGaussian
         return overlap;
     }
 
-    /**
-     * @param l a non-negative integer
-     * @return {@code (2l - 1)!!}, which is one for {@code l = 0}
-     */
+    /** Returns {@code (2l - 1)!!}, which is one for {@code l = 0}. */
     private static double oddDoubleFactorial(int l)
     {
         double product = 1.0;

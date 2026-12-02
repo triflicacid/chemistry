@@ -3,9 +3,7 @@ package com.ruben.chemistry.util;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Finds permutations subject to constraints supplied by the caller.
- */
+/** Finds permutations subject to caller-supplied constraints. */
 public final class PermutationSearch
 {
     private PermutationSearch()
@@ -15,8 +13,6 @@ public final class PermutationSearch
     /**
      * Finds up to {@code maxResults} permutations of {@code size} positions.
      *
-     * @param size the number of positions to permute
-     * @param maxResults the maximum number of permutations to return
      * @param constraint whether a position may be mapped to a target, given the partial permutation
      * @return the permutations found, including the identity if it satisfies the constraints
      */
@@ -67,9 +63,7 @@ public final class PermutationSearch
         }
     }
 
-    /**
-     * Tests whether a position can be mapped to a target, given the partial permutation.
-     */
+    /** Tests whether a position can be mapped to a target, given the partial permutation. */
     @FunctionalInterface
     public interface MappingConstraint
     {

@@ -1,10 +1,6 @@
 package com.ruben.chemistry.forcefield;
 
-/**
- * Identifies a molecule whose position remains fixed during optimisation.
- *
- * @param moleculeIndex the index of the molecule in the system
- */
+/** Identifies a molecule whose position stays fixed during optimisation. */
 public record MoleculeRef(int moleculeIndex)
 {
 }

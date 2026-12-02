@@ -13,20 +13,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-/**
- * The routes for a library: everything, a search, and the categories.
- *
- * @param <L> the library served
- */
+/** The routes for a library: all entries, a search and the categories. */
 public abstract class LibraryEndpoint<L extends Library<?>> extends Endpoint
 {
     private final String path;
     private final CachedValue<L> library;
 
-    /**
-     * @param path the route the library answers on, with its search and categories below it
-     * @param load reads the library, called at most once
-     */
+    /** @param load reads the library, called at most once */
     protected LibraryEndpoint(String path, Supplier<L> load)
     {
         this.path = path;
@@ -57,10 +50,7 @@ public abstract class LibraryEndpoint<L extends Library<?>> extends Endpoint
         responseContext.respond(200, library.get().search(name, wanted(request)));
     }
 
-    /**
-     * @param request the request to read
-     * @return the categories asked for, given either as repeated parameters or comma-separated
-     */
+    /** Categories are repeated parameters or comma-separated. */
     private static List<String> wanted(Request request)
     {
         List<String> categories = new ArrayList<>();

@@ -70,7 +70,7 @@ export class HttpClient {
     return response.text();
   }
 
-  /** Reads the server's `{"error": {"code", "message"}}` body, falling back to the status line. */
+  /** Reads the server's error body, falling back to the status line. */
   private static async failure(response: Response): Promise<ApiError> {
     try {
       const body = (await response.json()) as { error?: { code?: string; message?: string } };
@@ -78,7 +78,7 @@ export class HttpClient {
         return new ApiError(response.status, body.error.code ?? "UNKNOWN", body.error.message);
       }
     } catch {
-      // not JSON; use the status line below
+      // not JSON, so use the status line
     }
     return new ApiError(response.status, "HTTP", `${response.status} ${response.statusText}`.trim());
   }

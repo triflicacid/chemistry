@@ -175,9 +175,7 @@ class SmilesWriterTest
     @Test
     void writes_both_ring_closures_from_a_bridgehead_atom_without_a_branch()
     {
-        // fused bicyclic: c1 and c3 are bridgeheads, so c1 has only one chain
-        // branch (c1-c2) left after its two ring-closure bonds (to c3 and c5)
-        // looks like a house
+        // fused bicyclic: c1 and c3 are bridgeheads, so c1 has one chain branch (c1-c2) after its two ring closures (c3, c5)
         Atom c1 = Atom.organic("C");
         Atom c2 = Atom.organic("C");
         Atom c3 = Atom.organic("C");
@@ -285,8 +283,7 @@ class SmilesWriterTest
         @Test
         void orders_branches_by_the_supplied_rankers_rank_instead_of_bond_insertion_order()
         {
-            // C bonded to O then N, so default insertion order would write O before N; a
-            // ranker that ranks N below O should flip the branch order
+            // C bonded to O then N: a ranker ranking N below O flips the branch order
             Atom c = Atom.organic("C");
             Atom o = Atom.organic("O");
             Atom n = Atom.organic("N");
@@ -313,8 +310,7 @@ class SmilesWriterTest
         @Test
         void roots_each_fragment_at_the_rankers_lowest_ranked_unvisited_atom()
         {
-            // two disconnected single atoms; insertion order would write C first, but a
-            // ranker that ranks O below C should flip the fragment order
+            // two disconnected atoms: a ranker ranking O below C flips the fragment order
             Atom c = Atom.organic("C");
             Atom o = Atom.organic("O");
             Molecule molecule = new Molecule.Builder()
@@ -341,9 +337,7 @@ class SmilesWriterTest
         @Test
         void flips_the_declared_chirality_when_the_implicit_hydrogen_displaces_the_arriving_bond()
         {
-            // a non-root stereocentre: the declared order is H-first, but the written
-            // order has the arriving bond from N before the implicit hydrogen, an odd
-            // reordering, so the declared chirality must be flipped when written
+            // a non-root centre: the arriving bond from N precedes the implicit hydrogen, an odd reordering, so the chirality flips
             Atom n = Atom.organic("N");
             Atom c = Atom.builder("C").hydrogenCount(1).build();
             Atom br = Atom.organic("Br");
@@ -362,9 +356,7 @@ class SmilesWriterTest
         @Test
         void keeps_the_declared_chirality_when_the_stereocentre_is_the_root_atom()
         {
-            // a root stereocentre has no arriving bond, so the written order (implicit
-            // hydrogen, then bonds in declaration order) exactly matches the declared
-            // order, leaving the chirality unchanged
+            // a root centre has no arriving bond, so the written order matches the declared one and the chirality is unchanged
             Atom c = Atom.builder("C").hydrogenCount(1).build();
             Atom n = Atom.organic("N");
             Atom br = Atom.organic("Br");
@@ -377,17 +369,14 @@ class SmilesWriterTest
             builder.setChirality(c, Chirality.ANTICLOCKWISE);
             Molecule molecule = builder.build();
 
-            // stored/declared order: [H, N, Br, Cl]; written order, starting the walk at C itself: [H, N, Br, Cl]
-            // the two orders are identical, so no flip is needed
+            // declared and written orders are both [H, N, Br, Cl], so no flip is needed
             assertThat(write(molecule)).isEqualTo("[C@H](N)(Br)Cl");
         }
 
         @Test
         void flips_the_declared_chirality_when_a_different_bond_is_visited_first()
         {
-            // four explicit substituents, no implicit hydrogen: writing from Br instead
-            // of N moves the arriving bond ahead of N in the written order, an odd
-            // reordering relative to the declared bond order
+            // four explicit substituents: writing from Br moves the arriving bond ahead of N, an odd reordering
             Atom c = Atom.organic("C");
             Atom n = Atom.organic("N");
             Atom br = Atom.organic("Br");
@@ -402,9 +391,7 @@ class SmilesWriterTest
             builder.setChirality(c, Chirality.ANTICLOCKWISE);
             Molecule molecule = builder.build();
 
-            // stored/declared order: [N, Br, Cl, F]; written order, starting the walk from Br: [Br, N, Cl, F]
-            // (Br arrives first, the rest follow in declared order)
-            // swapping N and Br is a single transposition (odd), so the written token must be the flip of the declared one
+            // declared [N, Br, Cl, F] against written [Br, N, Cl, F] is one transposition, so the token is the flip
             assertThat(write(molecule)).isEqualTo("Br[C@@](N)(Cl)F");
         }
 
@@ -431,8 +418,7 @@ class SmilesWriterTest
         @Test
         void keeps_the_declared_chirality_when_a_labelled_hydrogen_takes_the_same_slot()
         {
-            // as the root stereocentre above, except the hydrogen is deuterated and so written
-            // as an atom of its own, which leaves it in the same position in the written order
+            // as the root centre above, but a deuterated hydrogen is an atom of its own in the same written position
             Atom c = Atom.builder("C").hydrogenCount(1).hydrogenIsotope(2, 1).build();
             Atom n = Atom.organic("N");
             Atom br = Atom.organic("Br");
@@ -546,9 +532,7 @@ class SmilesWriterTest
         @Test
         void propagates_a_shared_reference_bond_through_a_conjugated_diene()
         {
-            // F-Ca=Cb-Cc=Cd-F2: the Cb-Cc single bond is a reference substituent for both
-            // double bonds (Cb's side of the first, Cc's side of the second), so its one
-            // written character must satisfy both declared configurations at once
+            // F-Ca=Cb-Cc=Cd-F2: the Cb-Cc bond references both double bonds, so its one character must satisfy both
             Atom f1 = Atom.organic("F");
             Atom ca = Atom.organic("C");
             Atom cb = Atom.organic("C");
@@ -572,8 +556,7 @@ class SmilesWriterTest
         @Test
         void resolves_consistently_regardless_of_double_bond_processing_order()
         {
-            // Same all-trans conjugated triene as above but with one extra double bond, with
-            // the two outer double bonds added to the builder before the middle one
+            // the same all-trans triene with one extra double bond, the outer two added to the builder before the middle one
             Atom f1 = Atom.organic("F");
             Atom ca = Atom.organic("C");
             Atom cb = Atom.organic("C");
@@ -602,8 +585,7 @@ class SmilesWriterTest
         @Test
         void falls_back_to_a_ring_closure_bond_as_the_reference_when_no_other_substituent_exists()
         {
-            // Cyclobutene-shaped ring A=B-C-D-A: A's only non-double-bond substituent is the
-            // ring-closure bond back to A itself, so the reference falls back to it
+            // ring A=B-C-D-A: A's only non-double-bond substituent is the ring closure, so the reference falls back to it
             Atom a = Atom.organic("C");
             Atom b = Atom.organic("C");
             Atom c = Atom.organic("C");
@@ -620,15 +602,12 @@ class SmilesWriterTest
             assertThat(write(molecule)).isEqualTo("C/1=C/CC\\1");
         }
 
-        // Structurally the same pattern as the OpenSMILES spec's own cyclooctatetraene example
-        // (C/1=C/C=C\C=C/C=C\1), just a 6-membered ring instead of 8 - see the Proposed
-        // Extensions section: https://github.com/timvdm/OpenSMILES/blob/master/opensmiles.asciidoc
+        // Same pattern as the OpenSMILES cyclooctatetraene example (C/1=C/C=C\C=C/C=C\1), in a 6-ring:
+        // https://github.com/timvdm/OpenSMILES/blob/master/opensmiles.asciidoc
         @Test
         void alternates_direction_symbols_across_a_ring_closure_in_a_conjugated_ring()
         {
-            // A1=A2-A3=A4-A5=A6-A1: every reference bond is shared between two double
-            // bonds, closing into a full cycle of constraints, so the ring-closure
-            // bond's declared configuration is pinned down by the other two rather than freely chosen.
+            // A1=A2-A3=A4-A5=A6-A1: every reference bond is shared by two double bonds, so the ring closure's configuration is pinned by the other two
             Atom a1 = Atom.organic("C");
             Atom a2 = Atom.organic("C");
             Atom a3 = Atom.organic("C");

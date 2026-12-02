@@ -17,19 +17,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * Routes requests to {@link Handler}s by method and path.
- * {@link Endpoint}s register their routes here.
- * <p>
- * A route's path is a series of segments; a segment written {@code :name} matches any
- * one segment and exposes it as {@link Request#pathParameter(String)}, e.g.
- * <pre>{@code
- * manager.register(HttpMethod.GET, "/api/molecules/:id/", handler);
- * }</pre>
- * <p>
- * A request body, if any, is parsed as JSON before the handler runs; invalid JSON
- * answers 400 and a body over the limit 413.
- */
+/** Routes requests to {@link Handler}s by method and path. */
 final class EndpointManager implements EndpointRegistry
 {
     /** The largest request body accepted, in bytes. */
@@ -38,17 +26,11 @@ final class EndpointManager implements EndpointRegistry
     private final List<Route> routes = new ArrayList<>();
     private final int maxBody;
 
-    /**
-     * A manager accepting bodies up to {@link #DEFAULT_MAX_BODY} bytes.
-     */
     public EndpointManager()
     {
         this(DEFAULT_MAX_BODY);
     }
 
-    /**
-     * @param maxBody the largest request body accepted, in bytes
-     */
     public EndpointManager(int maxBody)
     {
         if (maxBody < 0)
@@ -58,12 +40,6 @@ final class EndpointManager implements EndpointRegistry
         this.maxBody = maxBody;
     }
 
-    /**
-     * Register all the given endpoints with this manager.
-     *
-     * @param endpoints the endpoints to register
-     * @return this
-     */
     public EndpointManager registerAll(Iterable<? extends Endpoint> endpoints)
     {
         for (Endpoint endpoint : endpoints)
@@ -89,11 +65,6 @@ final class EndpointManager implements EndpointRegistry
         routes.add(new Route(method, pattern, handler));
     }
 
-    /**
-     * Sends every request the server receives through this manager.
-     *
-     * @param server the server to serve from
-     */
     public void attach(HttpServer server)
     {
         server.createContext("/", this::dispatch);
@@ -118,8 +89,7 @@ final class EndpointManager implements EndpointRegistry
                     context.error(failure.status(), failure.code(), failure.getMessage());
                 }
             }
-            // Throwable, not Exception: a handler can fail with an Error as well, and one that gets
-            // past here leaves the request with no response at all rather than a 500
+            // Throwable, not Exception, so an Error still gets a response
             catch (Throwable failure)
             {
                 System.err.println("Unhandled error for " + exchange.getRequestMethod() + " " + exchange.getRequestURI());

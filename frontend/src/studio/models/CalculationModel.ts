@@ -40,7 +40,7 @@ export class CalculationModel extends Observable<CalculationState> {
     }
   }
 
-  /** Sets the spin for a scope; null `multiplicity` means the lowest the electron count allows, and `each` scopes are ignored. */
+  /** Sets the spin for a scope; null `multiplicity` means the lowest possible, and `each` scopes are ignored. */
   spinTo(scope: OrbitalScope, multiplicity: number | null): void {
     if (scope.kind === "each") {
       return;

@@ -10,10 +10,10 @@ export const SELECTED_TINT = new Color("#58a6ff");
 /** The tint of the item that is active among those selected. */
 export const ACTIVE_TINT = SELECTED_TINT.clone().lerp(new Color("#ffffff"), 0.45);
 
-/** The tints of the two ends of a hovered bond, which are the colours of the matching marks in the SMILES. */
+/** The tints of a hovered bond's two ends. */
 export const END_TINTS = [new Color("#79c0ff"), new Color("#ffa657")] as const;
 
-/** The tint of the side of a bond that stays where it is while the other side is turned. */
+/** The tint of the side that stays put while a bond is turned. */
 export const HELD_TINT = new Color("#8b98a8");
 
 /** How strongly a tint glows against the part's own colour. */
@@ -23,9 +23,6 @@ const TINT_INTENSITY = 0.55;
  * Tints some parts and returns every other part to its own colour.
  *
  * The tint is the lit material's emissive colour.
- *
- * @param parts every part of the drawing
- * @param tints the tint of each part that has one, by the part's object
  */
 export function applyTints(parts: readonly Part[], tints: ReadonlyMap<Object3D, Color>): void {
   for (const part of parts) {

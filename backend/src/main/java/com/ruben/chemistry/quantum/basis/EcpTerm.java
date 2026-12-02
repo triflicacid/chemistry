@@ -1,12 +1,11 @@
 package com.ruben.chemistry.quantum.basis;
 
 /**
- * One Gaussian term of an effective core potential channel
- * {@code coefficient * r^(power - 2) * exp(-exponent r^2)} as a function of the distance {@code r} from the nucleus.
+ * One Gaussian term {@code coefficient * r^(power - 2) * exp(-exponent r^2)} of an effective core potential channel,
+ * with {@code r} the distance from the nucleus.
  *
- * @param power the integer {@code n} so the radial factor is {@code r^(n - 2)}
- * @param exponent the exponent of the Gaussian, in inverse square bohr
- * @param coefficient the coefficient of the term, in hartree
+ * @param exponent in inverse square bohr
+ * @param coefficient in hartree
  */
 public record EcpTerm(int power, double exponent, double coefficient)
 {

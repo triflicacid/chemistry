@@ -21,8 +21,7 @@ class SubstructureMatcherTest
     @Test
     void finds_every_ordered_occurrence_of_a_two_atom_pattern()
     {
-        // propan-1-ol (CCCO): the C-C pattern should match both adjacent carbon pairs,
-        // once for each of the two ways to assign "first"/"second" to the pair's two atoms
+        // propan-1-ol (CCCO): C-C matches both adjacent pairs, each in both orderings
         Molecule molecule = Molecule.fromSmiles("CCCO");
 
         QueryAtom first = new QueryAtom(AtomPredicates.element("C"));
@@ -62,8 +61,7 @@ class SubstructureMatcherTest
     @Test
     void does_not_match_atoms_that_are_not_actually_bonded()
     {
-        // OCCO: both oxygens satisfy the atom predicate, but they're not bonded to each
-        // other (each is bonded to a carbon instead), so the O-O pattern finds no match
+        // OCCO: both oxygens fit, but they are not bonded to each other, so O-O finds nothing
         Molecule molecule = Molecule.fromSmiles("OCCO");
 
         QueryAtom first = new QueryAtom(AtomPredicates.element("O"));
@@ -90,8 +88,7 @@ class SubstructureMatcherTest
     @Test
     void the_ring_bond_and_chain_bond_predicates_distinguish_the_connecting_bond()
     {
-        // bicyclopropyl: two 3-membered rings (6 ring bonds) joined by one bond that is
-        // itself not part of either ring
+        // bicyclopropyl: two 3-membered rings (6 ring bonds) joined by one non-ring bond
         Molecule molecule = Molecule.fromSmiles("C1CC1C1CC1");
         SubstructureMatcher matcher = new SubstructureMatcher(molecule);
 
@@ -116,8 +113,7 @@ class SubstructureMatcherTest
     @Test
     void the_chirality_requirement_is_reprojected_onto_the_query_declared_order()
     {
-        // N[C@](Br)(Cl)F: fully substituted (no implicit hydrogen), stored chirality is
-        // ANTICLOCKWISE relative to the real bond order [N, Br, Cl, F]
+        // N[C@](Br)(Cl)F: no implicit hydrogen, stored ANTICLOCKWISE against bond order [N, Br, Cl, F]
         Molecule molecule = Molecule.fromSmiles("N[C@](Br)(Cl)F");
 
         QueryAtom qBr = new QueryAtom(AtomPredicates.element("Br"));
@@ -126,8 +122,7 @@ class SubstructureMatcherTest
         QueryAtom qCl = new QueryAtom(AtomPredicates.element("Cl"));
         QueryAtom qF = new QueryAtom(AtomPredicates.element("F"));
 
-        // Br and N swapped relative to the real [N, Br, Cl, F] order - a single
-        // transposition, so the query must declare the flip of the real value to match
+        // Br and N swapped from [N, Br, Cl, F], one transposition, so the query declares the flipped value
         Query matching = new Query.Builder()
             .addAtoms(qBr, qC, qN, qCl, qF)
             .addBond(qC, qBr, BondPredicates.any())
@@ -152,8 +147,7 @@ class SubstructureMatcherTest
     @Test
     void the_double_bond_stereo_requirement_is_reprojected_onto_the_query_declared_references()
     {
-        // Cl/C(Br)=C/F: stored configuration is OPPOSITE_SIDE relative to the real default
-        // references [Cl, F] (Cl is Ca's first-added substituent)
+        // Cl/C(Br)=C/F: stored OPPOSITE_SIDE against the default references [Cl, F]
         Molecule molecule = Molecule.fromSmiles("Cl/C(Br)=C/F");
 
         QueryAtom qCl = new QueryAtom(AtomPredicates.element("Cl"));
@@ -162,8 +156,7 @@ class SubstructureMatcherTest
         QueryAtom qCb = new QueryAtom(AtomPredicates.element("C"));
         QueryAtom qF = new QueryAtom(AtomPredicates.element("F"));
 
-        // qBr added as Ca's reference bond before qCl, the opposite of the real molecule's
-        // default (Cl), so the query must declare the flip of the real value to match
+        // qBr is Ca's reference before qCl, opposite the real default (Cl), so the query declares the flip
         Query matching = new Query.Builder()
             .addAtoms(qCa, qBr, qCl, qCb, qF)
             .addBond(qCa, qBr, BondPredicates.any())
@@ -188,8 +181,7 @@ class SubstructureMatcherTest
     @Test
     void findDistinctMatches_collapses_a_symmetric_querys_several_mappings_of_one_ring_into_one()
     {
-        // c1ccccc1: a 6-fold symmetric benzene query maps onto the one real ring 12 ways
-        // (6 rotations, each in 2 directions), all of them covering the same 6 real atoms
+        // c1ccccc1: benzene maps onto the one real ring 12 ways (6 rotations, 2 directions)
                 Molecule molecule = Molecule.fromSmiles("c1ccccc1");
 
         QueryAtom[] ring = new QueryAtom[6];
@@ -306,8 +298,7 @@ class SubstructureMatcherTest
     @Test
     void substructure_includes_every_real_bond_between_matched_atoms_not_just_the_querys()
     {
-        // cyclopropane: all three atoms are pairwise bonded, but the query only chains
-        // first-second-third, leaving the first-third ring bond undeclared
+        // cyclopropane: the query chains first-second-third, leaving the first-third bond undeclared
         Molecule cyclopropane = Molecule.fromSmiles("C1CC1");
 
         QueryAtom first = new QueryAtom(AtomPredicates.any());
@@ -329,8 +320,7 @@ class SubstructureMatcherTest
     @Test
     void every_declared_stereocentre_must_be_satisfied__not_just_one_of_them()
     {
-        // two adjacent fully substituted stereocentres, each stored ANTICLOCKWISE relative to
-        // its own real bond order: [N, Br, Cl, Cb] for Ca and [Ca, F, I, O] for Cb
+        // two adjacent stereocentres, each ANTICLOCKWISE against its bond order: [N, Br, Cl, Cb] and [Ca, F, I, O]
         Molecule molecule = Molecule.fromSmiles("N[C@](Br)(Cl)[C@](F)(I)O");
 
         QueryAtom qN = new QueryAtom(AtomPredicates.element("N"));
@@ -434,9 +424,7 @@ class SubstructureMatcherTest
     @Test
     void findDistinctMatches_agrees_with_enumerating_every_match_and_collapsing_afterwards()
     {
-        // findDistinctMatches prunes symmetric mappings mid-search, as an optimisation over
-        // enumerating every match and collapsing them by matched atom set afterwards.
-        // This test demonstrated the two agreeing, and therefore that the optimisation is correct.
+        // pruning symmetric mappings mid-search must agree with collapsing all matches by atom set afterwards
         String[] molecules =
         {
             "c1ccccc1", "c1ccc2ccccc2c1", "c1ccc2c(c1)ccc1c2cccc1", "Cc1ccc(C)cc1",
@@ -531,8 +519,7 @@ class SubstructureMatcherTest
         trailingCalls.set(0);
         assertThat(matcher.matches(skeleton.setChirality(qC, Chirality.CLOCKWISE).build())).isFalse();
 
-        // the declared chirality is settled once the centre and its four substituents are placed,
-        // so the branch dies without the trailing position ever being tried
+        // chirality is settled once the centre and its substituents are placed, so the trailing position is never tried
         assertThat(trailingCalls.get()).isZero();
     }
 

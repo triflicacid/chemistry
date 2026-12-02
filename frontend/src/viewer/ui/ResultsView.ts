@@ -17,7 +17,7 @@ interface Shown {
   unsubscribe: () => void;
 }
 
-/** The section below the form where results or an error are shown. Views passed in are never disposed here. */
+/** The section below the form showing results or an error; it never disposes the views it is given. */
 export class ResultsView {
   readonly element = document.createElement("section");
   private shown: Shown | null = null;
@@ -27,7 +27,7 @@ export class ResultsView {
   private formula: FormulaView | null = null;
   private readonly selection = new Selection();
 
-  /** @param edit applies a SMILES the user typed in place of the one shown; resolves to why it was refused, or null */
+  /** `edit` applies a typed SMILES and resolves to the refusal reason, or null. */
   constructor(private readonly edit: (smiles: string) => Promise<string | null>) {
     this.element.className = "results";
   }
@@ -40,12 +40,7 @@ export class ResultsView {
     this.show(text, "message error", "pre");
   }
 
-  /**
-   * Shows a SMILES being entered, because there is no molecule to show.
-   *
-   * @param smiles what was entered, or blank for a new panel
-   * @param problem why it cannot be shown, if it was tried
-   */
+  /** Shows a SMILES being entered; `problem` is why it cannot be shown, if tried. */
   showEntry(smiles: string, problem: string | null): void {
     this.reset();
     const field = new SmilesField(new SmilesText(smiles), this.edit, true);
@@ -80,12 +75,12 @@ export class ResultsView {
     this.shown = { moleculeId, card, view, smiles: text, canonical, unsubscribe };
   }
 
-  /** What has been typed into the SMILES field, or blank if there is nothing to type into. */
+  /** The SMILES typed into the field, or blank if there is no field. */
   get entered(): string {
     return this.entry?.entered ?? "";
   }
 
-  /** Marks the atoms and bonds of one validation finding in the molecule shown, or clears the marks with null. */
+  /** Marks a validation finding's atoms and bonds, or clears the marks with null. */
   setFaults(faults: FaultState | null): void {
     this.shown?.view.setFaults(faults);
   }
@@ -151,7 +146,7 @@ export class ResultsView {
     this.inspector = null;
     this.formula = null;
     if (this.shown) {
-      // the caller owns the view and may show it again, so leave it clean rather than disposing it
+      // the caller owns the view, so clear it instead of disposing it
       this.shown.unsubscribe();
       this.shown.view.setSelection({ atoms: new Set(), bonds: new Set() });
       this.shown.view.setHighlights({ hover: null, ends: [] });

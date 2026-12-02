@@ -20,7 +20,7 @@ export function RingPane({ ring, index, models }: RingPaneProps) {
   const { system } = ring;
   const fused = chemistry.chemistry?.fusedWith(ring) ?? [];
 
-  // the label is drawn while the pane is up; the cloud is the checkbox's, and outlasts the pane
+  // the cloud belongs to the checkbox and outlasts the pane
   useEffect(() => {
     tools.showSystem(ring.id);
     return () => tools.showSystem(null);

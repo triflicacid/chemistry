@@ -3,11 +3,7 @@ import { ArrowHelper, Group, Vector3 } from "three";
 /** How long each axis arrow is, in angstroms. */
 export const AXIS_LENGTH = 2.5;
 
-/**
- * Makes a set of coordinate axes.
- *
- * @returns a group centred on its origin, for the caller to place
- */
+/** Makes a set of coordinate axes as a group centred on its origin. */
 export function makeAxes(): Group {
   const colours = [0xe41a1c, 0x2ca02c, 0x1f4fd8];
   const axes = new Group();

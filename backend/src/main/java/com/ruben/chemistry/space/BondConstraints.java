@@ -26,20 +26,13 @@ public final class BondConstraints
     private final int[][] bonds;
     private final int dimensions;
 
-    /**
-     * @param bonds the bonds, as pairs of point indices
-     * @param dimensions how many components each point has
-     */
     public BondConstraints(int[][] bonds, int dimensions)
     {
         this.bonds = bonds;
         this.dimensions = dimensions;
     }
 
-    /**
-     * @param x the points, as all components of each point in turn
-     * @return how far each bond's squared length is from one
-     */
+    /** Returns how far each bond's squared length is from one, for points given as all components of each point in turn. */
     double[] residual(double[] x)
     {
         double[] residual = new double[bonds.length];
@@ -52,9 +45,9 @@ public final class BondConstraints
     }
 
     /**
-     * Moves the points, as little as it can, until every bond is one bond length long.
+     * Moves the points as little as it can until every bond is one bond length long.
      *
-     * @param x the points, which are changed
+     * @param x the points, changed in place
      * @return whether every bond ended up the right length
      */
     public boolean restore(double[] x)
@@ -71,7 +64,7 @@ public final class BondConstraints
             double[] multipliers = multipliers(x, residual, ridge);
             if (multipliers != null)
             {
-                // the smallest move that would cancel the errors were the lengths to change evenly over it
+                // smallest move that would cancel the errors if lengths changed evenly over it
                 double[] next = x.clone();
                 moveBy(x, multipliers, next);
                 double[] nextResidual = residual(next);
@@ -81,12 +74,12 @@ public final class BondConstraints
                     System.arraycopy(next, 0, x, 0, x.length);
                     residual = nextResidual;
                     size = nextSize;
-                    // they did change evenly enough, so trust a longer move next round
+                    // lengths changed evenly enough, so trust a longer move next round
                     ridge = Math.max(ridge / 10, LEAST_RIDGE);
                     continue;
                 }
             }
-            // the move overshot, so damp it and try a shorter one over which the lengths do change evenly
+            // the move overshot, so damp it for a shorter one that changes lengths evenly
             ridge *= 10;
             if (ridge > MOST_RIDGE)
             {
@@ -96,14 +89,7 @@ public final class BondConstraints
         return Vectors.worst(residual) < SETTLED;
     }
 
-    /**
-     * Takes out of a direction any part of it that would change a bond's length, leaving a direction the points can
-     * move along without having to be put back.
-     *
-     * @param x the points
-     * @param gradient a direction to move them in
-     * @return that direction, less the part that would change a length
-     */
+    /** Removes the part of a direction that would change a bond's length, leaving one the points can move along freely. */
     public double[] tangent(double[] x, double[] gradient)
     {
         double[] along = new double[bonds.length];
@@ -123,12 +109,10 @@ public final class BondConstraints
     }
 
     /**
-     * Moves points along their bonds, by the given amount per bond.
+     * Moves points along their bonds by the given amount per bond.
      *
-     * @param from the points whose bond directions to use, so that a whole move is made from the directions the points
-     *     had before any of it
-     * @param multipliers how far to move along each bond
-     * @param into the points to move, which are changed
+     * @param from the points whose bond directions to use, so a whole move uses the directions from before it
+     * @param into the points to move, changed in place
      */
     private void moveBy(double[] from, double[] multipliers, double[] into)
     {
@@ -149,14 +133,12 @@ public final class BondConstraints
     /**
      * Works out how far to move along each bond to bring about a wanted change in the bond lengths.
      *
-     * @param x the points
-     * @param rhs the change wanted in each bond
      * @param ridge how much to damp the answer by, which shortens the move
      * @return how far to move along each bond, or {@code null} if there is no one answer
      */
     private double[] multipliers(double[] x, double[] rhs, double ridge)
     {
-        // each row says how much moving along one bond changes every bond's length, with the wanted change last
+        // each row is how moving along one bond changes every bond's length, with the wanted change last
         int size = bonds.length;
         double[][] gram = new double[size][size + 1];
         for (int row = 0; row < size; row++)
@@ -173,7 +155,7 @@ public final class BondConstraints
 
         for (int pivot = 0; pivot < size; pivot++)
         {
-            // the largest remaining entry makes the steadiest pivot to divide by
+            // the largest remaining entry is the steadiest pivot
             int best = pivot;
             for (int row = pivot + 1; row < size; row++)
             {
@@ -199,7 +181,7 @@ public final class BondConstraints
             }
         }
 
-        // read the answers back out, last row first, now that each row has only its own unknown left
+        // back-substitute, last row first
         double[] solution = new double[size];
         for (int row = size - 1; row >= 0; row--)
         {
@@ -213,12 +195,7 @@ public final class BondConstraints
         return solution;
     }
 
-    /**
-     * @param x the points
-     * @param first a bond
-     * @param second a bond
-     * @return how much moving along one bond changes the other's length, which is nothing unless they share a point
-     */
+    /** Returns how much moving along one bond changes the other's length, which is nothing unless they share a point. */
     private double shared(double[] x, int[] first, int[] second)
     {
         double total = 0;

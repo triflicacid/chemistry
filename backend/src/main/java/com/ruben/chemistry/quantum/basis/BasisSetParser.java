@@ -20,9 +20,9 @@ public final class BasisSetParser
     }
 
     /**
-     * @param text the contents of a basis-set file
-     * @return every element in the file
-     * @throws IllegalArgumentException if the text is malformed; the message gives the line number
+     * Parses every element in a basis-set file.
+     *
+     * @throws IllegalArgumentException if the text is malformed, with the line number in the message
      */
     public static Map<String, ElementBasis> parse(String text)
     {
@@ -33,8 +33,7 @@ public final class BasisSetParser
         while (i < lines.size())
         {
             Line line = lines.get(i);
-            // each element starts with a line of its symbol and 0, then holds either its shells, closed by a line of
-            // ****, or its core potential, which runs on until the next element
+            // an element is its symbol and 0, then either shells closed by ****, or a core potential
             if (line.text().equals("****"))
             {
                 i++;
@@ -82,7 +81,7 @@ public final class BasisSetParser
         int i = position[0];
         while (i < lines.size() && !lines.get(i).text().equals("****"))
         {
-            // a shell line is its type, its number of primitives and a scale factor, and is followed by one line per primitive
+            // a shell line is type, primitive count and scale factor, then one line per primitive
             Line header = lines.get(i);
             String[] tokens = header.tokens();
             if (tokens.length != 3)
@@ -91,8 +90,7 @@ public final class BasisSetParser
             }
             String type = tokens[0].toUpperCase();
 
-            // SP is a combined shell: each primitive line has an exponent and two coefficients, one for the s function
-            // and one for the p function that share it
+            // SP is a combined shell: each primitive has an exponent and separate s and p coefficients
             boolean combined = type.equals("SP");
             if (!combined && (type.length() != 1 || SHELL_LETTERS.indexOf(type.charAt(0)) < 0))
             {
@@ -103,7 +101,7 @@ public final class BasisSetParser
             {
                 throw header.error("a shell needs at least one primitive");
             }
-            // the scale factor multiplies every coefficient, and the files this reads always write 1
+            // the scale factor multiplies every coefficient and is always 1 in these files
             if (number(header, tokens[2]) != 1.0)
             {
                 throw header.error("shell scale factors other than 1 are not supported");
@@ -151,7 +149,7 @@ public final class BasisSetParser
 
     private static EffectiveCorePotential parsePotential(List<Line> lines, int[] position, String symbol)
     {
-        // the header is SYMBOL-ECP L N: L is the highest angular momentum the potential has a channel for and N is how many core electrons it replaces
+        // header is SYMBOL-ECP L N: highest channel angular momentum L, N core electrons replaced
         int i = position[0];
         Line header = lines.get(i);
         String[] tokens = header.tokens();
@@ -167,8 +165,7 @@ public final class BasisSetParser
         }
         i++;
 
-        // L + 1 channels follow: the local one first, then the semilocal ones for angular momentum 0 upwards.
-        // A channel is a header (like "p potential"), a count of terms, and one "power exponent coefficient" line per term
+        // L + 1 channels follow, the local one first, then l = 0 upwards, each as a header, a term count and "power exponent coefficient" lines
         EcpChannel local = null;
         List<EcpChannel> projectors = new ArrayList<>();
         for (int channel = 0; channel <= maxL; channel++)
@@ -216,9 +213,7 @@ public final class BasisSetParser
         return new EffectiveCorePotential(core, maxL, local, projectors);
     }
 
-    /**
-     * @return the angular momentum a channel header's letters name
-     */
+    /** Returns the angular momentum named by a channel header's letters. */
     private static int channelLetter(Line title, String letters, boolean local, int expected, int maxL)
     {
         String[] parts = letters.split("-");
@@ -328,8 +323,9 @@ public final class BasisSetParser
     }
 
     /**
+     * A trimmed text line.
+     *
      * @param number the line's number in the file, from 1
-     * @param text the line with surrounding whitespace removed
      */
     private record Line(int number, String text)
     {

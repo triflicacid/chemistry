@@ -2,26 +2,12 @@ package com.ruben.chemistry.formula;
 
 import com.ruben.chemistry.core.Elements;
 
-/**
- * The order a formula's elements are written in.
- */
+/** The order a formula's elements are written in. */
 public enum ElementOrder
 {
-    /**
-     * Conventional ordering
-     * <ul>
-     *     <li>Organic: carbon, then hydrogen, then every other element alphabetically</li>
-     *     <li>Inorganic: follows {@link Elements#iupacOrderOf}</li>
-     * </ul>
-     */
+    /** Organic: carbon, hydrogen, then the rest alphabetically. Inorganic: {@link Elements#iupacOrderOf}. */
     CONVENTIONAL,
 
-    /**
-     * Hill-system ordering
-     * <ul>
-     *     <li>Organic: carbon, then hydrogen, then every other element alphabetically</li>
-     *     <li>Inorganic: alphabetical throughout (including hydrogen)</li>
-     * </ul>
-     */
+    /** Organic: carbon, hydrogen, then the rest alphabetically. Inorganic: alphabetical, hydrogen included. */
     HILL
 }

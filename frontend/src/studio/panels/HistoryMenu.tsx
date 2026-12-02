@@ -11,15 +11,15 @@ export function formatEditTime(at: number): string {
 export interface HistoryMenuProps {
   /** Whether there is any history to show. */
   enabled: boolean;
-  /** Lists the edits made, or resolves null if they could not be listed. */
+  /** Lists the edits, or resolves null if they could not be listed. */
   onLoad: () => Promise<{ entries: HistoryEntry[]; position: number } | null>;
-  /** Moves to a point in the history, forgetting the edits after it if asked. */
+  /** Moves to a point in the history, optionally discarding the edits after it. */
   onGoTo: (position: number, discard: boolean) => void;
   /** Forgets every edit, leaving the structure as it is. */
   onClear: () => void;
 }
 
-/** A button that opens the list of edits, each of which can be gone to or rewound to. */
+/** A button that opens the list of edits. */
 export function HistoryMenu({ enabled, onLoad, onGoTo, onClear }: HistoryMenuProps) {
   const [open, setOpen] = useState(false);
   const [history, setHistory] = useState<{ entries: HistoryEntry[]; position: number } | null>(null);

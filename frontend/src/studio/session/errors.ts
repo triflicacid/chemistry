@@ -1,7 +1,7 @@
 import {ApiError} from "../../api/http";
 import {StudioError} from "./studioSocket";
 
-/** Whether the failure was the molecule itself being unusable, rather than the server or network. */
+/** Whether the failure was the molecule being unusable, not the server or network. */
 export function isUnknownMolecule(cause: unknown): boolean {
   if (cause instanceof ApiError) {
     return cause.status === 400;

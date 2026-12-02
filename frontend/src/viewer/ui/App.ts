@@ -7,7 +7,7 @@ import { MoleculePanel, type Mode, type PanelHost } from "./MoleculePanel";
 import { OptionsPanel } from "./OptionsPanel";
 import { SearchForm } from "./SearchForm";
 
-/** 2D options that only show in a projection of a 3D structure, so changing one redraws nothing. */
+/** 2D options that only affect projections of a 3D structure. */
 const PROJECTION_ONLY_2D = new Set(["depth_bonds"]);
 
 export class App implements PanelHost {
@@ -25,10 +25,10 @@ export class App implements PanelHost {
   private panelMatch: OptionsPanel | null = null;
   private smartsText = "";
   private renderTimer: number | undefined;
-  /** The 2D options the drawings on screen were made with, so that a change making no difference to them is ignored. */
+  /** The 2D options the drawings on screen were made with. */
   private rendered2d = "";
   private matchTimer: number | undefined;
-  /** True while stored molecules are loading, when the panels do not yet hold them all. */
+  /** True while stored molecules are loading. */
   private restoring = false;
 
   constructor(readonly api: ChemistryApi) {
@@ -115,7 +115,7 @@ export class App implements PanelHost {
     return this.addPanel().load(smiles);
   }
 
-  /** @param mode the drawing it opens on, the one last switched to by default */
+  /** `mode` is the drawing it opens on, by default the last one used. */
   private addPanel(mode: Mode = this.mode): MoleculePanel {
     const panel = new MoleculePanel(this, mode);
     this.panels.push(panel);
@@ -123,7 +123,7 @@ export class App implements PanelHost {
     return panel;
   }
 
-  /** Remembers the molecules shown and how each is drawn, so that they return when the page is reloaded. */
+  /** Saves the molecules shown and their drawings so they return on reload. */
   private persist(): void {
     if (this.restoring) {
       return;
@@ -172,7 +172,7 @@ export class App implements PanelHost {
     }
   }
 
-  /** Redraws the 2D drawings once the user stops changing the options, as only the server can draw them. */
+  /** Redraws the 2D drawings once the options stop changing. */
   private render2dChanged(): void {
     const signature = App.signature(this.panel2d);
     if (signature === this.rendered2d) {

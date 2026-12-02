@@ -23,12 +23,7 @@ final class CycleFinder
     {
     }
 
-    /**
-     * A cycle.
-     *
-     * @param atoms the cycle's atoms, by reference identity
-     * @param bonds the cycle's bonds, by reference identity
-     */
+    /** A cycle, its atoms and bonds compared by reference identity. */
     record Cycle(Set<Atom> atoms, Set<Bond> bonds)
     {
     }
@@ -36,8 +31,8 @@ final class CycleFinder
     /**
      * The cycles of a molecule.
      *
-     * @param relevant every relevant cycle, i.e., the union of all minimum cycle bases, so independent of atom order
-     * @param basis the cycles of one minimum cycle basis; where ties allow several, which one this is depends on atom order
+     * @param relevant the union of all minimum cycle bases, so independent of atom order
+     * @param basis one minimum cycle basis, which of several tied ones depending on atom order
      */
     record Cycles(List<Cycle> relevant, List<Cycle> basis)
     {
@@ -54,15 +49,9 @@ final class CycleFinder
     }
 
     /**
-     * Finds every relevant cycle: those that cannot be written as the XOR of strictly shorter cycles. This is the
-     * union of all minimum cycle bases, so it is the same whichever order the atoms and bonds were given in.
-     * One minimum cycle basis is picked out of them too.
+     * Finds every relevant cycle, those that are not the XOR of strictly shorter ones, plus one minimum cycle basis among them.
      * <p>
-     * Every relevant cycle is in the Horton set (a shortest path from a root atom to each end of a bond, plus that bond),
-     * so those candidates are generated and then filtered by GF(2) elimination, shortest first.
-     *
-     * @param molecule the molecule to search
-     * @return the relevant cycles, and a minimum cycle basis among them
+     * Every relevant cycle is in the Horton set, so those candidates are generated and filtered by GF(2) elimination, shortest first.
      */
     static Cycles analyse(Molecule molecule)
     {
@@ -141,8 +130,7 @@ final class CycleFinder
                 end++;
             }
 
-            // test the whole group against shorter cycles only, before any of it joins the basis,
-            // otherwise equally short cycles would rule each other out
+            // test the whole group against shorter cycles first, or equally short cycles would rule each other out
             for (int j = i; j < end; j++)
             {
                 BitSet cycle = byLength.get(j);
@@ -154,8 +142,7 @@ final class CycleFinder
                     relevant.add(built);
                 }
             }
-            // each relevant cycle that is independent of the basis so far also joins the minimum cycle basis;
-            // reducing again here, as the basis grows, is what drops the redundant ones among equally short cycles
+            // reducing again as the basis grows drops the redundant ones among equally short cycles
             for (int j = i; j < end; j++)
             {
                 BitSet reduced = reduce(byLength.get(j), basis);
@@ -170,12 +157,7 @@ final class CycleFinder
         return new Cycles(List.copyOf(relevant), List.copyOf(minimumBasis));
     }
 
-    /**
-     * Builds a standalone {@link Molecule} from exactly one cycle's atoms and bonds.
-     *
-     * @param cycle the cycle
-     * @return a sub-molecule containing just that cycle's bonds and their endpoint atoms
-     */
+    /** Builds a standalone {@link Molecule} of just the cycle's bonds and their endpoint atoms. */
     static Molecule toMolecule(Cycle cycle)
     {
         Molecule.Builder builder = new Molecule.Builder();
@@ -196,11 +178,6 @@ final class CycleFinder
         return builder.build();
     }
 
-    /**
-     * @param bondIndices a cycle's bonds, as indices into {@code bondList}
-     * @param bondList the bonds, indexed
-     * @return the cycle's atoms and bonds
-     */
     private static Cycle buildCycle(BitSet bondIndices, List<Bond> bondList)
     {
         Set<Atom> cycleAtoms = IdentitySet.of();
@@ -216,11 +193,7 @@ final class CycleFinder
         return new Cycle(cycleAtoms, cycleBonds);
     }
 
-    /**
-     * @param vector a vector over GF(2)
-     * @param basis independent vectors keyed by their lowest set bit
-     * @return a copy of {@code vector} with the basis eliminated from it; empty if {@code vector} is in the basis' span
-     */
+    /** Returns a copy of the vector with the basis eliminated from it, empty if it is in the basis' span. */
     private static BitSet reduce(BitSet vector, Map<Integer, BitSet> basis)
     {
         BitSet result = (BitSet) vector.clone();
@@ -241,11 +214,7 @@ final class CycleFinder
     /**
      * Adds every simple cycle made of a bond and shortest paths from {@code root} to each of its ends.
      *
-     * @param molecule the molecule being searched
-     * @param root the atom to search from
-     * @param atomIndex each searchable atom's index; atoms absent from it are not searched
-     * @param bondList the searchable bonds, indexed
-     * @param bondIndex each bond's index in {@code bondList}
+     * @param atomIndex each searchable atom's index, atoms absent from it not being searched
      * @param cycles collects each cycle as the set of its bond indices
      */
     private static void collectHortonCycles(Molecule molecule, Atom root, Map<Atom, Integer> atomIndex, List<Bond> bondList, Map<Bond, Integer> bondIndex, Set<BitSet> cycles)
@@ -264,8 +233,7 @@ final class CycleFinder
             Atom current = queue.poll();
             if (current != root)
             {
-                // everything one step closer is already reached, so its paths are complete:
-                // extend each of them by the bond onwards to this atom
+                // everything one step closer is reached, so extend each of its paths by the bond onwards
                 List<Path> reaching = new ArrayList<>();
                 for (Bond bond : shortestIn.get(current))
                 {

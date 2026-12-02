@@ -16,8 +16,8 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * Reports what an atom's valence is against what its element and charge allow:
- * {@link Rule#VALENCE_EXCEEDED}, {@link Rule#VALENCE_CHARGE_DISALLOWS} and {@link Rule#VALENCE_UNCHECKED}.
+ * Reports what an atom's valence is against what its element and charge allow: {@link Rule#VALENCE_EXCEEDED},
+ * {@link Rule#VALENCE_CHARGE_DISALLOWS} and {@link Rule#VALENCE_UNCHECKED}.
  */
 public final class ValenceCheck implements Check
 {
@@ -40,7 +40,7 @@ public final class ValenceCheck implements Check
             }
 
             OptionalInt largest = ValenceTable.largestAllowedFor(atom.element(), atom.charge());
-            // a charge the element cannot carry leaves it no valences to be measured against
+            // a charge the element cannot carry leaves no valences to measure against
             if (largest.isEmpty())
             {
                 continue;
@@ -59,11 +59,7 @@ public final class ValenceCheck implements Check
         }
     }
 
-    /**
-     * @param molecule the molecule the atom belongs to
-     * @param atom an atom of it
-     * @return the valence it holds at least
-     */
+    /** The valence the atom holds at least. */
     private static int valenceOf(Molecule molecule, Atom atom)
     {
         List<Bond> doubled = molecule.piSystemOf(atom)
@@ -84,29 +80,19 @@ public final class ValenceCheck implements Check
         return bonded + molecule.totalHydrogenCount(atom);
     }
 
-    /**
-     * @param doubled the bonds an assignment makes double
-     * @param bond one of an atom's bonds
-     * @return whether the assignment made it double
-     */
+    /** Whether the assignment made the bond double. */
     private static boolean doubles(List<Bond> doubled, Bond bond)
     {
         return doubled.stream().anyMatch(member -> member == bond);
     }
 
-    /**
-     * @param atom an atom
-     * @return the atom's element and charge in words, e.g. {@code "N"} or {@code "N+2"}
-     */
+    /** The atom's element and charge in words, e.g. {@code "N"} or {@code "N+2"}. */
     private static String describe(Atom atom)
     {
         return atom.charge() == 0 ? atom.element() : atom.element() + signed(atom.charge());
     }
 
-    /**
-     * @param charge a formal charge
-     * @return the charge with its sign, e.g. {@code "+1"}
-     */
+    /** The charge with its sign, e.g. {@code "+1"}. */
     private static String signed(int charge)
     {
         return charge > 0 ? "+" + charge : String.valueOf(charge);

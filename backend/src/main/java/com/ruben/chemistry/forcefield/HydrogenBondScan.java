@@ -25,7 +25,6 @@ public final class HydrogenBondScan
      * A hydrogen and the electronegative atom it is bonded to.
      *
      * @param heavyAtom the index of the N, O or F atom
-     * @param hydrogen the index of the hydrogen
      */
     public record Donor(int heavyAtom, int hydrogen)
     {
@@ -35,7 +34,7 @@ public final class HydrogenBondScan
      * One point of a scan.
      *
      * @param distance the H...A distance, in bohr
-     * @param energy the interaction energy contributions, in hartree
+     * @param energy the contributions, in hartree
      */
     public record Point(double distance, Energy energy)
     {
@@ -46,7 +45,7 @@ public final class HydrogenBondScan
      *
      * @param points the scan points, in order of increasing distance
      * @param minimumDistance the H...A distance of the lowest energy, in bohr, refined by a parabola through the lowest point and its neighbours
-     * @param minimumEnergy the total interaction energy at {@code minimumDistance}, in hartree
+     * @param minimumEnergy the total energy at {@code minimumDistance}, in hartree
      */
     public record Result(List<Point> points, double minimumDistance, double minimumEnergy)
     {
@@ -56,10 +55,7 @@ public final class HydrogenBondScan
         }
     }
 
-    /**
-     * @param molecule the molecule to search
-     * @return every N-H, O-H and F-H pair in the molecule, in atom order
-     */
+    /** Returns every N-H, O-H and F-H pair in the molecule, in atom order. */
     public static List<Donor> donors(ForceFieldMolecule molecule)
     {
         Objects.requireNonNull(molecule);
@@ -81,12 +77,7 @@ public final class HydrogenBondScan
         return donors;
     }
 
-    /**
-     * An N, O or F atom is taken as an acceptor unless it already has as many neighbours as it has valences.
-     *
-     * @param molecule the molecule to search
-     * @return the indices of the atoms that can accept a hydrogen bond, in atom order
-     */
+    /** Returns, in atom order, the N, O or F atoms with fewer neighbours than valences. */
     public static List<Integer> acceptors(ForceFieldMolecule molecule)
     {
         Objects.requireNonNull(molecule);
@@ -105,19 +96,11 @@ public final class HydrogenBondScan
 
     /**
      * Moves the acceptor molecule rigidly into a hydrogen-bonded position.
+     * <p>
+     * The lone pair is taken to point from the centroid of the acceptor's neighbours to the acceptor, which is only approximate beyond water and ammonia.
      *
-     * <p>The lone-pair direction is taken to point from the centroid of the acceptor's neighbours
-     * to the acceptor, which is exact for water and ammonia and an approximation for a carbonyl
-     * oxygen. An acceptor with no neighbours, such as a chloride ion, is translated without being
-     * rotated, and a molecule is not twisted about the hydrogen bond.
-     *
-     * @param donorMolecule the molecule that holds the donor
-     * @param donor the donor X-H pair
-     * @param acceptorMolecule the molecule that holds the acceptor
      * @param acceptor the index of the acceptor atom in {@code acceptorMolecule}
-     * @param forceField the force field used to rebuild the moved molecule
      * @param distance the H...A distance, in bohr
-     * @return the acceptor molecule at its new position
      * @throws IllegalArgumentException if an index is outside its molecule or the distance is not positive
      */
     public static ForceFieldMolecule placeAcceptor(ForceFieldMolecule donorMolecule, Donor donor, ForceFieldMolecule acceptorMolecule, int acceptor, ForceField forceField, double distance)
@@ -127,20 +110,11 @@ public final class HydrogenBondScan
 
     /**
      * Moves the acceptor molecule rigidly to a given H...A distance and X-H...A angle.
+     * <p>
+     * The acceptor sits in the plane of the X-H bond and the donor's first other neighbour, or an arbitrary plane if it has none.
      *
-     * <p>The acceptor atom is placed in the plane of the donor atom's X-H bond and its first other
-     * neighbour, so for water the scan stays in the molecular plane. The donor atom may have no
-     * other neighbour, in which case an arbitrary plane containing the bond is used. The
-     * lone-pair handling is that of {@link #placeAcceptor}.
-     *
-     * @param donorMolecule the molecule that holds the donor
-     * @param donor the donor X-H pair
-     * @param acceptorMolecule the molecule that holds the acceptor
-     * @param acceptor the index of the acceptor atom in {@code acceptorMolecule}
-     * @param forceField the force field used to rebuild the moved molecule
      * @param distance the H...A distance, in bohr
      * @param angleDegrees the X-H...A angle, where 180 is a linear hydrogen bond
-     * @return the acceptor molecule at its new position
      * @throws IllegalArgumentException if an index is outside its molecule or the distance is not positive
      */
     public static ForceFieldMolecule placeAcceptorAtAngle(ForceFieldMolecule donorMolecule, Donor donor, ForceFieldMolecule acceptorMolecule, int acceptor, ForceField forceField, double distance, double angleDegrees)
@@ -199,15 +173,11 @@ public final class HydrogenBondScan
     }
 
     /**
-     * @param donorMolecule the molecule that holds the donor
-     * @param donor the donor X-H pair
-     * @param acceptorMolecule the molecule that holds the acceptor
-     * @param acceptor the index of the acceptor atom in {@code acceptorMolecule}
-     * @param forceField the force field
+     * Scans the H...A distance and returns the energy at each point and the refined minimum.
+     *
      * @param from the shortest H...A distance, in bohr
      * @param to the longest H...A distance, in bohr
      * @param steps the number of evenly spaced points, at least 3
-     * @return the interaction energy at each distance and the refined minimum
      * @throws IllegalArgumentException if {@code steps} is below 3, {@code from} is not positive, or {@code to} is not above {@code from}
      */
     public static Result scan(ForceFieldMolecule donorMolecule, Donor donor, ForceFieldMolecule acceptorMolecule, int acceptor, ForceField forceField, double from, double to, int steps)
@@ -256,7 +226,6 @@ public final class HydrogenBondScan
      * One point of an angular scan.
      *
      * @param angleDegrees the X-H...A angle, in degrees
-     * @param energy the interaction energy contributions, in hartree
      */
     public record AnglePoint(double angleDegrees, Energy energy)
     {
@@ -266,7 +235,6 @@ public final class HydrogenBondScan
      * The outcome of an angular scan.
      *
      * @param points the scan points, in order of increasing angle
-     * @param lowest the point of lowest total energy
      */
     public record AngularResult(List<AnglePoint> points, AnglePoint lowest)
     {
@@ -280,16 +248,8 @@ public final class HydrogenBondScan
     /**
      * Scans the X-H...A angle at a fixed H...A distance.
      *
-     * @param donorMolecule the molecule that holds the donor
-     * @param donor the donor X-H pair
-     * @param acceptorMolecule the molecule that holds the acceptor
-     * @param acceptor the index of the acceptor atom in {@code acceptorMolecule}
-     * @param forceField the force field
      * @param distance the H...A distance, in bohr
-     * @param fromDegrees the smallest X-H...A angle
-     * @param toDegrees the largest X-H...A angle
      * @param steps the number of evenly spaced points, at least 2
-     * @return the interaction energy at each angle and the lowest point
      * @throws IllegalArgumentException if {@code steps} is below 2 or {@code toDegrees} is not above {@code fromDegrees}
      */
     public static AngularResult angularScan(ForceFieldMolecule donorMolecule, Donor donor, ForceFieldMolecule acceptorMolecule, int acceptor, ForceField forceField, double distance, double fromDegrees, double toDegrees, int steps)
@@ -321,19 +281,11 @@ public final class HydrogenBondScan
 
     /**
      * Moves the acceptor molecule rigidly to a given X...A distance and X-H...A angle, where X is the donor's heavy atom.
+     * <p>
+     * Holding X...A fixed separates the angular dependence from the change in separation that bending causes at a fixed H...A distance.
      *
-     * <p>Holding X...A fixed separates the angular dependence from the change in separation that
-     * bending causes at a fixed H...A distance. The placement is otherwise that of
-     * {@link #placeAcceptorAtAngle}.
-     *
-     * @param donorMolecule the molecule that holds the donor
-     * @param donor the donor X-H pair
-     * @param acceptorMolecule the molecule that holds the acceptor
-     * @param acceptor the index of the acceptor atom in {@code acceptorMolecule}
-     * @param forceField the force field used to rebuild the moved molecule
      * @param heavyDistance the X...A distance, in bohr
      * @param angleDegrees the X-H...A angle, where 180 is a linear hydrogen bond
-     * @return the acceptor molecule at its new position
      * @throws IllegalArgumentException if an index is outside its molecule, or no placement has that X...A distance at that angle because it is shorter than the X-H bond's perpendicular reach
      */
     public static ForceFieldMolecule placeAcceptorAtHeavyDistance(ForceFieldMolecule donorMolecule, Donor donor, ForceFieldMolecule acceptorMolecule, int acceptor, ForceField forceField, double heavyDistance, double angleDegrees)
@@ -359,16 +311,8 @@ public final class HydrogenBondScan
     /**
      * Scans the X-H...A angle at a fixed X...A distance, where X is the donor's heavy atom.
      *
-     * @param donorMolecule the molecule that holds the donor
-     * @param donor the donor X-H pair
-     * @param acceptorMolecule the molecule that holds the acceptor
-     * @param acceptor the index of the acceptor atom in {@code acceptorMolecule}
-     * @param forceField the force field
      * @param heavyDistance the X...A distance, in bohr
-     * @param fromDegrees the smallest X-H...A angle
-     * @param toDegrees the largest X-H...A angle
      * @param steps the number of evenly spaced points, at least 2
-     * @return the interaction energy at each angle and the lowest point
      * @throws IllegalArgumentException if {@code steps} is below 2, {@code toDegrees} is not above {@code fromDegrees}, or an angle has no placement at that distance
      */
     public static AngularResult angularScanAtHeavyDistance(ForceFieldMolecule donorMolecule, Donor donor, ForceFieldMolecule acceptorMolecule, int acceptor, ForceField forceField, double heavyDistance, double fromDegrees, double toDegrees, int steps)
@@ -454,9 +398,7 @@ public final class HydrogenBondScan
         return new Vec3(atom.x(), atom.y(), atom.z());
     }
 
-    /**
-     * Rotates {@code vector} by the smallest rotation that takes the unit vector {@code from} onto the unit vector {@code to}.
-     */
+    /** Rotates {@code vector} by the smallest rotation taking unit vector {@code from} onto unit vector {@code to}. */
     private static Vec3 rotate(Vec3 vector, Vec3 from, Vec3 to)
     {
         double cosine = from.dot(to);

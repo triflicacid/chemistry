@@ -15,9 +15,7 @@ import java.util.List;
 import java.util.OptionalInt;
 import java.util.Set;
 
-/**
- * Lays a molecule out as a flat view of its {@link Structure3D}.
- */
+/** Lays a molecule out as a flat view of its {@link Structure3D}. */
 public final class ProjectedLayout
 {
     private record Bonded(int first, int second, BondOrder order, OptionalInt source)
@@ -80,7 +78,7 @@ public final class ProjectedLayout
         }
     }
 
-    /** The fragments holding any of the atoms, numbered from 0 in order, and -1 for the rest; every fragment if {@code only} is null. */
+    /** The fragments holding any of the atoms, numbered from 0, and -1 for the rest; every fragment if {@code only} is null. */
     private int[] chooseFragments(Set<Integer> only)
     {
         int[] chosen = new int[snapshot.getFragmentCount()];
@@ -111,32 +109,16 @@ public final class ProjectedLayout
         return chosen;
     }
 
-    /**
-     * Draws the molecule exactly as a camera sees it.
-     *
-     * @param molecule the molecule
-     * @param structure the molecule in space
-     * @param conformer the index of the conformer to draw
-     * @param camera where to look from
-     * @param options how much to spell out
-     * @return the drawing
-     * @throws IllegalArgumentException if there is no such conformer
-     */
+    /** Draws the molecule exactly as a camera sees it, with the conformer at the given index. */
     public static Structure2D fromCamera(Molecule molecule, Structure3D structure, int conformer, Camera camera, DepictionOptions options)
     {
         return fromCamera(molecule, structure, conformer, camera, options, null);
     }
 
     /**
-     * Draws the molecule exactly as a camera sees it, leaving out the disconnected parts that none of the given atoms are in.
+     * Draws the molecule as a camera sees it, leaving out the disconnected parts that none of {@code only} are in.
      *
-     * @param molecule the molecule
-     * @param structure the molecule in space
-     * @param conformer the index of the conformer to draw
-     * @param camera where to look from
-     * @param options how much to spell out
-     * @param only the atoms whose disconnected parts to draw, or null to draw every part
-     * @return the drawing
+     * @param only atom indices whose parts to draw, or null for every part
      * @throws IllegalArgumentException if there is no such conformer or atom, or no atoms to draw
      */
     public static Structure2D fromCamera(Molecule molecule, Structure3D structure, int conformer, Camera camera, DepictionOptions options, Set<Integer> only)
@@ -158,31 +140,16 @@ public final class ProjectedLayout
         return layout.build(points, depths, false);
     }
 
-    /**
-     * Draws the molecule from the direction that keeps its atoms apart and its bonds evenly long.
-     *
-     * @param molecule the molecule
-     * @param structure the molecule in space
-     * @param conformer the index of the conformer to draw
-     * @param options how much to spell out
-     * @return the drawing
-     * @throws IllegalArgumentException if there is no such conformer
-     */
+    /** Draws the molecule from the direction that keeps its atoms apart and its bonds evenly long. */
     public static Structure2D bestView(Molecule molecule, Structure3D structure, int conformer, DepictionOptions options)
     {
         return bestView(molecule, structure, conformer, options, null);
     }
 
     /**
-     * Draws the molecule from the direction that keeps its atoms apart and its bonds evenly long, leaving out the
-     * disconnected parts that none of the given atoms are in.
+     * Draws the best view, leaving out the disconnected parts that none of {@code only} are in.
      *
-     * @param molecule the molecule
-     * @param structure the molecule in space
-     * @param conformer the index of the conformer to draw
-     * @param options how much to spell out
-     * @param only the atoms whose disconnected parts to draw, or null to draw every part
-     * @return the drawing
+     * @param only atom indices whose parts to draw, or null for every part
      * @throws IllegalArgumentException if there is no such conformer or atom, or no atoms to draw
      */
     public static Structure2D bestView(Molecule molecule, Structure3D structure, int conformer, DepictionOptions options, Set<Integer> only)
@@ -239,11 +206,7 @@ public final class ProjectedLayout
         return drawnFragment[snapshot.getFragmentIndexOf(drawn.get(placement).atom())];
     }
 
-    /**
-     * Scales the points about the origin so that the middling bond is one bond length.
-     *
-     * @return what the points were divided by, or 1 if they were left alone
-     */
+    /** Scales the points about the origin so the median bond is one bond length, returning the divisor or 1 if unchanged. */
     private static double scale(Point[] points, List<Bonded> bonds)
     {
         double[] lengths = bonds.stream()
@@ -267,7 +230,7 @@ public final class ProjectedLayout
         return median;
     }
 
-    /** @param depths how far each drawn atom is from the viewer, at the scale of {@code points}; used to wedge bonds if asked */
+    /** @param depths distance of each drawn atom from the viewer, at the scale of {@code points} */
     private Structure2D build(Point[] points, double[] depths, boolean centred)
     {
         if (centred)
@@ -318,10 +281,7 @@ public final class ProjectedLayout
         return new Structure2D(new Depiction(atoms, placements, ringsOf()), snapshot);
     }
 
-    /**
-     * Draws a bond as a wedge if it comes towards the viewer and a hash if it goes away, narrow at the more bonded
-     * atom, or at the farther one if the two are bonded alike. A bond that is not single or lies near the page stays plain.
-     */
+    /** Draws a bond as a wedge or hash if its ends differ enough in depth, narrow at the more bonded or farther atom. */
     private static BondPlacement withDepth(Bonded bond, double[] depths, int[] degrees)
     {
         int first = bond.first();
@@ -340,7 +300,7 @@ public final class ProjectedLayout
         return new BondPlacement(narrow, broad, bond.order(), style, bond.source());
     }
 
-    /** Moves each disconnected part so that the middle of its bounds is the origin, as a layout does. */
+    /** Moves each disconnected part so the middle of its bounds is the origin. */
     private void centreParts(Point[] points)
     {
         for (int fragment = 0; fragment < snapshot.getFragmentCount(); fragment++)
