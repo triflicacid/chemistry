@@ -7,25 +7,25 @@ export const HUD_MARGIN = 24;
 /** Gap between neighbouring dials, in CSS pixels. */
 export const HUD_GAP = 8;
 
-/** Distance of the axes triad's middle, which the roll ring circles, from the canvas's left and bottom edges. */
+/** Distance of the triad's middle from the canvas's left and bottom edges. */
 export const HUD_CENTRE = HUD_MARGIN + HUD_SIZE / 2;
 
 /** The radius of the orbit sphere, in CSS pixels. */
 export const SPHERE_RADIUS = 34;
 
-/** Half the side of the fly stick's square track, in CSS pixels; small enough for the lift ring to clear it. */
+/** Half the side of the fly stick's square track, in CSS pixels. */
 export const FLY_TRACK = 30;
 
 /** The radius of the fly stick's ball, in CSS pixels. */
 export const BALL_RADIUS = 12;
 
-/** Maximum ball offset from the centre along either axis, keeping it inside its track. */
+/** Maximum ball offset from the centre along either axis. */
 export const BALL_TRAVEL = FLY_TRACK - BALL_RADIUS;
 
 /** Distance of the fly stick's arrowheads from its centre, in CSS pixels. */
 export const FLY_ARROW_AT = FLY_TRACK + 9;
 
-/** The radius of the lift ring round the fly stick, in CSS pixels; as wide as the dial's square allows. */
+/** The radius of the lift ring, in CSS pixels. */
 export const LIFT_RING = 48;
 
 /** Ring turn from the top, in radians, for full speed up or down. */

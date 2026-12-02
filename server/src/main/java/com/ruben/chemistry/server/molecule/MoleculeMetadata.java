@@ -64,7 +64,7 @@ public record MoleculeMetadata(String smiles, String canonicalSmiles, FormulaInf
     /**
      * @param order {@code single}, {@code double}, {@code triple}, {@code quadruple} or {@code aromatic}
      * @param rings indices into {@link MoleculeMetadata#rings()}
-     * @param spans positions in {@link MoleculeMetadata#smiles()}: empty for an unwritten chain bond, one per end for a ring closure
+     * @param spans positions in {@link MoleculeMetadata#smiles()}; empty if the bond is not written
      * @param canonicalSpans as {@code spans}, in {@link MoleculeMetadata#canonicalSmiles()}
      */
     public record BondInfo(int index, int first, int second, String order, List<Integer> rings, List<Span> spans,
@@ -85,7 +85,7 @@ public record MoleculeMetadata(String smiles, String canonicalSmiles, FormulaInf
     }
 
     /**
-     * A conjugated pi system, aromatic when its bonds can be kekulised; the electron count is reported but does not decide it
+     * A conjugated pi system; the electron count does not decide whether it is aromatic
      * (pyrene has 16 pi electrons yet is as aromatic as benzene).
      *
      * @param aromaticity {@code aromatic}, {@code antiaromatic} or {@code nonaromatic}

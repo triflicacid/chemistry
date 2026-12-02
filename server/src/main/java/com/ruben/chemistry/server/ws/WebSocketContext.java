@@ -32,7 +32,7 @@ public interface WebSocketContext
 
     void send(String text) throws IOException;
 
-    /** A {@link Map} or {@link Record} becomes an object, see {@link JsonWriter#write}. */
+    /** A {@link Map} or {@link Record} becomes a JSON object. */
     void sendJson(Object value) throws IOException;
 
     void sendBinary(byte[] payload) throws IOException;
@@ -40,7 +40,7 @@ public interface WebSocketContext
     /** Sends an error message and keeps the connection open. */
     void error(String code, String message) throws IOException;
 
-    /** The {@code type} and {@code sequence} are echoed to the client; each may be {@code null}. */
+    /** Echoes {@code type} and {@code sequence} to the client; both may be {@code null}. */
     void error(String type, Long sequence, String code, String message) throws IOException;
 
     /** The payload is at most {@link Frame#MAX_CONTROL_PAYLOAD} bytes. */

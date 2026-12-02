@@ -46,7 +46,7 @@ public final class MoleculeStore
         return stored;
     }
 
-    /** @return the stored molecule, or empty if {@code id} is unknown (nothing is stored then) */
+    /** @return the stored molecule, or empty if {@code id} is unknown */
     public Optional<StoredMolecule> replace(String id, ParsedMolecule parsed)
     {
         synchronized (molecules)

@@ -27,7 +27,7 @@ export class TriadInteraction implements InteractionHandler {
       return false;
     }
 
-    // the same axis again, with the camera where the last click left it, goes to the opposite side
+    // the same axis again goes to the opposite side
     const last = this.rig.snapped;
     const again = last !== null && last.axis.dot(axis) > 0.99 && this.stage.camera.quaternion.angleTo(last.orientation) < SAME_VIEW;
     const sign = again && last.sign === 1 ? -1 : 1;

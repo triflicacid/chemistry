@@ -19,7 +19,7 @@ export const GUIDE_REACH = 2.5;
 /** The colour of each axis, matching the scene's axes. */
 const AXIS_COLOUR = { x: 0xe41a1c, y: 0x2ca02c, z: 0x1f4fd8 };
 
-/** The colour of the free-movement plane, which belongs to no axis. */
+/** The colour of the free-movement plane. */
 const FREE_COLOUR = 0xb0b0b0;
 
 /** Plane opacity; faint so the molecule shows through. */
@@ -29,13 +29,13 @@ const PLANE_OPACITY = 0.16;
 export interface Guide {
   /** Centred on the origin for the caller to place on an atom. */
   group: Group;
-  /** Whether the guide turns to face the camera, as the free-movement plane does. */
+  /** Whether the guide turns to face the camera. */
   facesCamera: boolean;
   /** Frees the guide's resources. */
   dispose(): void;
 }
 
-/** Draws how a move held to `constraint` would go, through everything since it shows where an atom can go. */
+/** Draws where a move held to `constraint` can go. */
 export function makeGuide(constraint: Constraint): Guide {
   const group = new Group();
   const geometries: BufferGeometry[] = [];
@@ -63,7 +63,7 @@ export function makeGuide(constraint: Constraint): Guide {
   sheet.renderOrder = outline.renderOrder = 10;
   group.add(sheet, outline);
 
-  // a plane geometry faces +z, so turn it to face the omitted axis
+  // a plane faces +z, so turn it to face the omitted axis
   if (constraint !== "free") {
     const normal = new Vector3(normalAxis(constraint) === "x" ? 1 : 0, normalAxis(constraint) === "y" ? 1 : 0, normalAxis(constraint) === "z" ? 1 : 0);
     group.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), normal);
@@ -72,7 +72,7 @@ export function makeGuide(constraint: Constraint): Guide {
   return { group, facesCamera: constraint === "free", dispose: () => release(group, geometries) };
 }
 
-/** The axis a plane constraint omits, which is the plane's normal. */
+/** The axis a plane constraint omits, which is its normal. */
 function normalAxis(constraint: "xy" | "yz" | "xz" | Exclude<Constraint, "x" | "y" | "z">): "x" | "y" | "z" {
   switch (constraint) {
     case "yz":
@@ -84,7 +84,7 @@ function normalAxis(constraint: "xy" | "yz" | "xz" | Exclude<Constraint, "x" | "
   }
 }
 
-/** Makes a material see-through and drawn over whatever is in front. */
+/** Makes a material see-through and drawn over everything. */
 function overlay<T extends LineBasicMaterial | MeshBasicMaterial>(material: T, opacity: number): T {
   material.transparent = true;
   material.opacity = opacity;

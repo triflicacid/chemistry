@@ -24,7 +24,7 @@ export interface StructureActions {
   deleteSelection: () => void;
   /** Gives the selected atoms the hydrogens that fill their valence. */
   fill: () => void;
-  /** Chooses an order: for the bonds the tool makes, and for the bonds that are selected, which it changes. */
+  /** Chooses the order of the bonds the tool makes, or changes that of the selected bonds. */
   chooseOrder: (order: BondOrder) => void;
 }
 
@@ -64,7 +64,7 @@ export function useStructureActions({ selection, hover, tools, index }: Models):
       if (bondIds.length > 0 && next !== selectedOrder) {
         void setBondOrder(bondIds, next);
       }
-      // with bonds selected that share an order, the tool follows the order they end up with, which a refusal leaves as it was
+      // selected bonds of one order make the tool follow their resulting order; a refusal leaves it
       if (selectedOrder === null) {
         tools.bondWith(next);
       }

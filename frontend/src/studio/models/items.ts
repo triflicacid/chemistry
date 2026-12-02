@@ -1,4 +1,4 @@
-/** A molecule is one disconnected part of the graph; a ring is a named set of atoms and bonds that is not drawn on its own. */
+/** A molecule is one connected part of the graph; a ring is a named set of atoms and bonds. */
 export type ItemKind = "atom" | "bond" | "molecule" | "ring";
 
 /** Something that can be selected or hovered. */

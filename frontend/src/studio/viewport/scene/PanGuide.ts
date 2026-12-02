@@ -28,7 +28,7 @@ const LABEL_HEIGHT = 0.04;
 const LABEL_WIDTH_PX = 512;
 const LABEL_HEIGHT_PX = 80;
 
-/** Debug overlay shown while the view is panned: orbit-point cross, drag plane and a trail with its length. */
+/** Debug overlay for a pan: the orbit-point cross, drag plane and a trail with its length. */
 export class PanGuide {
   private readonly root = new Group();
   /** The cross at the orbit point, shown whenever the guide is. */
@@ -76,7 +76,7 @@ export class PanGuide {
     stage.scene.add(this.root, this.trail, this.label);
   }
 
-  /** Shows or hides the guide; wanted is true when debugging is on and the view is being panned. */
+  /** Shows or hides the guide; `wanted` is true while debugging a pan. */
   show(wanted: boolean): void {
     this.enabled = wanted;
     if (!wanted) {

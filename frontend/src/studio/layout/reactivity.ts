@@ -40,7 +40,7 @@ export interface ReactivitySurface {
   limit: number;
 }
 
-/** The density surface (isovalue in electrons/bohr³) with frontier-orbital probability at each vertex. */
+/** The density surface (isovalue in electrons/bohr³) with frontier-orbital probability per vertex. */
 export function reactivitySurface(density: DecodedField, isovalue: number, orbitals: readonly DrawnOrbital[]): ReactivitySurface {
   const surface = fieldSurface(density, isovalue);
   const values = probabilityAt(surface, orbitals);
@@ -80,7 +80,7 @@ export function dualSurface(density: DecodedField, isovalue: number, homo: reado
   return { surface, homo: homoValues, lumo: lumoValues, homoLimit: strongest(homoValues), lumoLimit: strongest(lumoValues) };
 }
 
-/** RGB per vertex (0 to 1) from LUMO minus HOMO share, each normalised to its own limit so the compact one does not dominate. */
+/** RGB (0 to 1) per vertex from LUMO minus HOMO share, each scaled to its own limit. */
 export function dualColours(made: DualSurface): Float32Array {
   const none = new Color(NEUTRAL_COLOUR);
   const homo = new Color(HOMO_REACTIVITY);
@@ -106,7 +106,7 @@ export function isFrontierMap(field: string): field is "homoMap" | "lumoMap" {
   return field === "homoMap" || field === "lumoMap";
 }
 
-/** Sums the orbitals' probability densities (electrons/bohr³) on the first orbital's grid; null if there are none. */
+/** Sums the orbitals' probability densities (electrons/bohr³) on the first grid; null if none. */
 export function reactivityField(orbitals: readonly DrawnOrbital[]): DecodedField | null {
   const first = orbitals[0];
   if (!first) {
@@ -132,7 +132,7 @@ export function reactivityField(orbitals: readonly DrawnOrbital[]): DecodedField
   return { values: density, shape };
 }
 
-/** The 95th percentile, so a few spikes do not wash out the rest; zero if empty. Values must be non-negative. */
+/** The 95th percentile of non-negative values; zero if empty. */
 export function strongest(values: ArrayLike<number>): number {
   const sorted = Array.from(values).sort((a, b) => a - b);
   return sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)] ?? 0;

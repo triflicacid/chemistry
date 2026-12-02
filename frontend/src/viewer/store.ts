@@ -1,6 +1,6 @@
 import type { MoleculeId } from "../api/types/stored";
 
-/** The atoms and bonds the user has selected, by index. Not tied to how the molecule is drawn. */
+/** The selected atoms and bonds, by index, independent of how the molecule is drawn. */
 export class Selection {
   private atomSet = new Set<number>();
   private bondSet = new Set<number>();
@@ -18,7 +18,7 @@ export class Selection {
     return this.atomSet.size === 0 && this.bondSet.size === 0;
   }
 
-  /** Selects the part, or deselects it if it was selected; `additive` keeps the rest of the selection. */
+  /** Toggles the part's selection; `additive` keeps the rest. */
   toggle(kind: "atom" | "bond", index: number, additive: boolean): void {
     const mine = kind === "atom" ? this.atomSet : this.bondSet;
     const was = mine.has(index);
@@ -105,7 +105,7 @@ export class ViewStore {
     }
   }
 
-  /** Reads back what was stored, keeping only the panels that are still described in full. */
+  /** Restores the stored panels, keeping only those fully described. */
   private static readPanels(): PanelState[] {
     let stored: unknown;
     try {

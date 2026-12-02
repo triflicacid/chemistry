@@ -1,9 +1,9 @@
 import type {Vec3} from "../../api/types/structure";
 
-/** The protocol version this client speaks; the server refuses a message that names another, so raise it (with the server's) when a message changes incompatibly. */
+/** The protocol version this client speaks. */
 export const PROTOCOL_VERSION = 35;
 
-/** A message the server sent. Every one carries a type; a reply carries the sequence it answers. */
+/** A message from the server; a reply carries the sequence it answers. */
 export interface ServerEnvelope {
   type: string;
   sequence?: number;
@@ -107,7 +107,7 @@ export interface SessionState extends ServerEnvelope {
   bonds: SessionBond[];
   fragments: SessionFragment[];
   locked: string[];
-  /** Where the molecule sits in the scene. The atoms' positions are in the molecule's own frame, not this one. */
+  /** Where the molecule sits in the scene; atom positions are in the molecule's own frame. */
   transform: Pose;
   /** Where the camera was when the molecule was last saved, or null if it never was. */
   camera: SessionCamera | null;
@@ -135,7 +135,7 @@ export interface PatchAck extends ServerEnvelope {
   saved_molecule_id: string | null;
 }
 
-/** A handle drag: a bond's length, its torsion, or the angle at an atom; the value is the absolute position of the drag, so a report can be repeated harmlessly. */
+/** A handle drag of a bond's length, torsion or an atom's angle; `value` is absolute, so repeating it is harmless. */
 export type BondEdit =
   | {
       kind: "length";
@@ -170,10 +170,10 @@ export type BondEdit =
       hold: string | null;
     };
 
-/** The answer to a change of a bond's length or torsion, or of an angle, that the session applied. */
+/** The answer to an applied change of a bond length, torsion or angle. */
 export interface BondEditAck extends ServerEnvelope {
   type: "bond.length.ack" | "bond.torsion.ack" | "atom.angle.ack";
-  /** The version the session is at after the change, which is the one before it if nothing needed to move. */
+  /** The version after the change, unchanged if nothing moved. */
   version: number;
   status: "applied";
   can_undo: boolean;
@@ -194,15 +194,12 @@ export interface AtomChange {
 /** A bond's order. */
 export type BondOrder = "SINGLE" | "DOUBLE" | "TRIPLE" | "QUADRUPLE" | "AROMATIC";
 
-/**
- * Where a new atom goes: bonded to an atom, which the session places it for unless a position is given, or free at a
- * position in the molecule's own frame.
- */
+/** Where a new atom goes: attached to an atom, or free at a position in the molecule's frame. */
 export type AtomPlacement = { attach: string; position?: Vec3 } | { position: Vec3 };
 
 export interface GraphEditAck extends ServerEnvelope {
   type: "atom.set.ack" | "atom.add.ack" | "atom.delete.ack" | "atom.fill.ack" | "bond.add.ack" | "bond.delete.ack" | "bond.order.ack";
-  /** The version the session is at after the change, which is the one before it if nothing needed to change. */
+  /** The version after the change, unchanged if nothing changed. */
   version: number;
   status: "applied";
   added_atoms: string[];
@@ -222,7 +219,7 @@ export interface TransformAck extends ServerEnvelope {
   saved_molecule_id: string | null;
 }
 
-/** The answer to a mutation made on a stale version; the client adopts the enclosed state and does not resend. */
+/** The answer to a mutation on a stale version; the client adopts `state`. */
 export interface SessionConflict extends ServerEnvelope {
   type: "conflict";
   /** The version the session is at now. */
@@ -235,7 +232,7 @@ export interface SessionConflict extends ServerEnvelope {
 /** The answer to a camera the session kept. */
 export interface CameraAck extends ServerEnvelope {
   type: "camera.set.ack";
-  /** The stored molecule holding the session's work, which keeping the camera may have just created. */
+  /** The stored molecule id, which this may have just created. */
   saved_molecule_id: string | null;
 }
 
@@ -280,11 +277,11 @@ export interface EditApplied extends ServerEnvelope {
   atoms: { id: string; position: Vec3 }[];
   /** Where the molecule now sits, or null if the step did not move it as a whole. */
   transform: Pose | null;
-  /** The whole state, if the step changed the graph and so left the atoms' attributes and the SMILES out of date; otherwise null. */
+  /** The whole state if the step changed the graph, otherwise null. */
   state: SessionState | null;
 }
 
-/** The answer to a request to optimise, saying only that the optimisation has begun; progress and a result follow. */
+/** The answer to an optimise request: it has begun. */
 export interface OptimiseStarted extends ServerEnvelope {
   type: "optimise.started";
   operation_id: string;
@@ -292,20 +289,20 @@ export interface OptimiseStarted extends ServerEnvelope {
   version: number;
 }
 
-/** How an optimisation is getting on, sent on the server's own initiative at most about ten times a second. */
+/** An optimisation's progress, sent at most about ten times a second. */
 export interface OptimiseProgress extends ServerEnvelope {
   type: "optimise.progress";
   session_id: string;
   operation_id: string;
   /** How many steps have been taken. */
   iteration: number;
-  /** The value being minimised, which has no unit and is a sign of progress only: it is not the strain shown in the toolbar. */
+  /** The value being minimised; unitless, and not the strain. */
   energy: number;
 }
 
 /** The value an optimisation was minimising after some number of steps. */
 export interface EnergyStep {
-  /** How many steps had been taken, which is zero for the geometry it started from. */
+  /** Steps taken; zero for the starting geometry. */
   iteration: number;
   /** The value, which has no unit. */
   energy: number;
@@ -318,10 +315,7 @@ export interface OptimiseResult extends ServerEnvelope {
   operation_id: string;
   /** The version of the session the optimisation was made from. */
   base_version: number;
-  /**
-   * `complete` moved atoms and is one edit that can be undone; `unchanged` found nothing worth moving; `failed` could
-   * not reach a relaxed structure; `cancelled` was stopped or overtaken by an edit. Only `complete` changes the session.
-   */
+  /** Only `complete` changes the session, as one undoable edit. */
   status: "complete" | "unchanged" | "failed" | "cancelled";
   /** The version the session is at after it. */
   version: number;
@@ -330,16 +324,13 @@ export interface OptimiseResult extends ServerEnvelope {
   saved_molecule_id: string | null;
   /** Where each atom that moved now is, empty unless the status is `complete`. */
   atoms: { id: string; position: Vec3 }[];
-  /**
-   * The strain of the geometry it started from and the session ends with, measured as `geometry.result` measures it,
-   * so they can be set beside the toolbar's figure. Null if it never got that far or the geometry could not be examined.
-   */
+  /** Strain before and after, as `geometry.result` measures it; null if it could not be measured. */
   strain_before: number | null;
   strain_after: number | null;
   iterations: number;
-  /** The value being minimised at every step, from the start, which the progress reports sample. Empty if it never began. */
+  /** The value minimised at every step; empty if it never began. */
   energy_history: EnergyStep[];
-  /** Things the optimisation could not do as asked, such as stereochemistry it could not read. */
+  /** Things it could not do as asked. */
   warnings: string[];
   /** Why it failed or was cancelled. */
   message: string | null;
@@ -352,7 +343,7 @@ export interface OptimiseCancelAck extends ServerEnvelope {
   cancelling: boolean;
 }
 
-/** The answer to a request for charges, which says only that the request was understood: the charges follow as a `charges.result`. */
+/** The answer to a charges request; `charges.result` follows. */
 export interface ChargesRequestAck extends ServerEnvelope {
   type: "charges.request.ack";
 }
@@ -370,11 +361,11 @@ export interface ScfStep {
   iteration: number;
   /** The total energy so far, in hartree. */
   energy: number;
-  /** The root-mean-square element of the Fock-density commutator, which is zero at self-consistency. */
+  /** Root-mean-square of the Fock-density commutator; zero at self-consistency. */
   error: number;
 }
 
-/** The partial charge of every atom for the geometry at `version`, out of date once the session moves on. */
+/** The partial charge of every atom for the geometry at `version`. */
 export interface ChargesResult extends ServerEnvelope {
   type: "charges.result";
   session_id: string;
@@ -384,11 +375,11 @@ export interface ChargesResult extends ServerEnvelope {
   status: "complete" | "failed";
   /** The name of the model that assigned the charges; null if the calculation failed. */
   model: string | null;
-  /** What the charges mean, such as `MULLIKEN`, or `FORMAL` where no real model could be applied; null if the calculation failed. */
+  /** The charge convention, such as `MULLIKEN`, or `FORMAL` if no model applied; null if it failed. */
   convention: string | null;
   /** Each atom's charge, empty if the calculation failed. */
   charges: AtomCharge[];
-  /** Every Fock build of the quantum calculation, in order; empty if there was none, as for formal charges. */
+  /** Every Fock build in order; empty for formal charges. */
   convergence: ScfStep[];
   /** How long the calculation took, in milliseconds. */
   elapsed_ms: number;
@@ -403,7 +394,7 @@ export interface ChargesProgress extends ServerEnvelope {
   version: number;
   /** The model the client asked for. */
   requested: string;
-  /** `starting`, then `integrals` while the integrals are worked out, then `iterating` while the orbitals are made self-consistent. */
+  /** The stage of the calculation. */
   stage: "starting" | "integrals" | "iterating";
   /** How many Fock builds have been made, or zero if none has. */
   iteration: number;
@@ -415,7 +406,7 @@ export interface ChargesProgress extends ServerEnvelope {
   elapsed_ms: number;
 }
 
-/** The answer to a request for forces, which says only that the request was understood: the forces follow as a `forces.result`. */
+/** The answer to a forces request; `forces.result` follows. */
 export interface ForcesRequestAck extends ServerEnvelope {
   type: "forces.request.ack";
 }
@@ -430,7 +421,7 @@ export interface AtomForce {
 /** The total force and torque on one molecule of the session. */
 export interface FragmentForce {
   atoms: string[];
-  /** The mean position of the molecule's atoms in the session's frame, in angstroms, which the torque is about. */
+  /** The mean position of the molecule's atoms in the session's frame, in angstroms; the torque is about it. */
   centre: Vec3;
   /** In hartree per bohr. */
   force: Vec3;
@@ -450,12 +441,12 @@ export interface PairEnergy {
   energy: number;
 }
 
-/** The forces the electron-density force field puts on a session's atoms from its other molecules, for the geometry at `version`. */
+/** The intermolecular forces on a session's atoms for the geometry at `version`. */
 export interface ForcesResult extends ServerEnvelope {
   type: "forces.result";
   session_id: string;
   version: number;
-  /** `unavailable` if the session is one molecule, which has nothing acting on it from outside. */
+  /** `unavailable` if the session is a single molecule. */
   status: "complete" | "unavailable" | "failed";
   /** The parameterisation of the force field, such as `ECP`. */
   model: string | null;
@@ -471,7 +462,7 @@ export interface ForcesResult extends ServerEnvelope {
   message: string | null;
 }
 
-/** The answer to a request for a scan, which says only that the request was understood: the scan follows as a `scan.result`. */
+/** The answer to a scan request; `scan.result` follows. */
 export interface ScanRequestAck extends ServerEnvelope {
   type: "scan.request.ack";
 }
@@ -484,20 +475,17 @@ export interface EnergyTerms {
   exchange_correlation: number;
 }
 
-/** The interaction energy of two molecules with the hydrogen bond between them at one length. */
+/** The interaction energy at one hydrogen-bond length. */
 export interface ScanPoint {
   /** The distance from the hydrogen to the acceptor, in angstroms. */
   distance: number;
   /** The interaction energy of the two molecules, in hartree. */
   energy: number;
-  /**
-   * The interaction energy of the moved molecule with every other molecule, in hartree, which counts a third molecule that
-   * the move brings closer or takes away. Null if there are only two molecules, when it is the same as `energy`.
-   */
+  /** Energy of the moved molecule with all others, in hartree; null with only two molecules. */
   energy_with_others: number | null;
   /** What `energy` is made of. */
   terms: EnergyTerms;
-  /** Where the atoms of the molecule that is moved are at this distance, in the session's frame. */
+  /** The moved molecule's atoms at this distance, in the session's frame. */
   atoms: { id: string; position: Vec3 }[];
 }
 
@@ -510,24 +498,24 @@ export interface ScanBond {
   acceptor: string;
   /** How far the hydrogen is from the acceptor as the geometry is, in angstroms. */
   current: number;
-  /** The scan, in order of increasing distance. Every bond is scanned at the same distances. */
+  /** The scan, by increasing distance. */
   points: ScanPoint[];
-  /** The distance of the lowest energy between the two molecules, in angstroms, refined between points. */
+  /** The lowest-energy distance, in angstroms, refined between points. */
   minimum_distance: number;
   /** The interaction energy there, in hartree. */
   minimum_energy: number;
 }
 
-/** The energy between a session's molecules as one moves along each closest hydrogen bond, for the geometry at `version`. */
+/** The hydrogen-bond scans for the geometry at `version`. */
 export interface ScanResult extends ServerEnvelope {
   type: "scan.result";
   session_id: string;
   version: number;
-  /** `unavailable` if the session has no pair of molecules with a hydrogen bond between them to scan. */
+  /** `unavailable` if no hydrogen bond links two molecules. */
   status: "complete" | "unavailable" | "failed";
   /** How many separate molecules the session has. */
   molecules: number;
-  /** The bonds scanned, the one whose hydrogen is nearest its acceptor first; empty if there is no scan. */
+  /** The bonds scanned, nearest hydrogen-to-acceptor first; empty if no scan. */
   bonds: ScanBond[];
   model: string | null;
   elapsed_ms: number;
@@ -535,7 +523,7 @@ export interface ScanResult extends ServerEnvelope {
   message: string | null;
 }
 
-/** The answer to a request for orbitals, which says only that the request was understood: the levels follow as an `orbitals.result`. */
+/** The answer to an orbitals request; `orbitals.result` follows. */
 export interface OrbitalsRequestAck extends ServerEnvelope {
   type: "orbitals.request.ack";
 }
@@ -548,51 +536,42 @@ export interface OrbitalLevel {
   energy: number;
   /** How many electrons it holds: two, one or none. */
   occupancy: number;
-  /**
-   * How much of the orbital is on each atom, in the order of the set's atoms, as three numbers an atom: its share in the atom's s
-   * functions, then its p, then its d and higher. They add up to one.
-   */
+  /** Per atom, in the set's atom order, three shares: s, p, then d and higher. They sum to one. */
   weights: number[];
-  /**
-   * How much of the orbital is pi, from zero for a sigma orbital to one for a pi orbital: its share in the p functions that point
-   * out of the plane of the atoms. Null if the atoms are not flat enough for sigma and pi to mean something.
-   */
+  /** Pi character from 0 (sigma) to 1 (pi); null if the atoms are not flat enough. */
   pi: number | null;
 }
 
-/** A set of orbitals: the one that both spins share, or one spin's set in an unrestricted calculation. */
+/** A set of orbitals: shared by both spins, or one spin's set. */
 export interface OrbitalChannel {
-  /** An atom of the molecule the set is of, or null if it is of the session calculated as one. */
+  /** An atom of the molecule, or null for the whole session. */
   fragment: string | null;
-  /** `restricted` where both spins share the set, otherwise `alpha` (spin up) or `beta` (spin down). */
+  /** `alpha` is spin up and `beta` spin down. */
   spin: "restricted" | "alpha" | "beta";
   /** The index of the highest orbital that holds electrons, or null if none does. */
   homo: number | null;
   /** The atoms the calculation was of, whose order the orbitals' weights follow. */
   atoms: string[];
-  /**
-   * How far the atoms lie off the plane they lie closest to, as a root mean square distance in angstroms, or null if there are
-   * fewer than three or they lie on a line, where there is no one plane. Sigma and pi mean something only below about 0.35.
-   */
+  /** Root-mean-square distance of the atoms from their best-fit plane, in angstroms; null if under three atoms or collinear. */
   flatness: number | null;
   /** The orbitals, the lowest in energy first. */
   levels: OrbitalLevel[];
 }
 
-/** The molecular orbitals of a session, or of some molecules each on its own, for the geometry at `version`. */
+/** The molecular orbitals for the geometry at `version`. */
 export interface OrbitalsResult extends ServerEnvelope {
   type: "orbitals.result";
   session_id: string;
   version: number;
-  /** `unavailable` if there are no orbitals of the kind asked for, as when a closed-shell calculation is asked of electrons that do not pair up. */
+  /** `unavailable` if there are no orbitals of the kind asked for. */
   status: "complete" | "unavailable" | "failed";
   /** The model the client asked for, which is not always the one that was used. */
   requested: string;
-  /** The molecules the client asked for, each as an atom of it, in the order asked; empty for the whole session calculated as one. */
+  /** An atom of each requested molecule, in order; empty for the whole session. */
   fragments: string[];
-  /** The kind of calculation that was made: `rhf`, `uhf` or `rohf`, or `mixed` if the molecules were not all calculated the same way; null if there was none. */
+  /** The calculation made, or `mixed` if the molecules differed; null if none. */
   model: "rhf" | "uhf" | "rohf" | "mixed" | null;
-  /** How many electrons the calculation treats explicitly, which is every electron less those of any core replaced by a core potential. */
+  /** Electrons treated explicitly: all, less those of any core replaced by a core potential. */
   electrons: number;
   /** The sets of orbitals: one, or a set for each spin in an unrestricted calculation. */
   channels: OrbitalChannel[];
@@ -614,7 +593,7 @@ export interface OrbitalTarget {
   orbital: number;
 }
 
-/** The answer to a request for an interaction diagram, which says only that the request was understood: it follows as an `interaction.result`. */
+/** The answer to an interaction-diagram request; `interaction.result` follows. */
 export interface InteractionRequestAck extends ServerEnvelope {
   type: "interaction.request.ack";
 }
@@ -654,10 +633,7 @@ export interface InteractionLink {
   weight: number;
 }
 
-/**
- * How the orbitals of everything in the session together are made of the orbitals of its molecules each on its own, which an
- * orbital interaction diagram shows, sent on the server's own initiative after a request. It describes the geometry at `version`.
- */
+/** How the whole's orbitals are made of its molecules' orbitals, for the geometry at `version`. */
 export interface InteractionResult extends ServerEnvelope {
   type: "interaction.result";
   session_id: string;
@@ -676,7 +652,7 @@ export interface InteractionResult extends ServerEnvelope {
   message: string | null;
 }
 
-/** The answer to a request for a field, which says only that the request was understood: the field follows as a `field.result`. */
+/** The answer to a field request; `field.result` follows. */
 export interface FieldRequestAck extends ServerEnvelope {
   type: "field.request.ack";
 }
@@ -693,10 +669,7 @@ export interface FieldGridMessage {
   nz: number;
 }
 
-/**
- * One molecular orbital at every point of a grid in the session's space, sent on the server's own initiative after a request.
- * It describes the geometry at `version`.
- */
+/** One molecular orbital on a grid, for the geometry at `version`. */
 export interface FieldResult extends ServerEnvelope {
   type: "field.result";
   session_id: string;
@@ -706,11 +679,11 @@ export interface FieldResult extends ServerEnvelope {
   orbital: number;
   /** Which set of orbitals it is of: `restricted`, `alpha` or `beta`. */
   spin: "restricted" | "alpha" | "beta";
-  /** An atom of the molecule the field is of, as the client asked, or null for the whole session. */
+  /** An atom of the molecule, or null for the whole session. */
   fragment: string | null;
   /** Grid points, or null if there is no field. */
   grid: FieldGridMessage | null;
-  /** Every point's amplitude as a little-endian 32-bit float in base64, running along x fastest, then y, then z. */
+  /** The amplitude of each point as base64 little-endian 32-bit floats, x fastest, then y, then z. */
   values: string | null;
   min: number | null;
   max: number | null;
@@ -719,7 +692,7 @@ export interface FieldResult extends ServerEnvelope {
   message: string | null;
 }
 
-/** The answer to a request for the electrostatic potential, which says only that the request was understood: it follows as an `esp.result`. */
+/** Acknowledges an electrostatic potential request; `esp.result` follows. */
 export interface EspRequestAck extends ServerEnvelope {
   type: "esp.request.ack";
 }
@@ -770,15 +743,12 @@ export interface ScalarRequestAck extends ServerEnvelope {
   type: "scalar.request.ack";
 }
 
-/** The answer to a request for the potential on a plane, which says only that the request was understood: it follows as a `plane.result`. */
+/** Acknowledges a plane request; `plane.result` follows. */
 export interface PlaneRequestAck extends ServerEnvelope {
   type: "plane.request.ack";
 }
 
-/**
- * The electrostatic potential at every point of a flat grid across the molecules, sent on the server's own initiative after a request.
- * It describes the geometry at `version`. A newer request for a plane abandons one still being worked out.
- */
+/** The electrostatic potential on a plane for the geometry at `version`; a newer request abandons one in progress. */
 export interface PlaneResult extends ServerEnvelope {
   type: "plane.result";
   session_id: string;
@@ -791,15 +761,14 @@ export interface PlaneResult extends ServerEnvelope {
   /** How far along the box in that axis the plane is, from 0 to 1, as the client asked. */
   position: number;
   /**
-   * The corners of the plane in the session's frame, in angstroms, or null if there is no field: the low end of both of its axes, then the
-   * high end of the first with the low of the second, then the high of both, then the low of the first with the high of the second.
-   * Its two axes are the other two, in the order that goes round: x then y, y then z, z then x.
+   * The corners in the session's frame, in angstroms, or null if there is no field.
+   * Order: low-low, high-low, high-high, low-high along the plane's two axes (x then y, y then z, z then x).
    */
   corners: Vec3[] | null;
-  /** How many points there are along the first of the plane's axes, and along the second. */
+  /** Points along the plane's first axis, and along its second. */
   width: number;
   height: number;
-  /** Every point's potential in hartree per elementary charge, in the same form as an orbital's values, running along the first axis fastest. */
+  /** Potential in hartree per elementary charge, encoded like orbital values, first axis fastest. */
   potential: string | null;
   min: number | null;
   max: number | null;
@@ -819,7 +788,7 @@ export interface BasinMessage {
   atoms: string[];
 }
 
-/** The electron localisation function basins, pushed after a request, for the geometry at `version`. */
+/** The electron localisation function basins for the geometry at `version`. */
 export interface BasinsResult extends ServerEnvelope {
   type: "basins.result";
   session_id: string;
@@ -843,9 +812,8 @@ export interface BasinsResult extends ServerEnvelope {
 export type ScalarFieldName = "density" | "spin" | "intermolecular" | "deformation" | "laplacian" | "elf";
 
 /**
- * One scalar field on a grid, pushed after a request, for the geometry at `version`. Spin density is up minus down; intermolecular density
- * is the whole minus its molecules separately; deformation density is the molecule minus its free atoms; the Laplacian is the negative
- * Laplacian of the density; the electron localisation function runs from 0 to 1.
+ * One scalar field on a grid for the geometry at `version`.
+ * Spin is up minus down, intermolecular is whole minus parts, deformation is molecule minus free atoms, and the Laplacian is negated.
  */
 export interface ScalarFieldResult extends ServerEnvelope {
   type: "scalar.result";
@@ -866,10 +834,7 @@ export interface ScalarFieldResult extends ServerEnvelope {
   message: string | null;
 }
 
-/**
- * The electron density at every point of a grid, with the electrostatic potential beside it, sent on the server's own initiative after
- * a request. It describes the geometry at `version`.
- */
+/** The electron density and electrostatic potential on a grid for the geometry at `version`. */
 export interface EspResult extends ServerEnvelope {
   type: "esp.result";
   session_id: string;
@@ -879,12 +844,9 @@ export interface EspResult extends ServerEnvelope {
   fragment: string | null;
   /** Grid points, or null if there is no field. */
   grid: FieldGridMessage | null;
-  /** Every point's electron density, in electrons per cubic bohr, in the same form as an orbital's values. */
+  /** Density in electrons per cubic bohr, encoded like orbital values. */
   density: string | null;
-  /**
-   * The electrostatic potential at each point in the same form, in hartree per elementary charge, which is NaN at the points that are
-   * not near enough to a surface of the density to be worth finding it at.
-   */
+  /** Potential in hartree per elementary charge, encoded the same way; NaN away from the density surface. */
   potential: string | null;
   min: number | null;
   max: number | null;
@@ -893,7 +855,7 @@ export interface EspResult extends ServerEnvelope {
   message: string | null;
 }
 
-/** The two NCI fields on one grid, pushed after a request, for the geometry at `version`. */
+/** The two NCI fields on a grid for the geometry at `version`. */
 export interface NciResult extends ServerEnvelope {
   type: "nci.result";
   session_id: string;
@@ -903,9 +865,9 @@ export interface NciResult extends ServerEnvelope {
   fragment: string | null;
   /** Grid points, or null if there is no field. */
   grid: FieldGridMessage | null;
-  /** Reduced density gradient per point (unitless), encoded like orbital values; large where there is no density. */
+  /** Reduced density gradient (unitless), encoded like orbital values; large where there is no density. */
   gradient: string | null;
-  /** Electron density per point in electrons per cubic bohr, signed by the middle Hessian eigenvalue; same encoding. */
+  /** Density in electrons per cubic bohr, signed by the middle Hessian eigenvalue; same encoding. */
   signed: string | null;
   elapsed_ms: number;
   /** Reason there is no field. */
@@ -941,16 +903,13 @@ export interface AtomStrain {
   strain: number;
 }
 
-/**
- * How strained the geometry of a session is, sent on the server's own initiative once the session has been left
- * alone. It describes the geometry at `version`, so it is out of date once the session has moved on from that.
- */
+/** How strained the geometry is, at `version`. */
 export interface GeometryResult extends ServerEnvelope {
   type: "geometry.result";
   session_id: string;
   version: number;
   status: "complete" | "failed";
-  /** The total strain, where zero is a shape with nothing wrong with it; null if the calculation failed. */
+  /** The total strain, zero for a perfect shape; null if the calculation failed. */
   strain: number | null;
   /** The worst terms beyond their tolerance, worst first. */
   findings: GeometryFinding[];

@@ -37,7 +37,7 @@ class WebSocketServerTest
     @RegisterExtension
     private final SocketHarness sockets = new SocketHarness();
 
-    /** Echoes messages and records the connection lifecycle. */
+    /** Answers every message with the same text. */
     private static final class EchoSocket implements WebSocketListener
     {
         static final BlockingQueue<String> opened = new ArrayBlockingQueue<>(16);
@@ -295,7 +295,7 @@ class WebSocketServerTest
             InputStream in = client.getInputStream();
             assertThat(readHead(in)).contains("101 Switching Protocols");
 
-            // clients must mask text frames; this one is unmasked
+            // a client text frame must be masked
             out.write(new byte[] {(byte) 0x81, 0x02, 'h', 'i'});
             out.flush();
 
@@ -365,7 +365,6 @@ class WebSocketServerTest
         assertThatThrownBy(() -> new WebSocketServer(0).port()).isInstanceOf(IllegalStateException.class);
     }
 
-    /** Reads the HTTP response head. */
     private static String readHead(InputStream in) throws IOException
     {
         StringBuilder head = new StringBuilder();
@@ -381,7 +380,7 @@ class WebSocketServerTest
         return head.toString();
     }
 
-    /** Reads one unmasked server frame. */
+    /** Reads a server frame, which is not masked. */
     private static Frame readServerFrame(InputStream in) throws IOException
     {
         int first = in.read();

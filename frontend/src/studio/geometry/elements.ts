@@ -1,4 +1,4 @@
-/** Every element symbol, in order of atomic number, so that an element's index is one less than its atomic number. */
+/** Every element symbol in atomic-number order, so the index is the atomic number minus one. */
 export const ELEMENTS = [
   "H", "He", "Li", "Be", "B", "C", "N", "O", "F", "Ne",
   "Na", "Mg", "Al", "Si", "P", "S", "Cl", "Ar", "K", "Ca",
@@ -17,5 +17,5 @@ export const ELEMENTS = [
 /** The elements whose hydrogens can be filled in. */
 export const ORGANIC_ELEMENTS = ["B", "C", "N", "O", "P", "S", "F", "Cl", "Br", "I"];
 
-/** The elements a picker offers first, because they are the ones most structures are made of. */
+/** The elements a picker offers first, being the most common. */
 export const COMMON_ELEMENTS = ["H", "C", "N", "O", "F", "P", "S", "Cl", "Br", "I"];

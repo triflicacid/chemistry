@@ -78,7 +78,7 @@ export class HttpClient {
         return new ApiError(response.status, body.error.code ?? "UNKNOWN", body.error.message);
       }
     } catch {
-      // not JSON; use the status line below
+      // not JSON, so use the status line
     }
     return new ApiError(response.status, "HTTP", `${response.status} ${response.statusText}`.trim());
   }

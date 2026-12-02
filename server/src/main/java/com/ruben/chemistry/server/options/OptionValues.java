@@ -11,7 +11,7 @@ public final class OptionValues
     {
     }
 
-    /** @param value {@code null} for the default, which is allowed */
+    /** @param value {@code null} means the default */
     public static String choice(String name, String value, List<OptionSchema.Choice> choices)
     {
         if (value == null)

@@ -3,7 +3,7 @@ import { Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D } from "three";
 /** How far a halo reaches past the atom it surrounds, in angstroms. */
 export const HALO_PADDING = 0.12;
 
-/** How much farther out each further halo on the same part sits, so that overlapping ones can be told apart. */
+/** How much farther out each further halo on a part sits. */
 export const HALO_GROWTH = 0.08;
 
 /** The radius of the halo round a bond. */
@@ -11,7 +11,7 @@ export const BOND_HALO = 0.17;
 
 const HALO_OPACITY = 0.45;
 
-/** Makes a halo material in a CSS colour; it does not write depth, so halos never occlude one another or the part inside. */
+/** Makes a halo material that does not write depth, so halos never hide each other. */
 export function haloMaterial(colour: string): MeshBasicMaterial {
   return new MeshBasicMaterial({ color: colour, transparent: true, opacity: HALO_OPACITY, depthWrite: false });
 }

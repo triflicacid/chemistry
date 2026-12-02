@@ -1,4 +1,4 @@
-/** Evenly spaced ticks at 1, 2 or 5 times a power of ten, covering the range and possibly starting below or ending above it. */
+/** Evenly spaced ticks at 1, 2 or 5 times a power of ten that cover the range. */
 export function niceTicks(low: number, high: number, count: number): number[] {
   if (!Number.isFinite(low) || !Number.isFinite(high) || count < 1) {
     return [];
@@ -39,7 +39,7 @@ export function nearestIndex(xs: readonly number[], x: number): number {
   return best;
 }
 
-/** How far each point is from the last, which shows how fast a series settles; the last itself is omitted. */
+/** The distance of each point from the last point, which is itself omitted. */
 export function apart(points: readonly { x: number; y: number }[]): { x: number; y: number }[] {
   const settled = points.at(-1)?.y;
   return settled === undefined ? [] : points.slice(0, -1).map(({ x, y }) => ({ x, y: Math.abs(y - settled) }));

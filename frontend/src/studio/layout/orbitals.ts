@@ -19,7 +19,7 @@ export function toEv(hartree: number): number {
   return hartree * EV_PER_HARTREE;
 }
 
-/** Position of the orbital nearest the gap: the HOMO if present, else the LUMO, else the nearest to either. */
+/** Position of the orbital nearest the gap: the HOMO, else the LUMO, else the nearest to either. */
 export function nearestToGap(orbitals: readonly { offset: number; occupied: boolean }[]): number {
   const away = (orbital: { offset: number; occupied: boolean }) => (orbital.occupied ? -orbital.offset : orbital.offset - 1);
   let best = 0;
@@ -35,7 +35,7 @@ export function nearestToGap(orbitals: readonly { offset: number; occupied: bool
 export interface EnergyPlace {
   energyEv: number;
   occupied: boolean;
-  /** Distance from the gap in electronvolts, below the HOMO if occupied and above the LUMO if not; never negative. */
+  /** Distance from the gap in electronvolts; never negative. */
   fromGapEv: number;
 }
 
@@ -105,7 +105,7 @@ export interface PlacedLevel extends OrbitalLevel {
   columns: number;
 }
 
-/** Gives orbitals of the same energy a column each so their lines sit side by side; `levels` are lowest energy first. */
+/** Gives orbitals of equal energy a column each; `levels` are lowest energy first. */
 export function place(levels: readonly OrbitalLevel[]): PlacedLevel[] {
   const placed: PlacedLevel[] = [];
   let start = 0;
@@ -151,7 +151,7 @@ export function choiceOf(channel: Pick<OrbitalChannel, "spin" | "homo">, index: 
   return { spin: channel.spin, offset: index - (channel.homo ?? -1) };
 }
 
-/** The direction orbitals are counted from a choice: away from the gap, down from the HOMO and up from the LUMO. */
+/** The direction orbitals are counted from a choice: away from the gap. */
 function outward(choice: OrbitalChoice): 1 | -1 {
   return choice.offset <= 0 ? -1 : 1;
 }
@@ -191,7 +191,7 @@ export function sliceTargets(result: OrbitalsResult, kind: OrbitalSliceKind, cou
 
 /** The orbitals a choice names in each molecule; `count` null means up to {@link MAX_SHOWN}. */
 export function resolveTargets(result: OrbitalsResult, choice: OrbitalChoice, count: number | null = 1): OrbitalTarget[] {
-  // the frontier is the HOMO and those below it and the LUMO and those above it, in every set, which are two choices of each
+  // the frontier is the HOMO and below plus the LUMO and above, in every set
   if (choice.frontier) {
     const spins = [...new Set(result.channels.map((channel) => channel.spin))];
     return spins.flatMap((spin) => [0, 1].flatMap((offset) => resolveTargets(result, { spin, offset }, count)));
@@ -217,7 +217,7 @@ export function answers(result: OrbitalsResult | null, kind: string, fragments: 
   return result !== null && result.requested === kind && result.fragments.length === fragments.length && result.fragments.every((atom, i) => atom === fragments[i]);
 }
 
-/** The fields of the wanted orbitals that belong to the session as it is now, which are the ones that can be drawn. */
+/** The wanted orbitals' fields that belong to the current session. */
 export function fieldsFor(fields: readonly FieldResult[], targets: readonly OrbitalTarget[], state: SessionState | null): FieldResult[] {
   if (state === null) {
     return [];
@@ -280,7 +280,7 @@ export function smallestGap(gaps: readonly (number | null)[][]): [number, number
   return best;
 }
 
-/** Smooths energies into a sum of equal bells; `width` is the standard deviation, in the energies' unit. */
+/** Smooths energies into a sum of bells; `width` is the standard deviation in the energies' unit. */
 export function densityOfStates(energies: readonly number[], width: number, from: number, to: number, points: number): { x: number; y: number }[] {
   const scale = 1 / (width * Math.sqrt(2 * Math.PI));
   return Array.from({ length: points }, (_, i) => {
@@ -289,7 +289,7 @@ export function densityOfStates(energies: readonly number[], width: number, from
   });
 }
 
-/** Masses from the largest down, with the running share of the whole, which choosing a share looks up. */
+/** Masses from the largest down with their running share of the whole. */
 interface Cumulative {
   masses: Float64Array;
   /** Share of the whole held by the points up to and including each, from 0 to 1. */
@@ -338,7 +338,7 @@ export function massLevel(mass: ArrayLike<number>, share: number): number {
 /** The squared amplitude of each orbital, which is its probability at each point. */
 const squares = new WeakMap<Float32Array, Float64Array>();
 
-/** The amplitude whose surface holds `share` (0 to 1) of the orbital's probability; zero if it is zero everywhere. */
+/** The amplitude whose surface holds `share` (0 to 1) of the probability; zero if the orbital is zero everywhere. */
 export function amplitudeForShare(values: Float32Array, share: number): number {
   let probability = squares.get(values);
   if (!probability) {
@@ -350,7 +350,7 @@ export function amplitudeForShare(values: Float32Array, share: number): number {
 
 /** The 0 to 1 share of squared amplitude held at or above each of `levels` (increasing). */
 export function enclosedShare(values: Float32Array, levels: readonly number[]): number[] {
-  // each point counts towards every level up to its own amplitude, so it is added once at the highest such level and summed down
+  // each point is added once at its highest level, then summed downwards
   const at = new Array<number>(levels.length).fill(0);
   let total = 0;
   for (const value of values) {
@@ -390,7 +390,7 @@ export interface DrawnOrbital {
   pi: number | null;
   /** Whether it holds electrons, so merging does not mix filled with empty. */
   occupied: boolean;
-  /** Place relative to the gap: zero for the HOMO, one for the LUMO, minus one for the orbital below the HOMO. */
+  /** Place relative to the gap: 0 for the HOMO, 1 for the LUMO, -1 below the HOMO. */
   offset: number;
   /** Which spin set it is of, telling a spin-up orbital from a spin-down one of the same type. */
   spin: "restricted" | "alpha" | "beta";
@@ -400,7 +400,7 @@ export interface DrawnOrbital {
   weight: number;
 }
 
-/** The wanted orbitals whose values have arrived for the session as it is now, each with its pi share. */
+/** The wanted orbitals whose values have arrived, each with its pi share. */
 export function drawnOrbitals(result: OrbitalsResult, targets: readonly OrbitalTarget[], fields: readonly FieldResult[], state: SessionState | null): DrawnOrbital[] {
   return targets.flatMap((target) => {
     const decoded = fieldsFor(fields, [target], state).flatMap((field) => decodeField(field) ?? []);

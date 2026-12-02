@@ -32,12 +32,12 @@ export interface Corner {
 
 /** A field sampled on a plane. */
 export interface SliceSamples {
-  /** Value at each sample, running along the first of the plane's two axes fastest; NaN where there is none. */
+  /** Value at each sample, first plane axis fastest; NaN where none. */
   values: Float32Array;
   /** Samples along the first axis and along the second. */
   width: number;
   height: number;
-  /** Corners of the plane in the order low-low, high-low, high-high, low-high on the first and second axes. */
+  /** Plane corners in order low-low, high-low, high-high, low-high on the two axes. */
   corners: [Corner, Corner, Corner, Corner];
 }
 
@@ -179,14 +179,14 @@ export function contourSegments(values: ArrayLike<number>, width: number, height
           continue;
         }
 
-        // the corners at or above the level, as bits: a is the low corner on both axes, then round the square
+        // corners at or above the level as bits, from the low corner on both axes round the square
         const pattern = (a >= level ? 1 : 0) | (b >= level ? 2 : 0) | (c >= level ? 4 : 0) | (d >= level ? 8 : 0);
         if (pattern === 0 || pattern === 15) {
           continue;
         }
 
         const along = (from: number, to: number) => (level - from) / (to - from);
-        // where the line crosses each edge: the bottom (a to b), the right (b to c), the top (d to c) and the left (a to d)
+        // edge crossings: bottom (a-b), right (b-c), top (d-c), left (a-d)
         const edges: [number, number][] = [
           [i + along(a, b), j],
           [i + 1, j + along(b, c)],
@@ -202,7 +202,7 @@ export function contourSegments(values: ArrayLike<number>, width: number, height
   return Float32Array.from(segments);
 }
 
-/** For each pattern of corners at or above the level, the pairs of edges a segment joins; saddles are drawn as two separate corners. */
+/** The edge pairs a segment joins for each corner pattern; saddles give two separate corners. */
 const JOINS: readonly (readonly (readonly [number, number])[])[] = [
   [],
   [[3, 0]],
@@ -296,7 +296,7 @@ export function planeValueAt(plane: DecodedPlane, x: number, y: number, z: numbe
 /** Each orbital's amplitude and probability fields, built once. */
 const orbitalFields = new WeakMap<Float32Array, { amplitude?: DecodedField; probability?: DecodedField }>();
 
-/** A field of one drawn orbital's amplitude or probability, or null if none is drawn; `index` is clamped. */
+/** The amplitude or probability field of the drawn orbital, or null if none; `index` is clamped. */
 export function orbitalSliceField(drawn: readonly Pick<DrawnOrbital, "field">[], index: number, probability: boolean): DecodedField | null {
   const picked = drawn[Math.max(0, Math.min(index, drawn.length - 1))];
   if (!picked) {

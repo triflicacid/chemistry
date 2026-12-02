@@ -8,15 +8,15 @@ export interface StudioRing {
   readonly info: RingInfo;
   /** The pi system the ring is part of. */
   readonly system: SystemInfo | null;
-  /** The ring's atoms, in the order of `info.atoms`, which is also the order of `info.spans`. */
+  /** The ring's atoms, ordered like `info.atoms` and `info.spans`. */
   readonly atoms: readonly string[];
   readonly bonds: readonly string[];
-  /** The atoms and bonds of every ring fused into the same pi system, this ring's own included. */
+  /** The atoms and bonds of all rings fused into this ring's pi system, itself included. */
   readonly systemAtoms: readonly string[];
   readonly systemBonds: readonly string[];
 }
 
-/** The session's atom or bond id as an index into the metadata, which numbers from zero. */
+/** The session's atom or bond id as a zero-based metadata index. */
 export function indexOfId(id: string, prefix: "a" | "b"): number | null {
   if (!id.startsWith(prefix)) {
     return null;

@@ -23,27 +23,22 @@ const RESTING = { colour: 0x808080, opacity: 0.35 };
 const HOVERED = { colour: 0x0969da, opacity: 0.8 };
 const ACTIVE = { colour: 0x0969da, opacity: 0.95 };
 
-/**
- * Whether a point is within reach of the ring.
- *
- * @param dx right of the ring's centre, in pixels
- * @param dy above the ring's centre, in pixels
- */
+/** Whether a point, in pixels right of and above the centre, is within reach of the ring. */
 export function onRing(dx: number, dy: number): boolean {
   return Math.abs(Math.hypot(dx, dy) - ROLL_RING_RADIUS) <= ROLL_RING_REACH;
 }
 
-/** The angle of a point round the ring, in radians counterclockwise from the right, as the screen shows it. */
+/** The angle of a point round the ring, in radians counterclockwise from the right. */
 export function angleAround(dx: number, dy: number): number {
   return Math.atan2(dy, dx);
 }
 
-/** A faint ring with an arrowhead each way round, drawn in the lower left corner of the canvas. */
+/** A ring with an arrowhead each way, in the canvas's lower left corner. */
 export class RollRing {
-  /** Whether the pointer is over it, which brightens it. */
+  /** Whether the pointer is over it. */
   hovered = false;
 
-  /** Whether it is being turned, which brightens it further. */
+  /** Whether it is being turned. */
   active = false;
 
   private readonly scene = new Scene();
@@ -52,7 +47,7 @@ export class RollRing {
   private readonly meshes: Mesh[] = [];
   private readonly half = ROLL_RING_RADIUS + MARGIN;
 
-  /** @param centre distance of the ring's centre from the canvas's left and bottom edges, in CSS pixels; at least {@link ROLL_RING_RADIUS} plus the margin so the ring fits */
+  /** @param centre distance from the canvas's left and bottom edges, in CSS pixels */
   constructor(private readonly centre: number) {
     this.camera = new OrthographicCamera(-this.half, this.half, this.half, -this.half, -1, 1);
 

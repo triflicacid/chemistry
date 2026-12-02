@@ -19,7 +19,7 @@ export type MeasurementTarget =
       hold: Hold;
     }
   | {
-      /** A ring about the bond that turns its torsion between `from`, on its first atom, and `to`, on its second. */
+      /** A ring about the bond that turns its torsion; `from` is on its first atom and `to` on its second. */
       mode: "turn";
       bond: string;
       hold: Hold;
@@ -77,7 +77,7 @@ export class BondHandleController {
     this.place();
   }
 
-  /** Moves the handle to what it now changes, or takes it away; a handle being dragged is left alone. */
+  /** Moves the handle to what it changes, or removes it; a drag is left alone. */
   place(): void {
     const handle = this.target;
     const scene = this.scene;
@@ -133,12 +133,7 @@ export class BondHandleController {
     this.handles.dispose();
   }
 
-  /**
-   * Tells the listeners where the handle has got to.
-   *
-   * @param value the length (angstroms), or the torsion or angle (degrees)
-   * @param done whether the handle was just released
-   */
+  /** Reports the value: length in angstroms, or torsion or angle in degrees; `done` marks the release. */
   private changed(value: number, done: boolean): void {
     const handle = this.target;
     if (!handle) {

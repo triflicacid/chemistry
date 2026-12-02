@@ -2,7 +2,7 @@ import {Euler, MathUtils, Quaternion} from "three";
 import type {Vec3} from "../../api/types/structure";
 import type {Pose} from "./messages";
 
-/** Where a molecule sits before anything has moved it: at the scene's origin, not turned. */
+/** Where a molecule sits before it is moved: at the origin, not turned. */
 export const IDENTITY_POSE: Pose = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 
 /** The order in which the x, y and z angles are applied. */
@@ -16,7 +16,7 @@ export function eulerOf(pose: Pose): Vec3 {
   return { x: MathUtils.radToDeg(angles.x), y: MathUtils.radToDeg(angles.y), z: MathUtils.radToDeg(angles.z) };
 }
 
-/** Gives a pose a rotation from angles about x, y and z in degrees, keeping its position. */
+/** Sets a pose's rotation from x, y, z angles in degrees, keeping its position. */
 export function withEuler(pose: Pose, angles: Vec3): Pose {
   const turn = new Quaternion().setFromEuler(new Euler(MathUtils.degToRad(angles.x), MathUtils.degToRad(angles.y), MathUtils.degToRad(angles.z), ORDER));
   return { position: pose.position, rotation: { x: turn.x, y: turn.y, z: turn.z, w: turn.w } };

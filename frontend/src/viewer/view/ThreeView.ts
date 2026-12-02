@@ -49,7 +49,7 @@ interface Settings {
 }
 
 const END_COLOURS = [new Color("#ffd33d"), new Color("#79c0ff"), new Color("#ffa657")];
-/** The colours the findings list gives each severity, so a mark in the drawing matches the row it came from. */
+/** The colour of each severity, matching the findings list. */
 const FAULT_COLOURS: Record<FaultSeverity, Color> = {
   error: new Color("#cf222e"),
   warning: new Color("#9a6700"),
@@ -115,7 +115,7 @@ export class ThreeView implements MoleculeView {
   private centre = new Vector3();
   /** Every drawn atom, by site index, with the molecule atom it is or belongs to. */
   private sitePoints = new Map<number, { atom: number; at: Vector3 }>();
-  /** The structure site each picked atom stands for, so the hover plaque can look its geometry up. */
+  /** The structure site each picked atom stands for. */
   private siteOf = new Map<unknown, number>();
   /** The connection each picked bond stands for, likewise. */
   private linkOf = new Map<unknown, Connection3D>();
@@ -153,7 +153,7 @@ export class ThreeView implements MoleculeView {
     return () => this.listeners.delete(listener);
   }
 
-  /** Highlights where a SMARTS pattern matches, or clears the highlights if `look` is null. */
+  /** Highlights where a SMARTS pattern matches, or clears it if `look` is null. */
   setMatches(look: MatchLook | null): void {
     if (!look && !this.matchLook) {
       return;
@@ -186,7 +186,7 @@ export class ThreeView implements MoleculeView {
     return target.kind === "atom" ? this.describeAtom(diagnostics, target) : this.describeBond(diagnostics, target);
   }
 
-  /** The strain, worst angle, worst clash, lone pairs and pi electrons of the atom under the pointer. */
+  /** Plaque rows for the atom under the pointer: strain, worst angle and clash, lone pairs, pi electrons. */
   private describeAtom(diagnostics: Diagnostics3D, target: PartRef): [string, string][] {
     const site = this.siteOf.get(target.handle);
     if (site === undefined) {
@@ -195,7 +195,7 @@ export class ThreeView implements MoleculeView {
 
     const rows: [string, string][] = [];
     if (this.settings.debugStrain) {
-      // strain sums squared deviations, so its root is back in the tolerances the report counts in
+      // strain sums squared deviations, so take the root to match the report's tolerances
       rows.push(["Strain", `${Math.sqrt(diagnostics.atom_strain[site] ?? 0).toFixed(1)}× tolerance`]);
     }
     if (this.settings.debugAngles) {
@@ -262,7 +262,7 @@ export class ThreeView implements MoleculeView {
         (torsion) => ThreeView.turn(torsion.actual - torsion.ideal),
       );
       if (worst) {
-        // a torsion runs round a circle, so it is only ever so many degrees off, never over or under
+        // a torsion is circular, so it is only ever off by a number of degrees, never over or under
         rows.push([
           "Worst torsion",
           `${worst.actual.toFixed(1)}° at ${this.siteName(worst.first)} - ${this.siteName(worst.fourth)}, `
@@ -280,7 +280,7 @@ export class ThreeView implements MoleculeView {
     return rows;
   }
 
-  /** What a site is called in the plaque: its element, and the molecule atom it is where it is one. */
+  /** A site's plaque name: its element, plus the molecule atom if it is one. */
   private siteName(site: number): string {
     const found = this.structure.sites[site];
     if (!found) {
@@ -293,7 +293,7 @@ export class ThreeView implements MoleculeView {
     return `${system.aromaticity.toLowerCase()} · ${system.pi_electrons} π`;
   }
 
-  /** How far a measurement sits from its ideal, as "(22.8° over)" or "(0.112 Å under)". */
+  /** A measurement's offset from its ideal, such as "(22.8° over)" or "(0.112 Å under)". */
   private static gap(actual: number, ideal: number, digits: number, unit: string): string {
     const difference = actual - ideal;
     return `(${Math.abs(difference).toFixed(digits)}${unit} ${difference < 0 ? "under" : "over"})`;
@@ -331,7 +331,7 @@ export class ThreeView implements MoleculeView {
   readonly imageExtension = "png";
 
   exportImage(): Promise<Blob> {
-    // drawn just before reading, as the canvas is cleared once presented
+    // drawn just before reading, since the canvas clears once presented
     this.stage.render();
     return new Promise((resolve, reject) => {
       this.stage.canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Could not make an image"))), "image/png");
@@ -482,7 +482,7 @@ export class ThreeView implements MoleculeView {
     this.stage.requestRender();
   }
 
-  /** Whether a bond is in a match: the bond to an implied hydrogen is in it if the atom the hydrogen hangs off is. */
+  /** Whether a bond is in a match; an implied hydrogen's bond is in it if its heavy atom is. */
   private static bondMatched(link: Connection3D, sites: Site3D[], bonds: Set<number>, atoms: Set<number>): boolean {
     if (link.bond >= 0) {
       return bonds.has(link.bond);
@@ -492,7 +492,7 @@ export class ThreeView implements MoleculeView {
     return heavy !== undefined && atoms.has(heavy.atom);
   }
 
-  /** What a hovered part says of the matches it is in: `match`, as "Matched", or with how many when all are shown together. */
+  /** What a hovered part says about its matches: "Matched", with a count when all are shown together. */
   private matchNote(owners: number[]): Record<string, string> {
     if (owners.length === 0) {
       return {};
@@ -638,7 +638,7 @@ export class ThreeView implements MoleculeView {
   /** Tints what is hovered, what ends a hovered bond, and what is selected. */
   private refreshEmphasis(): void {
     const tints = new Map<Object3D, Color>();
-    // laid down first, so that hovering or selecting a part at fault still tints it as usual
+    // laid down first so hover and selection tints still show on top
     if (this.faults) {
       const fault = FAULT_COLOURS[this.faults.severity];
       for (const part of this.registry.parts) {
@@ -691,7 +691,7 @@ export class ThreeView implements MoleculeView {
     this.rightDown = event.button === 2 ? { x: event.clientX, y: event.clientY } : null;
   };
 
-  /** A right-click that is not a pan pivots on the atom nearest what was clicked, or back on the middle if nothing was. */
+  /** A right-click that is not a pan pivots on the nearest atom, or the middle if none. */
   private readonly onUp = (event: PointerEvent): void => {
     const down = this.rightDown;
     this.rightDown = null;

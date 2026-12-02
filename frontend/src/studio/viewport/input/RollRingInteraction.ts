@@ -51,7 +51,7 @@ export class RollRingInteraction implements InteractionHandler {
   move(event: PointerEvent): void {
     const rolling = this.rolling;
     if (rolling) {
-      // rolls by the pointer's sweep round the ring since the last move, however far from it
+      // rolls by the pointer's sweep round the ring since the last move
       const angle = this.ring.angleAt(this.stage.canvas.getBoundingClientRect(), event.clientX, event.clientY);
       this.stage.roll(sweep(rolling.last, angle));
       rolling.last = angle;

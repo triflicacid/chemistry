@@ -4,11 +4,11 @@ import type {InteractionChannel, InteractionLevel, InteractionResult} from "../s
 import {useWidth} from "./useWidth";
 
 export interface InteractionDiagramProps {
-  /** How the orbitals of everything together are made of those of each molecule, which must be a complete one. */
+  /** How the combined orbitals are built from each molecule's; must be complete. */
   report: InteractionResult;
   /** Which set of orbitals to draw, where there is one for each spin. */
   spin: "restricted" | "alpha" | "beta";
-  /** How many orbitals either side of the gap are drawn in each calculation, or null to draw every one. */
+  /** How many orbitals each side of the gap to draw per calculation, or null for all. */
   around: number | null;
   /** Names a molecule for the user, from an atom of it. */
   nameOfMolecule: (atom: string | null) => string | null;
@@ -51,7 +51,7 @@ export function InteractionDiagram({ report, spin, around, nameOfMolecule, heigh
   const inner = { w: Math.max(1, width - MARGIN.left - MARGIN.right), h: Math.max(1, height - MARGIN.top - MARGIN.bottom) };
   const y = (ev: number) => MARGIN.top + (1 - (ev - bottom) / (top - bottom)) * inner.h;
 
-  // the molecules are split to either side of the whole, the first half on the left
+  // the molecules sit either side of the whole, the first half on the left
   const left = Math.ceil(sides.length / 2);
   const columns = sides.length + 1;
   const slot = inner.w / columns;
@@ -90,7 +90,7 @@ export function InteractionDiagram({ report, spin, around, nameOfMolecule, heigh
             }
 
             const [a, b] = [segment(side.column, from), segment(wholeColumn, to)];
-            // a line leaves the near end of the molecule's level and meets the near end of the whole's
+            // the line joins the near ends of the molecule's and the whole's levels
             const [x1, x2] = side.column < wholeColumn ? [a.x2, b.x1] : [a.x1, b.x2];
             return (
               <line

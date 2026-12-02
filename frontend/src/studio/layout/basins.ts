@@ -84,7 +84,7 @@ export interface BasinSurface {
   surface: Surface;
 }
 
-/** Surfaces each basin separately, so neighbouring pairs are distinct lobes; `level` is the function value, 0 to 1. */
+/** Surfaces each basin on its own at `level` (0 to 1). */
 export function basinSurfaces(field: DecodedBasins, level: number, which: PairsShown = "pairs"): BasinSurface[] {
   return pairsShown(field.basins, which).map((basin) => ({ basin, surface: fieldSurface(within(field, basin.id), level) }));
 }
@@ -109,7 +109,7 @@ export function basinElectrons(basin: BasinMessage): string {
   return basin.population.toFixed(1);
 }
 
-/** The basin of the nearest of the eight surrounding grid points that is in one, or null; x, y, z in the structure frame, in ångströms. */
+/** The basin of the nearest surrounding grid point, or null; x, y, z in ångströms. */
 export function basinAt(field: DecodedBasins, x: number, y: number, z: number): BasinMessage | null {
   const { nx, ny, nz, origin, spacing } = field.shape;
   const [fx, fy, fz] = [(x - origin.x) / spacing, (y - origin.y) / spacing, (z - origin.z) / spacing];

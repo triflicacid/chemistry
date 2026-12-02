@@ -44,7 +44,7 @@ public final class WebSocketServer
     /**
      * @param port 0 for any free port
      * @param maxMessage in bytes
-     * @param idleTimeout silence before a ping, in milliseconds; a second such period closes the connection
+     * @param idleTimeout silence before a ping, in milliseconds; twice that closes the connection
      * @throws IllegalArgumentException if the limit or timeout is not positive
      */
     public WebSocketServer(int port, long maxMessage, int idleTimeout)
@@ -181,7 +181,7 @@ public final class WebSocketServer
         {
             client.setTcpNoDelay(true);
 
-            // a peer that connects and says nothing must not hold the handshake open forever
+            // a silent peer must not hold the handshake open forever
             client.setSoTimeout(idleTimeout);
             Handshake handshake = Handshake.read(client.getInputStream());
 

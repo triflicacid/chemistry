@@ -10,7 +10,7 @@ export const DRAG_INTERVAL_MS = 100;
 
 /** Something being dragged. */
 interface Drag {
-  /** What is in the drag, so that a report about something different starts a new drag. */
+  /** What is being dragged; a different key starts a new drag. */
   key: string;
   /** Where the pointer last put it: a list of atom moves, or a pose. */
   latest: unknown;
@@ -27,7 +27,7 @@ interface Drag {
   closed: boolean;
 }
 
-/** The drags of atoms, a bond and the molecule, which report as they go and are sent as one edit when dropped. */
+/** The atom, bond and molecule drags, each sent as one edit when dropped. */
 export interface Drags {
   dragBond: (edit: BondEdit) => void;
   dropBond: (edit: BondEdit) => Promise<EditResult>;
@@ -40,7 +40,7 @@ export interface Drags {
   cancelMoleculeDrag: (from: Pose) => Promise<EditResult>;
 }
 
-/** Spaces out the changes a drag sends to the session, and puts things back if it is abandoned. */
+/** Spaces out a drag's changes and restores the start if it is abandoned. */
 export function useDrags({ held }: SessionLink, { send, sendBond, sendPose }: Edits): Drags {
   const drag = useRef<Drag | null>(null);
 
@@ -82,7 +82,7 @@ export function useDrags({ held }: SessionLink, { send, sendBond, sendPose }: Ed
 
   const dragMolecule = useCallback((pose: Pose) => reporting("molecule", pose, samePose, (latest) => void sendPose(latest, false)), [reporting, sendPose]);
 
-  /** Where every atom was when the drag of a bond began, which cancelling it puts back, or null while none is under way. */
+  /** Atom positions when the bond drag began, or null if none is under way. */
   const bondOrigin = useRef<Map<string, Vec3> | null>(null);
 
   const dragBond = useCallback(
@@ -93,7 +93,7 @@ export function useDrags({ held }: SessionLink, { send, sendBond, sendPose }: Ed
     [held, reporting, sendBond],
   );
 
-  /** Ends the drag in progress, if there is one, so that nothing it still had waiting is sent. */
+  /** Ends the drag in progress, dropping anything still waiting to be sent. */
   const closeDrag = useCallback((): Drag | null => {
     const current = drag.current;
     drag.current = null;
@@ -116,8 +116,7 @@ export function useDrags({ held }: SessionLink, { send, sendBond, sendPose }: Ed
     async (from: AtomMove[]): Promise<EditResult> => {
       const ended = closeDrag();
 
-      // a drag that had sent nothing has nothing to put back. One that had is put back by a patch that
-      // commits, which records nothing to undo because the atoms end where they began
+      // a drag that sent something is undone by a committing patch, which leaves no undo entry as the atoms end where they began
       return ended?.sent ? send(from, true) : { kind: "applied" };
     },
     [closeDrag, send],
@@ -140,7 +139,7 @@ export function useDrags({ held }: SessionLink, { send, sendBond, sendPose }: Ed
       return { kind: "applied" };
     }
 
-    // the atoms are put back by a patch that commits, which records nothing to undo because they end where they began
+    // a committing patch restores the atoms and leaves no undo entry, as they end where they began
     const back = (held.current?.atoms ?? []).filter((atom) => {
       const was = origin.get(atom.id);
       return was !== undefined && (was.x !== atom.position.x || was.y !== atom.position.y || was.z !== atom.position.z);

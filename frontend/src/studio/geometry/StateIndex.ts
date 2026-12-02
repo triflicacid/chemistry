@@ -2,7 +2,7 @@ import type { SessionAtom, SessionBond, SessionFragment, SessionState } from "..
 import type { Item, ItemSet } from "../models/items";
 import type { StudioRing } from "../chemistry/Chemistry";
 
-/** Looks things up in a session state: which molecule an atom is in, what it is bonded to, and its name. */
+/** Looks up molecules, bonds and names in a session state. */
 export class StateIndex {
   readonly atoms = new Map<string, SessionAtom>();
   readonly bonds = new Map<string, SessionBond>();
@@ -36,12 +36,12 @@ export class StateIndex {
     }
   }
 
-  /** Names an atom by its element and its place in the molecule, as `O1`, `H2`; `?` for an unknown atom. */
+  /** Names an atom by element and place, such as `O1`; `?` if unknown. */
   label(id: string): string {
     return this.labels.get(id) ?? "?";
   }
 
-  /** Names a bond by the atoms it joins, such as `C1-O2` for a single bond or `C1=O2` for a double one. */
+  /** Names a bond by its atoms, such as `C1-O2` or `C1=O2`. */
   bondLabel(bond: SessionBond): string {
     return `${this.label(bond.first)}${bondSymbol(bond.order)}${this.label(bond.second)}`;
   }
@@ -93,7 +93,7 @@ export class StateIndex {
     }
   }
 
-  /** Works out every atom and bond some items stand for, without repeats; a molecule stands for everything in it. */
+  /** Finds every atom and bond the items stand for, once each; a molecule stands for all of its parts. */
   members(items: Iterable<Item>): ItemSet {
     const covered = { atoms: new Set<string>(), bonds: new Set<string>() };
     for (const item of items) {
@@ -113,7 +113,7 @@ export class StateIndex {
     return covered;
   }
 
-  /** Counts the elements of a molecule, carbon and hydrogen first, as a molecular formula such as `C2H6O`; empty for an unknown molecule. */
+  /** The molecular formula, such as `C2H6O`, with carbon and hydrogen first; empty if unknown. */
   formula(key: string): string {
     const counts = new Map<string, number>();
     this.fragments.get(key)?.atoms.forEach((id) => {

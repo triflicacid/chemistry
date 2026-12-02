@@ -13,7 +13,7 @@ public final class Json
     }
 
     /**
-     * Follows map keys and list indexes (as strings) into a parsed value; null if the last key is absent.
+     * Follows a path of map keys and list indexes; null if the last key is absent.
      *
      * @throws NoSuchElementException if the path does not exist
      */

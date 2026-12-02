@@ -2,7 +2,7 @@ import type {Stage} from "../../../render/stage";
 import {isTyping} from "../../keys/typing";
 import type {CameraRig} from "./CameraRig";
 
-/** Fraction of the camera's distance to its target covered per second at full speed. */
+/** Fraction of the distance to the target covered per second. */
 const SPEED = 0.8;
 
 /** Speed multiplier while Shift is held. */
@@ -36,7 +36,7 @@ export class CameraFly {
     window.addEventListener("blur", this.stop);
   }
 
-  /** Whether the keys fly the camera. */
+  /** Whether flying is on. */
   get enabled(): boolean {
     return this.on;
   }

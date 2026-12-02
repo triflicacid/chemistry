@@ -21,7 +21,7 @@ export function decodeScalarField(field: ScalarFieldResult): DecodedField | null
 /** The last surface per field, reused while the same isovalue is requested. */
 const fieldSurfaces = new WeakMap<DecodedField, { isovalue: number; made: Surface }>();
 
-/** The surface of a field that is highest inside what it encloses; empty if the field never reaches the isovalue. */
+/** The surface of a field at the isovalue; empty if the field never reaches it. */
 export function fieldSurface(field: DecodedField, isovalue: number): Surface {
   const held = fieldSurfaces.get(field);
   if (held && held.isovalue === isovalue) {
@@ -42,7 +42,7 @@ export interface SurfaceAtom {
   radius: number;
 }
 
-/** RGB per vertex (0 to 1) of the atom whose van der Waals sphere it is deepest in; grey with no atoms. */
+/** RGB (0 to 1) per vertex of the atom whose van der Waals sphere holds it deepest; grey with no atoms. */
 export function nearestAtomColours(surface: Surface, atoms: readonly SurfaceAtom[]): Float32Array {
   const colours = new Float32Array(surface.positions.length);
   const tints = atoms.map((atom) => new Color(atom.colour));
@@ -89,7 +89,7 @@ export function signedFieldSurfaces(field: DecodedField, isovalue: number): Sign
   return made;
 }
 
-/** Interpolates `values` (x fastest, then y, then z) at a point; NaN if no surrounding point has a value. */
+/** Interpolates `values` (x fastest, then y, then z) at a point; NaN if none surrounds it. */
 export function sampleGrid(values: Float32Array, shape: GridShape, x: number, y: number, z: number): number {
   const at = [(x - shape.origin.x) / shape.spacing, (y - shape.origin.y) / shape.spacing, (z - shape.origin.z) / shape.spacing];
   const limits = [shape.nx - 1, shape.ny - 1, shape.nz - 1];

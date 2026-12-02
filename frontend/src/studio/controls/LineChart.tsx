@@ -5,7 +5,7 @@ import {useWidth} from "./useWidth";
 /** One line of a chart. */
 export interface ChartSeries {
   name: string;
-  /** Which of the chart's colours it is drawn in, which belongs to what the line is and not to where it is in the list. */
+  /** The chart colour, set by what the line is and not its position. */
   slot: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
   /** Whether it is drawn faintly, to leave another line to stand out. */
   muted?: boolean;
@@ -15,7 +15,7 @@ export interface ChartSeries {
 export interface LineChartProps {
   /** What the chart is, for someone who cannot see it. */
   label: string;
-  /** The lines, which all measure the same thing in the same unit, since the chart has one vertical axis. */
+  /** The lines; all share one unit, as there is one vertical axis. */
   series: readonly ChartSeries[];
   xTitle: string;
   yTitle: string;
@@ -23,11 +23,11 @@ export interface LineChartProps {
   formatX?: (x: number) => string;
   /** Writes a value of y. */
   formatY?: (y: number) => string;
-  /** Whether the vertical axis is logarithmic, which leaves out points that are not above zero. */
+  /** Whether the vertical axis is logarithmic, dropping points not above zero. */
   logY?: boolean;
   /** Where a marker is, in x. */
   marker?: number | null;
-  /** Makes the marker draggable: told where it has got to, which is the x of a point of the first series. */
+  /** Makes the marker draggable; told the x of the first series' point it lands on. */
   onMarker?: (x: number) => void;
   /** Told where the marker was let go. */
   onMarkerEnd?: (x: number) => void;
@@ -207,7 +207,7 @@ function extent(values: number[]): [number, number] {
   return [Math.min(...values), Math.max(...values)];
 }
 
-/** Every whole number of logarithms from just below `low` to just above `high`, which are the powers of ten to mark. */
+/** The powers of ten from just below `low` to just above `high`, to mark on a log axis. */
 function decades(low: number, high: number): number[] {
   const ticks: number[] = [];
   for (let power = Math.floor(low); power <= Math.ceil(high); power++) {
@@ -216,7 +216,7 @@ function decades(low: number, high: number): number[] {
   return ticks;
 }
 
-/** A number to a few significant figures, in exponent form where very small or very large. */
+/** A number to a few significant figures, in exponent form if very small or large. */
 function defaultFormat(value: number): string {
   const size = Math.abs(value);
   return size !== 0 && (size < 0.001 || size >= 100000) ? value.toExponential(1) : String(Number(value.toPrecision(4)));

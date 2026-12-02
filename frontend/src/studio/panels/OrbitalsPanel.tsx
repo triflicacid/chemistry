@@ -149,7 +149,7 @@ export function OrbitalsPanel({ state, models }: OrbitalsPanelProps) {
   // merging orbitals into one surface changes what the controls mean
   const several = inside.length > 1;
   const merged = several && combine !== "separate";
-  // the level is a share for the sum and shells; choosing one orbital is for the amplitude only
+  // the level applies to the sum and shells; a single orbital uses the amplitude
   const byShare = combine === "sum" || (merged ? levelBy === "share" : display === "probability" || levelBy === "share");
   const levelChoice = merged ? combine === "union" : display === "amplitude";
   // sign colouring applies only to the amplitude; type and energy apply to every view
@@ -487,7 +487,7 @@ function frontierName(count: number | null): string {
   return each === 1 ? "the HOMO and the LUMO" : `the HOMO to HOMO−${each - 1} and the LUMO to LUMO+${each - 1}`;
 }
 
-/** Says how many orbitals of how many molecules a choice draws, unless it is simply one; `count` is null for every orbital. */
+/** Says how many orbitals of how many molecules a choice draws; `count` is null for every orbital. */
 function describeTargets(channels: readonly OrbitalChannel[], drawn: number, spin: string, count: number | null): string {
   const molecules = new Set(channels.filter((channel) => channel.spin === spin).map((channel) => channel.fragment));
   if (drawn === 0) {
@@ -611,7 +611,7 @@ function ShownOrbitals({ targets, channels, fields, state, nameOfMolecule }: Sho
   );
 }
 
-/** The initial width, in electronvolts, of each orbital's bell in the density of states. */
+/** The initial width of each orbital's bell in the density of states, in electronvolts. */
 const DEFAULT_WIDTH = 0.25;
 
 /** The isovalues the slider can take, at which the enclosed share is evaluated. */
@@ -625,7 +625,7 @@ interface FrontierGapsProps {
   nameOfMolecule: (atom: string | null) => string | null;
 }
 
-/** The HOMO-to-LUMO gap from each molecule (row) to each other (column); the smallest is the likeliest donor-acceptor pair. */
+/** The HOMO-LUMO gap from each molecule (row) to each other (column); the smallest marks the likeliest pair. */
 function FrontierGaps({ channels, nameOfMolecule }: FrontierGapsProps) {
   const all = frontiers(channels);
   if (all.length < 2) {
@@ -740,7 +740,7 @@ interface EnclosedShareProps {
   onIsovalue: (isovalue: number) => void;
 }
 
-/** The share of each orbital's squared amplitude at or above each isovalue; dragging the marker sets the isovalue. */
+/** The share of each orbital's squared amplitude at or above each isovalue; dragging sets the isovalue. */
 function EnclosedShare({ shown, isovalue, onIsovalue }: EnclosedShareProps) {
   const lines = shown.slice(0, MOST_LINES);
   const series: ChartSeries[] = lines.map(({ label, field }, i) => ({
@@ -787,7 +787,7 @@ interface LocalisationProps {
   onSelect: (choice: OrbitalChoice) => void;
 }
 
-/** How many atoms each orbital near the gap spans, separating localised from delocalised orbitals. */
+/** How many atoms each orbital near the gap spans. */
 function Localisation({ channels, selected, count, state, nameOfMolecule, onSelect }: LocalisationProps) {
   const { bars, choices, picked } = localisationBars(
     channels,

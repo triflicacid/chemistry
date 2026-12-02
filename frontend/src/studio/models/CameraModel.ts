@@ -11,7 +11,7 @@ export const MIN_DISTANCE = 0.1;
 export const MIN_FOV = 5;
 export const MAX_FOV = 120;
 
-/** The camera orbits a target: its position is the target plus a distance along the direction given by yaw and pitch. */
+/** The camera orbits a target at a distance in the direction given by yaw and pitch. */
 export interface CameraState {
   /** In ångströms. */
   position: Vec3;
@@ -29,10 +29,10 @@ export interface CameraState {
   roll: number;
 }
 
-/** Any of these at once; a position wins over yaw, pitch or distance, and a lone target leaves the camera in place and turns it. */
+/** Any of these at once; a position wins over yaw, pitch or distance. */
 export type CameraEdit = Partial<Pick<CameraState, "position" | "target" | "yaw" | "pitch" | "distance" | "fov" | "roll">>;
 
-/** Derives yaw and pitch (degrees) and distance from a camera position and target; yaw and pitch are 0 when they coincide. */
+/** Yaw and pitch (degrees) and distance from a position and target; yaw and pitch are 0 if they coincide. */
 export function orbitOf(position: Vec3, target: Vec3): Pick<CameraState, "yaw" | "pitch" | "distance"> {
   const x = position.x - target.x;
   const y = position.y - target.y;
@@ -59,7 +59,7 @@ export function positionAt(target: Vec3, yaw: number, pitch: number, distance: n
   };
 }
 
-/** Applies an edit; roll is normalised to -180..180, and null if the camera would land on its target or a number is non-finite. */
+/** Applies an edit; roll is wrapped to -180..180; null if the camera would land on its target or a number is non-finite. */
 export function edited(camera: CameraState, edit: CameraEdit): Pick<CameraState, "position" | "target" | "fov" | "roll"> | null {
   const target = edit.target ?? camera.target;
   const fov = Math.max(MIN_FOV, Math.min(MAX_FOV, edit.fov ?? camera.fov));

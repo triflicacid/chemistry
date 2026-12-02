@@ -489,7 +489,7 @@ function SliceOrbital({ models, field }: { models: Models; field: SliceField & (
     const molecule = (state?.fragments.length ?? 0) > 1 ? `${(state?.fragments.findIndex((fragment) => target.fragment !== null && fragment.atoms.includes(target.fragment)) ?? 0) + 1}. ` : "";
     return `${molecule}${spins.size > 1 ? (target.spin === "alpha" ? "↑ " : "↓ ") : ""}${nameOf(target.orbital, homoOf(target))}`;
   };
-  // a pick is needed one at a time, or merged when both sides of the gap are in; a union takes everything
+  // a pick is needed one at a time, or merged with both gap sides; a union needs none
   if (targets.length < 2 || combine === "union" || (combine !== "separate" && !bothSides)) {
     return null;
   }

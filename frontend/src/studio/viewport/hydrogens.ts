@@ -6,11 +6,7 @@ export interface CarrySite {
   neighbours: readonly string[];
 }
 
-/**
- * Adds the terminal hydrogens that travel with the given atoms, each once, after the originals.
- *
- * @param site looks up an atom by id, `undefined` if absent
- */
+/** Adds the terminal hydrogens that travel with the given atoms, once each, after the originals. */
 export function withTerminalHydrogens(ids: Iterable<string>, site: (id: string) => CarrySite | undefined): string[] {
   const moving = new Set(ids);
 

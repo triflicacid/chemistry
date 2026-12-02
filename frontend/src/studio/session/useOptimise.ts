@@ -15,7 +15,7 @@ export interface Optimisation {
   cancelOptimise: () => Promise<void>;
 }
 
-/** Keeps the optimisation's progress and outcome on the server; `serially` runs its request in turn with the edits. */
+/** Keeps the optimisation's progress and outcome; `serially` runs its request in turn with the edits. */
 export function useOptimise({ socketRef, held, adopt, note }: SessionLink, { serially }: Pick<Edits, "serially">, events: RefObject<SocketEvents>): Optimisation {
   const [optimising, setOptimising] = useState<Optimising | null>(null);
   const [outcome, setOutcome] = useState<OptimisationOutcome | null>(null);
@@ -41,7 +41,7 @@ export function useOptimise({ socketRef, held, adopt, note }: SessionLink, { ser
       if (held.current && held.current.session_id !== progress.session_id) {
         return;
       }
-      // a report that arrives after the result, or on a connection that never asked, has nothing to update
+      // a report arriving after the result, or on a connection that never asked, is ignored
       setOptimising((before) => (before ? { iteration: progress.iteration, history: [...before.history, { iteration: progress.iteration, energy: progress.energy }] } : before));
     });
 
@@ -78,7 +78,7 @@ export function useOptimise({ socketRef, held, adopt, note }: SessionLink, { ser
           if (base.version === result.base_version) {
             adopt(applyAck(base, result.atoms, result));
           } else if (base.version !== result.version) {
-            // the sparse result says nothing of an atom the client has moved since, so ask for the whole state
+            // the sparse result misses atoms moved since, so ask for the whole state
             socket.resync(base.session_id, base.version).then(adopt).catch((cause: unknown) => note(reason(cause), true));
           }
           break;
@@ -109,7 +109,7 @@ export function useOptimise({ socketRef, held, adopt, note }: SessionLink, { ser
           return { kind: "refused", message: "There is no open session to optimise." };
         }
 
-        // set before asking, because a small molecule can finish before the server's answer to the request arrives
+        // set before asking, as a small molecule can finish before the answer arrives
         setOptimising({ iteration: 0, history: [] });
         setOutcome(null);
         try {

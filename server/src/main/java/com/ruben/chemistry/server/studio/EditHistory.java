@@ -24,7 +24,7 @@ final class EditHistory
      * @param poseAfter {@code null} under the same condition
      * @param graphBefore {@code null} if the edit did not change the graph
      * @param graphAfter {@code null} under the same condition
-     * @param graphAtoms atoms whose attributes changed, which refuse undo or redo if locked
+     * @param graphAtoms atoms whose attributes changed; undo and redo refuse if one is locked
      * @param at epoch milliseconds
      */
     record Edit(
@@ -91,8 +91,7 @@ final class EditHistory
     }
 
     /**
-     * @throws StudioEditException with {@code NOTHING_TO_UNDO} if there is none, and {@code LOCKED} if an atom it would
-     *     change has been locked since, leaving the edit in effect
+     * @throws StudioEditException if no edit exists or an atom it changes is now locked
      */
     Edit undo(Target target)
     {
@@ -119,8 +118,7 @@ final class EditHistory
     }
 
     /**
-     * @throws StudioEditException with {@code NOTHING_TO_REDO} if there is none, and {@code LOCKED} if an atom it would
-     *     change has been locked since, leaving the edit undone
+     * @throws StudioEditException if no edit exists or an atom it changes is now locked
      */
     Edit redo(Target target)
     {
@@ -148,8 +146,7 @@ final class EditHistory
 
     /**
      * @param position how many edits would be in effect
-     * @throws StudioEditException with {@code INVALID_EDIT} if there is no such position, and {@code LOCKED} if an atom
-     *     a step would change is locked
+     * @throws StudioEditException if there is no such position or an atom a step changes is locked
      */
     void validate(int position, Target target)
     {
@@ -165,7 +162,7 @@ final class EditHistory
         }
     }
 
-    /** @param discard whether to forget the edits after {@code position}, which can then not be redone */
+    /** @param discard whether to also drop the edits after {@code position} */
     Rewound rewind(int position, boolean discard, Target target)
     {
         Map<String, Vec3> moved = new LinkedHashMap<>();

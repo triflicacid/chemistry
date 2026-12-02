@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** The routes for a library: everything, a search, and the categories. */
+/** The routes for a library: all entries, a search and the categories. */
 public abstract class LibraryEndpoint<L extends Library<?>> extends Endpoint
 {
     private final String path;
@@ -50,7 +50,7 @@ public abstract class LibraryEndpoint<L extends Library<?>> extends Endpoint
         responseContext.respond(200, library.get().search(name, wanted(request)));
     }
 
-    /** Categories may be repeated parameters or comma-separated. */
+    /** Categories are repeated parameters or comma-separated. */
     private static List<String> wanted(Request request)
     {
         List<String> categories = new ArrayList<>();

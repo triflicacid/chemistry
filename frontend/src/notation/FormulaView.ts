@@ -46,7 +46,7 @@ export class FormulaView {
     }
   }
 
-  /** Makes the units respond to the pointer; returns a function that stops listening. */
+  /** Attaches pointer handlers and returns a function that removes them. */
   listen(handlers: FormulaHandlers): () => void {
     const stops = this.fragmented.map((shown) => {
       const unitAt = (offset: number) => shown.units.find((unit) => offset >= unit.span.start && offset < unit.span.end);

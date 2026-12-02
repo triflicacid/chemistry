@@ -37,7 +37,7 @@ public final class GeometryScheduler implements AutoCloseable
         return new GeometryScheduler(Debouncer.disabled(), GeometryReport::of);
     }
 
-    /** @param deliver called from another thread only if the session is still at the version it was made from */
+    /** @param deliver called from another thread, only if the session version has not changed */
     public void schedule(StudioSession session, Consumer<GeometryReport> deliver)
     {
         debouncer.submit(session.sessionId(), () -> run(session, deliver));

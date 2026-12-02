@@ -23,11 +23,7 @@ export class Triad {
   /** Whether to draw it. */
   visible = false;
 
-  /**
-   * @param labels makes the letters and owns their textures
-   * @param size side of the drawing square, in CSS pixels
-   * @param margin distance of the square from the canvas's lower left corner, in CSS pixels
-   */
+  /** `size` and `margin` (from the canvas's lower left corner) are in CSS pixels. */
   constructor(
     labels: LabelFactory,
     private readonly size = 110,
@@ -43,14 +39,7 @@ export class Triad {
     });
   }
 
-  /**
-   * The axis whose letter is nearest a click and within reach of it.
-   *
-   * @param canvas the canvas's box on the page
-   * @param x click x on the page
-   * @param y click y on the page
-   * @returns the axis direction; null if the triad is hidden or the click is not on a letter
-   */
+  /** The direction of the axis letter clicked, or null if none or the triad is hidden. */
   axisAt(canvas: DOMRect, x: number, y: number): Vector3 | null {
     if (!this.visible) {
       return null;
@@ -76,11 +65,7 @@ export class Triad {
     return nearest;
   }
 
-  /**
-   * Draws the triad over what the renderer has already drawn, turned as `from` is.
-   *
-   * @param from the camera the scene was drawn with
-   */
+  /** Draws the triad over the scene, turned as `from` is. */
   draw(renderer: WebGLRenderer, from: PerspectiveCamera): void {
     if (!this.visible) {
       return;
@@ -105,7 +90,7 @@ export class Triad {
     renderer.autoClear = clears;
   }
 
-  /** Frees the materials; the letters' textures belong to the label factory. */
+  /** Frees the materials, but not the letters' textures. */
   dispose(): void {
     this.scene.traverse((object) => {
       const material = (object as Mesh).material as Material | Material[] | undefined;

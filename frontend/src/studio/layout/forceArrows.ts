@@ -47,7 +47,7 @@ export function largest(result: ForcesResult): Largest {
   };
 }
 
-/** Arrow length in ångströms, or zero if too small to draw; `longest` is the largest's length at scale 1. */
+/** Arrow length in ångströms, zero if too small to draw. */
 export function arrowLength(size: number, biggest: number, longest: number, scale: number): number {
   if (!(biggest > 0) || !Number.isFinite(size) || size / biggest < NEGLIGIBLE) {
     return 0;

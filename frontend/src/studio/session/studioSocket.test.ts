@@ -265,7 +265,7 @@ describe("the Studio socket", () => {
     expect(longer.atoms.map((atom) => atom.id)).toContain(bond.second);
     expect(longer.atoms.map((atom) => atom.id)).not.toContain(bond.first);
 
-    // a bond to a hydrogen on the first carbon and the oxygen on the second, turned about the bond between them
+    // a bond to a hydrogen on the first carbon and the oxygen on the second, turned about the central bond
     const hydrogen = opened.atoms.find((atom) => atom.element === "H")!;
     const oxygen = opened.atoms[2]!;
     const turned = await socket.setBondTorsion(opened.session_id, longer.version, bond.id, hydrogen.id, oxygen.id, 60, bond.first);
@@ -355,7 +355,7 @@ describe("the Studio socket", () => {
     expect(changed.state.can_undo).toBe(true);
     expect(changed.state.saved_molecule_id).not.toBeNull();
 
-    // zero takes a charge and an isotope away, and an unlisted element is refused for what it is
+    // zero clears a charge and an isotope; an unlisted element is refused
     const cleared = await socket.setAtom(opened.session_id, changed.version, oxygen.id, { charge: 0, isotope: 0 });
     expect(cleared.type === "atom.set.ack" && cleared.state.atoms[2]).toMatchObject({ element: "N", charge: 0, isotope: 0 });
     await expect(socket.setAtom(opened.session_id, changed.version + 1, oxygen.id, { element: "Zz" })).rejects.toMatchObject({ code: "INVALID_EDIT" });
@@ -421,7 +421,7 @@ describe("the Studio socket", () => {
     }
     expect(unbonded.state.bonds.length).toBe(deleted.state.bonds.length - 1);
 
-    // an undo brings the deleted bond back, with the state, and the one before it brings back the atom
+    // an undo restores the deleted bond, and the next one the atom
     const undone = await socket.step("undo", opened.session_id, unbonded.version);
     expect(undone.type === "edit.applied" && undone.state?.bonds.length).toBe(deleted.state.bonds.length);
     if (undone.type !== "edit.applied") {
@@ -606,7 +606,7 @@ describe("the Studio socket", () => {
   });
 });
 
-/** A server that greets with whatever protocol it is told to, and records what it is sent, with no network involved. */
+/** A fake server that greets with a chosen protocol and records what it receives. */
 function stubServer(protocol: number): { sent: string[]; restore: () => void } {
   const real = globalThis.WebSocket;
   const sent: string[] = [];

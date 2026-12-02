@@ -15,7 +15,7 @@ export interface DecodedEsp extends DecodedField {
 /** What each field decoded to. */
 const decoded = new WeakMap<EspResult, DecodedEsp | null>();
 
-/** Decodes a field's density and potential; null if it is not of the potential or the data does not match the grid size. */
+/** Decodes a potential field's density and potential; null if it is another field or the size is wrong. */
 export function decodeEsp(field: EspResult): DecodedEsp | null {
   if (!decoded.has(field)) {
     decoded.set(field, decode(field));
@@ -34,7 +34,7 @@ function decode(field: EspResult): DecodedEsp | null {
   return density && potential ? { values: density, potential, shape: field.grid } : null;
 }
 
-/** The least colour range magnitude, in hartree per elementary charge, so a nearly uniform potential does not look strong. */
+/** The smallest colour range, in hartree per elementary charge. */
 export const LEAST_LIMIT = 0.005;
 
 /** A surface of the electron density with the potential at each vertex. */
@@ -42,7 +42,7 @@ export interface EspSurface {
   surface: Surface;
   /** In hartree per elementary charge; NaN where there was none to read. */
   values: Float32Array;
-  /** The magnitude of the strongest colour when the range is left to the data, in hartree per elementary charge. */
+  /** The strongest colour magnitude when the range is automatic, in hartree per elementary charge. */
   limit: number;
 }
 
@@ -67,7 +67,7 @@ export function espSurface(esp: DecodedEsp, isovalue: number): EspSurface {
   return made;
 }
 
-/** The magnitude nine tenths of the vertices are within, so a few spikes near the atoms do not wash out the rest; at least {@link LEAST_LIMIT}. */
+/** The 90th percentile magnitude, at least {@link LEAST_LIMIT}. */
 export function autoLimit(values: ArrayLike<number>): number {
   const sizes = Array.from(values, Math.abs).filter((size) => Number.isFinite(size)).sort((a, b) => a - b);
   return Math.max(LEAST_LIMIT, sizes[Math.ceil(sizes.length * 0.9) - 1] ?? 0);
@@ -82,7 +82,7 @@ const MISSING = new Color("#b8bcc4");
 /** The scale as a table. */
 const TABLE: Color[] = Array.from({ length: 2 * STEPS + 1 }, (_, i) => new Color(diverging((i - STEPS) / STEPS, 1)));
 
-/** Three numbers (red, green, blue; 0 to 1) per vertex: red where the potential is negative, blue where positive; `limit` is the magnitude of the strongest colour. */
+/** RGB (0 to 1) per vertex, red where the potential is negative and blue where positive; `limit` is the strongest magnitude. */
 export function vertexColours(values: ArrayLike<number>, limit: number): Float32Array {
   const colours = new Float32Array(values.length * 3);
   for (let v = 0; v < values.length; v++) {

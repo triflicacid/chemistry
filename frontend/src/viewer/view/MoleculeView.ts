@@ -48,10 +48,10 @@ export interface MoleculeView {
   /** Replaces the highlights. */
   setHighlights(highlights: Highlights): void;
 
-  /** Marks the atoms and bonds of one validation finding, or clears the marks with null. */
+  /** Marks a finding's atoms and bonds, or clears the marks with null. */
   setFaults(faults: FaultState | null): void;
 
-  /** Rows for the hover plaque about what the view knows and the molecule's metadata does not. */
+  /** Extra hover plaque rows from what the view knows beyond the metadata. */
   describe(target: PartRef): [string, string][];
 
   /** The file type of `exportImage`. */

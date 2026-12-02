@@ -102,7 +102,7 @@ public final class StudioSession
     /** The molecule this session last saved, or null if it has saved none. */
     private String savedMoleculeId;
 
-    /** The graph as saving stores it, or null until saving first asks for it and after the graph changes. */
+    /** The graph as saving stores it; null until first needed and after each change. */
     private StructureExport export;
 
     private final EditHistory edits = new EditHistory(MAX_UNDO);
@@ -135,13 +135,13 @@ public final class StudioSession
         }
     };
 
-    /** Where the atoms are, where the molecule sits, and the edit of them that is in progress. */
+    /** Atom positions, the molecule's pose and the edit in progress. */
     private final Drag drag;
 
-    /** Where the client's camera is, or null if it has never said. It is not part of the version, and is never undone. */
+    /** The client's camera, or null if never reported; not versioned or undone. */
     private Camera camera;
 
-    /** Where the names of atoms and bonds come from, so that a name is never used twice. */
+    /** Issues atom and bond names, never repeating one. */
     private final Names names;
 
     private long version = 1;
@@ -219,7 +219,7 @@ public final class StudioSession
         return finish(moved, commit);
     }
 
-    /** Ends a change of positions: commits the drag if the change ends it, and counts a change as a version. */
+    /** Finishes a position change, committing the drag if asked. */
     private long finish(boolean moved, boolean commit)
     {
         if (commit)
@@ -461,7 +461,7 @@ public final class StudioSession
         return new Created(commit(edit), edit.atoms(), edit.bonds());
     }
 
-    /** Makes the graph an edit worked out the working one and files the change as one edit. */
+    /** Adopts the edited graph and files the change as one edit. */
     private Applied commit(GraphEditor.Result edit)
     {
         Graph before = graph();
@@ -500,7 +500,7 @@ public final class StudioSession
             }
             else if (to != null && to.distanceTo(baseline) < SNAP_DISTANCE)
             {
-                // arithmetic leaves a trace of error, and an atom that has not moved must be exactly where it was
+                // rounding error must not move an atom that was not moved
                 to = baseline;
             }
 
@@ -516,7 +516,7 @@ public final class StudioSession
         return new Applied(next, moved, null);
     }
 
-    /** Where an atom was before the edit in progress began, or where it is if the edit has not moved it. */
+    /** Where an atom was before the current edit began. */
     private Vec3 baselineOf(Atom atom)
     {
         return drag.baselineOf(atomIds.get(atom));
@@ -567,7 +567,7 @@ public final class StudioSession
         return new History(entries, edits.position());
     }
 
-    /** Forgets every edit, done or undone, leaving the atoms where they are; the version after it moved no atom. */
+    /** Forgets every edit, leaving the atoms where they are. */
     public synchronized Applied clearHistory()
     {
         edits.clear();
@@ -603,37 +603,37 @@ public final class StudioSession
         return new Applied(version, moved, posed == null ? null : drag.pose(), rewound.graph());
     }
 
-    /** The working graph with its hydrogens taken back into counts, which is how it is stored. */
+    /** The working graph with hydrogens as counts, as stored. */
     public synchronized Molecule collapsed()
     {
         return export().collapsed();
     }
 
-    /** The working geometry as the structure of {@link #collapsed()}, which saving stores; positions are the working ones, not recentred. */
+    /** The working geometry as the structure of {@link #collapsed()}, not recentred. */
     public synchronized Structure3D structure()
     {
         return export().structure(geometry);
     }
 
-    /** The working geometry at one version, with which atom each of its sites is, taken together so that they agree. */
+    /** The working geometry and its site atoms, taken together at one version. */
     public record Described(long version, Structure3D structure, List<String> sites)
     {
     }
 
-    /** Takes the geometry as it is now, so that something calculated from it can be given back to the atoms it is of. */
+    /** Takes the geometry as it is now. */
     public synchronized Described describe()
     {
         StructureExport stored = export();
         return new Described(version, stored.structure(geometry), List.copyOf(stored.sites()));
     }
 
-    /** The position in {@link #structure()} of each locked atom, which survives the session's identifiers being issued afresh. */
+    /** The site in {@link #structure()} of each locked atom. */
     public synchronized Set<Integer> lockedSites()
     {
         return export().lockedSites(locked);
     }
 
-    /** The graph as saving stores it, worked out the first time it is needed after the graph changes. */
+    /** The graph as saving stores it, built on first use. */
     private StructureExport export()
     {
         if (export == null)
@@ -659,13 +659,13 @@ public final class StudioSession
         return edits.canRedo();
     }
 
-    /** The graph as it is now, copied so that it keeps its state as the session changes. */
+    /** A copy of the graph as it is now. */
     private Graph graph()
     {
         return new Graph(molecule, new IdentityHashMap<>(atomIds), new LinkedHashMap<>(bondIds), new LinkedHashMap<>(geometry));
     }
 
-    /** Makes a graph the working one, and forgets what was worked out from the one it replaces. */
+    /** Makes a graph the working one, discarding what was derived from the old one. */
     private void restore(Graph graph)
     {
         molecule = graph.molecule();
@@ -735,7 +735,7 @@ public final class StudioSession
         return strain;
     }
 
-    /** The SMILES of the working graph, in its own atom order, with its hydrogens taken back into counts. */
+    /** The SMILES of the working graph in its atom order, hydrogens as counts. */
     public String smiles()
     {
         if (smiles == null || smilesVersion != version)
@@ -787,7 +787,7 @@ public final class StudioSession
         return position;
     }
 
-    /** Whether the atom is a hydrogen the source molecule counted rather than wrote. */
+    /** Whether the source molecule counted the hydrogen rather than wrote it. */
     public boolean wasImplicit(String atomId)
     {
         return wasImplicit.contains(atomId);

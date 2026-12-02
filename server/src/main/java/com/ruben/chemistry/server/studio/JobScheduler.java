@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
-/** Runs a slow calculation on a session, debounced so a burst of requests yields one run. */
+/** Runs slow calculations on a session, one run per burst of requests. */
 public final class JobScheduler<R> implements AutoCloseable
 {
     @FunctionalInterface
@@ -68,7 +68,7 @@ public final class JobScheduler<R> implements AutoCloseable
         return new JobScheduler<>(Debouncer.disabled());
     }
 
-    /** Requests a calculation, replacing any waiting request and abandoning any run under way; {@code deliver} is called from another thread only if the result is current. */
+    /** Requests a calculation; {@code deliver} runs on another thread, only if the result is current. */
     public void schedule(StudioSession session, Work<R> work, Failure<R> failure, Consumer<R> deliver)
     {
         Objects.requireNonNull(work, "work");

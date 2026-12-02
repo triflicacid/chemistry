@@ -159,7 +159,7 @@ public final class WebSocketMessage
         return value(path).filter(List.class::isInstance).map(found -> (List<Object>) found);
     }
 
-    /** The require* getters throw {@link WebSocketException} if the path is absent, null or of another type. */
+    /** The require* getters throw if the value is missing or has another type. */
     public String requireString(String... path)
     {
         return string(path).orElseThrow(() -> missing("a string", path));

@@ -26,7 +26,7 @@ export interface ModeOptions {
   constraint: Constraint;
   /** Whether moving an atom carries the hydrogens bonded to it. */
   carryHydrogens: boolean;
-  /** Whether a dragged atom snaps to the grid, while one is shown. */
+  /** Whether a dragged atom snaps to the grid. */
   snap: boolean;
   /** Whether the rotate tool turns the whole molecule or what is inside it. */
   rotateTarget: RotateTarget;
@@ -42,9 +42,9 @@ export interface ModeOptions {
   index: StateIndex | null;
   /** Which atom a bond or angle handle keeps in place. */
   hold: Hold;
-  /** The torsion the Inspector shows, whose atoms the turn handle measures from. */
+  /** The torsion the Inspector shows. */
   torsion: TorsionView | null;
-  /** The angle the Inspector shows, whose bonds the angle handle opens and closes. */
+  /** The angle the Inspector shows. */
   angle: AngleView | null;
 }
 
@@ -68,9 +68,9 @@ export interface ModeHost {
   space(): Space;
   /** Moves atoms, redrawing them and what is drawn about them. */
   moveAtoms(moves: Iterable<readonly [string, Vec3]>): void;
-  /** Draws the selection and hover as plain tints, without lengths or names. */
+  /** Shows the selection and hover as plain tints, without lengths or names. */
   setPlain(plain: boolean): void;
-  /** Labels the lengths and names of what is selected or hovered; the tints are unchanged. */
+  /** Labels the lengths and names of what is selected or hovered. */
   setMeasured(measured: boolean): void;
   /** Tells every listener something. */
   emit(tell: (listener: StudioViewListener) => void): void;
@@ -78,7 +78,7 @@ export interface ModeHost {
   place(placement: AtomPlacement): Promise<string | null>;
   /** Bonds two atoms. */
   join(first: string, second: string): Promise<void>;
-  /** The ring the edit tool draws, which grows an atom into a ring. */
+  /** The ring the edit tool draws. */
   readonly ringGuide: RingGuide;
 }
 
@@ -87,19 +87,19 @@ export interface ToolMode extends InteractionHandler {
   readonly tool: Tool;
   /** Takes up the mode: sets its cursor and camera button mapping. */
   enter(): void;
-  /** Puts the mode down, abandoning anything in hand and removing its handles. */
+  /** Puts the mode down, abandoning anything held. */
   exit(): void;
-  /** Takes the tool's settings and the selection, and shows the handles they call for. */
+  /** Takes the tool's settings and selection. */
   configure(options: ModeOptions): void;
-  /** The drawn molecule was replaced, so nothing held of the old one remains valid. */
+  /** The drawn molecule was replaced, so anything held is stale. */
   reset(): void;
   /** The shortcuts the mode adds while in use. */
   keys(): Binding[];
   /** Whether the pointer is carrying an atom. */
   readonly dragging: boolean;
-  /** The atoms being carried, at the positions the mode put them rather than the session's last. */
+  /** The atoms being carried, at the positions the mode put them. */
   held(): string[];
-  /** Abandons a drag in progress, putting the atoms back where they were picked up. */
+  /** Abandons a drag, putting the atoms back. */
   cancelDrag(): void;
   /** Puts away what the mode shows that is not a drag; returns whether anything was dismissed. */
   dismiss?(): boolean;

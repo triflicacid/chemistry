@@ -10,7 +10,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** Runs a task per key once the key has been quiet for the delay. */
+/** Runs a task for a key once it has been quiet for the delay. */
 public final class Debouncer<K> implements AutoCloseable
 {
     private final Duration delay;
@@ -46,7 +46,7 @@ public final class Debouncer<K> implements AutoCloseable
         return new Debouncer<>(Duration.ZERO, false);
     }
 
-    /** Replaces any task waiting under the key; exceptions the task throws are swallowed. */
+    /** Replaces any task waiting for the key. Exceptions the task throws are swallowed. */
     public void submit(K key, Runnable task)
     {
         Objects.requireNonNull(key, "key");
@@ -63,7 +63,7 @@ public final class Debouncer<K> implements AutoCloseable
             {
                 synchronized (waiting)
                 {
-                    // unless a newer task has replaced it
+                    // only remove our own entry
                     if (waiting.get(key) == own.get())
                     {
                         waiting.remove(key);

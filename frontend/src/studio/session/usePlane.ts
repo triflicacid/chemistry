@@ -7,7 +7,7 @@ import {useWarner} from "./warnings";
 export interface Plane {
   /** The electrostatic potential on a plane, as the server last said. */
   plane: PlaneResult | null;
-  /** When the calculation under way was asked for, as {@link Date.now}, or null if there is none. */
+  /** When the calculation was asked for, as {@link Date.now}, or null if not under way. */
   planeSince: number | null;
   /**
    * Asks for the potential on a plane across the session, abandoning any such request still being worked out.

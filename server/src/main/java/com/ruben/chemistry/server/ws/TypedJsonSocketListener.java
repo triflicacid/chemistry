@@ -6,7 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
-/** Dispatches JSON messages to a handler by their {@code type}, answering anything else with an error. */
+/** Sends each JSON message to the handler for its {@code type}. */
 public abstract class TypedJsonSocketListener implements WebSocketListener
 {
     private final Map<String, MessageHandler> handlers;
@@ -32,7 +32,7 @@ public abstract class TypedJsonSocketListener implements WebSocketListener
     @Override
     public final void onMessage(WebSocketMessage message, WebSocketContext context) throws IOException
     {
-        // answered, not fatal, so one bad message does not end the session
+        // a bad message gets an error reply instead of ending the session
         Map<String, Object> body = message.asJson().orElse(null);
         if (body == null)
         {

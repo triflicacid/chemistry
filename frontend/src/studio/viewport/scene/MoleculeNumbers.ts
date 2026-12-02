@@ -10,7 +10,7 @@ const NUMBER_COLOUR = "#0b5fcc";
 /** Label height in angstroms. */
 const HEIGHT = 0.6;
 
-/** Numeric labels at the centre of each molecule, kept in the molecule's group so they move with it. */
+/** Numeric labels at the centre of each molecule, kept in the molecule's group. */
 export class MoleculeNumbers {
   /** The numbers, or null while there are none. */
   private marks: Group | null = null;
@@ -26,7 +26,7 @@ export class MoleculeNumbers {
     this.marks = null;
   }
 
-  /** Redraws the numbers from the current atom positions; the molecules' atoms must belong to the structure now shown. */
+  /** Redraws the numbers; the molecules must belong to the structure now shown. */
   show(molecules: readonly NumberedMolecule[]): void {
     const { content, atomById } = this.scene;
     if (this.marks) {

@@ -16,7 +16,7 @@ export class PanMode extends SelectMode {
     const { stage, cameraHud } = this.host;
     this.remap(true);
     stage.canvas.style.cursor = "grab";
-    // the spheres are the camera's controls, so they show while the view is the thing being worked on
+    // the spheres are the camera's controls, so they show here
     cameraHud.visible = true;
     stage.requestRender();
   }
@@ -57,7 +57,7 @@ export class PanMode extends SelectMode {
 
   private remap(wanted: boolean): void {
     const { controls, lookAround } = this.host.stage;
-    // when looking around, the left button turns the camera as in the other tools, so the buttons are not swapped
+    // when looking around, the left button turns the camera, so the buttons are not swapped
     const panning = wanted && !lookAround;
     controls.mouseButtons.LEFT = panning ? MOUSE.PAN : MOUSE.ROTATE;
     controls.mouseButtons.RIGHT = panning ? MOUSE.ROTATE : MOUSE.PAN;

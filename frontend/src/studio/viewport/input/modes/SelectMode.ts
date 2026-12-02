@@ -6,7 +6,7 @@ import type {ScreenPoint, ScreenRect} from "../../StudioViewListener";
 import {CLICK_SLOP, DOUBLE_CLICK_MS} from "../constants";
 import type {ModeHost, ModeOptions, ToolMode} from "./ToolMode";
 
-/** Selects by click and rectangle, and centres the view; the base of the other tool modes. */
+/** Selects by click and rectangle, and centres the view. */
 export class SelectMode implements ToolMode {
   readonly swallows = false;
 
@@ -30,7 +30,7 @@ export class SelectMode implements ToolMode {
     readonly tool: Tool = "select",
   ) {}
 
-  /** Whether hovering and clicking report what is under the pointer; a mode that only moves the view does not. */
+  /** Whether hovering and clicking pick what is under the pointer. */
   protected get picks(): boolean {
     return true;
   }
@@ -162,7 +162,7 @@ export class SelectMode implements ToolMode {
       return x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;
     });
 
-    // nearest the camera first, the order a ray through the rectangle meets them; the first decides which molecule is selected from
+    // nearest the camera first, so the first molecule decides the selection
     const forward = stage.camera.getWorldDirection(new Vector3());
     const depthOf = (node: (typeof inside)[number]) => scene.worldOf(node).sub(stage.camera.position).dot(forward);
     const nearestFirst = [...inside].sort((a, b) => depthOf(a) - depthOf(b));
@@ -185,7 +185,7 @@ export class SelectMode implements ToolMode {
     this.host.emit((listener) => listener.updateSelectionArea?.(null));
   }
 
-  /** The rectangle from `from` to the pointer, in pixels from the canvas's top left corner. */
+  /** The rectangle from `from` to the pointer, in canvas pixels. */
   private rectTo(from: ScreenPoint, event: PointerEvent): ScreenRect {
     const canvas = this.host.stage.canvas.getBoundingClientRect();
     return {
@@ -196,7 +196,7 @@ export class SelectMode implements ToolMode {
     };
   }
 
-  /** Where a point in the molecule's own frame is on screen, in the same pixels as a pointer event. */
+  /** Where a point in the molecule's frame is on screen, in pointer-event pixels. */
   protected screenOf(local: Vector3): ScreenPoint {
     const { stage, scene } = this.host;
     const ndc = scene.content.localToWorld(local.clone()).project(stage.camera);
@@ -207,12 +207,12 @@ export class SelectMode implements ToolMode {
   private click(event: PointerEvent): void {
     const down = this.down;
     this.down = null;
-    // a left drag orbits the camera, so the release ending one must not also select what is under it
+    // the release ending a camera drag is not a click
     if (event.button !== 0 || !down || Math.hypot(event.clientX - down.x, event.clientY - down.y) > CLICK_SLOP) {
       return;
     }
 
-    // the second click of a double-click centres the view and is not also a single click
+    // the second click of a double-click only centres the view
     const now = performance.now();
     const last = this.lastClick;
     if (this.centresOnDoubleClick && last && now - last.at < DOUBLE_CLICK_MS && Math.hypot(event.clientX - last.x, event.clientY - last.y) <= CLICK_SLOP) {

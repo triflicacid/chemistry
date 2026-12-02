@@ -33,7 +33,7 @@ const SPACER = 2;
 /** How round the outer end of a bar is. */
 const ROUND = 4;
 
-/** Stacked horizontal bars, one per interaction, on one shared scale; raising parts run right of zero, with a tick at the sum. */
+/** Stacked horizontal bars per interaction on one shared scale, with a tick at each sum. */
 export function BreakdownChart({ label, rows, unit }: BreakdownChartProps) {
   const [box, width] = useWidth<HTMLDivElement>(480);
   const low = Math.min(0, ...rows.map((row) => row.stack.low));
@@ -72,7 +72,7 @@ export function BreakdownChart({ label, rows, unit }: BreakdownChartProps) {
               </text>
               {row.stack.segments.map((segment) => {
                 const [a, b] = [x(Math.min(segment.from, segment.to)), x(Math.max(segment.from, segment.to))];
-                // a part is inset by the spacer on each side that has a neighbour, and rounded only at the end of the stack
+                // inset by the spacer beside each neighbour; rounded only at the stack's end
                 const outward = segment.value >= 0 ? segment.to === row.stack.high : segment.to === row.stack.low;
                 const start = a + (segment.value >= 0 && segment.from > 0 ? SPACER / 2 : 0);
                 const stop = b - (segment.value < 0 && segment.from < 0 ? SPACER / 2 : 0);
@@ -113,7 +113,7 @@ export function BreakdownChart({ label, rows, unit }: BreakdownChartProps) {
   );
 }
 
-/** A path for a rectangle square at the baseline and rounded at the outer end; `round` is the right, left or neither. */
+/** A path for a bar square at the baseline and rounded at the outer end; `round` picks right, left or neither. */
 function bar(x: number, y: number, width: number, height: number, round: "left" | "right" | "none"): string {
   const r = round === "none" ? 0 : Math.min(ROUND, width, height / 2);
   const right = x + width;

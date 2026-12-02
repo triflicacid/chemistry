@@ -380,7 +380,7 @@ public record Handshake(String path, String rawQuery, String key, Map<String, Li
         }
     }
 
-    /** Answered as plain HTTP with {@code status}, since the connection cannot yet carry a close frame. */
+    /** Answered as plain HTTP, as no close frame can be sent yet. */
     public static final class HandshakeException extends RuntimeException
     {
         private final int status;

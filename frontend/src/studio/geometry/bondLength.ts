@@ -1,6 +1,6 @@
 import type {StateIndex} from "./StateIndex";
 
-/** Which atom of a bond stays where it is when the bond is made longer or shorter, or turned: its first, its second or neither. */
+/** Which atom of a bond stays fixed when it is lengthened or turned: first, second or neither. */
 export type Hold = "first" | "second" | "both";
 
 /**
@@ -25,7 +25,7 @@ export function movers(index: StateIndex, bond: { id: string; first: string; sec
   return moved;
 }
 
-/** Finds the side of a bond that stays put when it turns: its atoms, bonds and held atom, or null if neither is held or it is in a ring. */
+/** Finds the side of a bond that stays put when it turns, or null if neither is held or it is in a ring. */
 export function heldSide(
   index: StateIndex,
   bond: { id: string; first: string; second: string },

@@ -11,7 +11,7 @@ public interface ResponseContext
 
     void respond(int code) throws IOException;
 
-    /** Answers 200; a {@link String} is sent as text, anything else as JSON via {@link JsonWriter}. */
+    /** Answers 200; text is sent as is and anything else as JSON. */
     void respond(Object body) throws IOException;
 
     void respond(int code, Object body) throws IOException;

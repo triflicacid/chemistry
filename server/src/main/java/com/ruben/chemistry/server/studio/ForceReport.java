@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The force the electron-density force field puts on each atom from the other molecules in a session.
+ * The force on each atom from the other molecules in a session.
  *
  * @param status {@code complete}, {@code unavailable} if the session is one molecule, or {@code failed}
  * @param model the force field parameterisation, or {@code null} if failed or unavailable
@@ -53,7 +53,7 @@ public record ForceReport(
     }
 
     /**
-     * @param centre mean position of its atoms in ångström, which the torque is about
+     * @param centre mean atom position in ångström, which the torque is about
      * @param force total force, in hartree per bohr
      * @param torque total torque about {@code centre}, in hartree
      */
@@ -62,8 +62,8 @@ public record ForceReport(
     }
 
     /**
-     * @param first an atom of the first molecule, which names it
-     * @param second an atom of the second molecule, which names it
+     * @param first an atom of the first molecule, naming it
+     * @param second an atom of the second molecule, naming it
      * @param energy in hartree, the sum of the terms
      */
     public record PairEnergy(String first, String second, EnergyTerms terms, double energy)
@@ -71,7 +71,7 @@ public record ForceReport(
     }
 
     /**
-     * Each connected part is given its own charges; {@code unavailable} if the session is one molecule.
+     * Charges are assigned to each connected part separately.
      *
      * @param charges must follow the convention of {@link #MODEL}
      * @throws RuntimeException if the charges cannot be assigned or the force field has no parameters for an element

@@ -89,7 +89,7 @@ public record StudioState(
     {
     }
 
-    /** The full state of a session; {@code sequence} is {@code null} if no message is being answered. */
+    /** The full state of a session; {@code sequence} is {@code null} if answering no message. */
     public static StudioState of(StudioSession session, Long sequence)
     {
         Molecule molecule = session.molecule();

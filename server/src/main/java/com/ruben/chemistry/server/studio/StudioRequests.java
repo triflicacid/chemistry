@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** Client request payloads; {@code baseVersion} is the version the client was looking at, and {@code commit} defaults to true. */
+/** Client requests; {@code baseVersion} is the version the client last saw, and {@code commit} defaults to true. */
 public final class StudioRequests
 {
     private StudioRequests()
@@ -100,7 +100,7 @@ public final class StudioRequests
     /**
      * @param model {@code rhf}, {@code uhf} or {@code rohf}; {@code mulliken} or absent for the automatic choice
      * @param fragments each molecule as an atom of it; absent or empty for the whole session as one
-     * @param multiplicities by an atom of each molecule, or the empty string for the whole session; absent entries use the lowest the electron count allows
+     * @param multiplicities keyed by an atom of the molecule, or "" for the whole session; absent means the lowest possible
      */
     public record OrbitalsRequest(String sessionId, String model, List<String> fragments, Map<String, Integer> multiplicities)
     {
@@ -182,7 +182,7 @@ public final class StudioRequests
     }
 
     /**
-     * @param attach the atom to bond to; if absent {@code position} is required, and if present without it the server places the atom
+     * @param attach the atom to bond to; if absent, {@code position} is required
      * @param order default single
      * @param position in ångström in the molecule's own frame
      */
@@ -190,7 +190,7 @@ public final class StudioRequests
     {
     }
 
-    /** @param hydrogens whether to also delete each hydrogen bonded only to a deleted atom; default false */
+    /** @param hydrogens whether to also delete hydrogens left bonded to nothing else; default false */
     public record AtomDeleteRequest(String sessionId, Long baseVersion, List<String> atoms, Boolean hydrogens)
     {
     }

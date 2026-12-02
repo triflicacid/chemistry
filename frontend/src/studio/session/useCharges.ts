@@ -17,7 +17,7 @@ export interface Charges {
   charges: ChargesResult | null;
   /** The calculation under way, or null if there is none. */
   calculating: Calculating | null;
-  /** How the calculation under way is getting on, or null if the server has not said yet. */
+  /** Progress of the calculation, or null before the first report. */
   progress: ChargesProgress | null;
   /**
    * Asks for the charges of the session as it is now; asks close together are answered once.
@@ -27,13 +27,13 @@ export interface Charges {
   requestCharges: (model: string, multiplicity: number | null, automatic?: boolean) => void;
 }
 
-/** Keeps the partial charges the server sends, how the calculation is getting on, and asks for them. */
+/** Keeps the partial charges and their progress, and asks for them. */
 export function useCharges({ socketRef, held, note, warn }: SessionLink): Charges {
   const warnOnce = useWarner(warn);
   const [charges, setCharges] = useState<ChargesResult | null>(null);
   const [calculating, setCalculating] = useState<Calculating | null>(null);
   const [progress, setProgress] = useState<ChargesProgress | null>(null);
-  // what the latest request asked for, which the listeners read without being made again by it
+  // the latest request, read by listeners without re-subscribing
   const asked = useRef<string | null>(null);
   const automatically = useRef(false);
 

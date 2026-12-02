@@ -38,34 +38,34 @@ public final class WavefunctionScheduler implements AutoCloseable
     /** How long a session must be left alone before its orbitals are calculated. */
     public static final Duration DEFAULT_DEBOUNCE = Duration.ofMillis(300);
 
-    /** How far beyond the atoms the grid reaches, in ångström; far enough for an orbital to fade away. */
+    /** How far the grid reaches beyond the atoms, in ångström. */
     public static final double MARGIN = 4.0;
 
-    /** The most points along the longest side of the grid, keeping the field small enough to send. */
+    /** The most grid points along the longest side. */
     public static final int LONGEST_SIDE = 48;
 
     /** The least spacing of the grid, in ångström. */
     public static final double FINEST = 0.2;
 
-    /** The least density, in electrons/bohr³, at which the electrostatic potential is found; below any surface worth drawing. */
+    /** The lowest density, in electrons/bohr³, at which the potential is found. */
     public static final double POTENTIAL_FROM = 0.0005;
 
-    /** The spin density, in electrons/bohr³, below which a calculation is taken to have none anywhere. */
+    /** The spin density, in electrons/bohr³, below which a calculation counts as having none. */
     public static final double NO_SPIN = 1.0e-6;
 
-    /** The most points a slice plane has along its longer side, keeping a plane much cheaper than a grid. */
+    /** The most points a slice plane has along its longer side. */
     public static final int PLANE_POINTS = 100;
 
-    /** Margin in ångström of the finer contact grid (NCI, Laplacian, ELF); contacts lie between atoms, not in the tails. */
+    /** Margin in ångström of the finer contact grid (NCI, Laplacian, ELF). */
     public static final double CONTACT_MARGIN = 2.5;
 
-    /** Most points along the longest side of the contact grid; finer because the gradient dips sharply at a contact. */
+    /** Most points along the longest side of the contact grid, which is finer. */
     public static final int CONTACT_LONGEST_SIDE = 80;
 
     /** Least spacing of the contact grid, in ångström. */
     public static final double CONTACT_FINEST = 0.1;
 
-    /** Density in e/bohr³ below which ELF is left at zero, as it is noise in the tails. */
+    /** Density in e/bohr³ below which ELF is set to zero, being noise. */
     public static final double LOCALISATION_FROM = 1.0e-6;
 
     /** Least ELF at a maximum for it to count as a basin. */
@@ -74,13 +74,13 @@ public final class WavefunctionScheduler implements AutoCloseable
     /** Fewest electrons a basin must hold; tail maxima hold next to nothing. */
     public static final double BASIN_SMALLEST = 0.1;
 
-    /** How far an ELF maximum must rise above the pass to a higher one to be its own basin; smaller ripples are merged. */
+    /** How far an ELF maximum must rise above the pass to a higher one to be its own basin. */
     public static final double BASIN_PERSISTENCE = 0.02;
 
     /** The least spacing of a slice plane's points, in ångström. */
     public static final double PLANE_FINEST = 0.1;
 
-    /** The greatest density, in electrons/bohr³, at which it is found; above any surface worth drawing. */
+    /** The highest density, in electrons/bohr³, at which the potential is found. */
     public static final double POTENTIAL_TO = 0.03;
 
     /** Closed-shell where the electrons pair up, otherwise unrestricted. */
@@ -133,7 +133,7 @@ public final class WavefunctionScheduler implements AutoCloseable
     {
     };
 
-    /** Calculates with Hartree-Fock in the basis the studio assigns its charges with. */
+    /** Calculates with Hartree-Fock in the basis used for charges. */
     public WavefunctionScheduler(Duration debounce)
     {
         this(debounce, WavefunctionScheduler::hartreeFock);
@@ -155,13 +155,13 @@ public final class WavefunctionScheduler implements AutoCloseable
         this.wavefunctions = Objects.requireNonNull(wavefunctions, "wavefunctions");
     }
 
-    /** The one of {@link #MODELS} to use: the automatic choice if absent or not an orbital model. */
+    /** The model to use: the automatic choice if absent or not an orbital model. */
     public static String resolve(String requested)
     {
         return requested != null && MODELS.contains(requested) ? requested : AUTOMATIC;
     }
 
-    /** Requests the orbital energies; {@code deliver} is called from another thread, only if not out of date. */
+    /** Requests the orbital energies; {@code deliver} runs on another thread, only if current. */
     public void levels(StudioSession session, String requested, List<String> fragments, Map<String, Integer> spins, Consumer<OrbitalReport> deliver)
     {
         String model = resolve(requested);
@@ -293,7 +293,7 @@ public final class WavefunctionScheduler implements AutoCloseable
         return links;
     }
 
-    /** Requests the electron density with its electrostatic potential, found only where the density is near a drawable surface. */
+    /** Requests the density and its electrostatic potential near a drawable surface. */
     public void potential(StudioSession session, String requested, String fragment, Integer multiplicity, Consumer<EspReport> deliver)
     {
         String model = resolve(requested);
@@ -389,10 +389,10 @@ public final class WavefunctionScheduler implements AutoCloseable
         schedule(scheduler, field, session, resolve(requested), of, deliver, evaluation(field, session, of, multiplicity));
     }
 
-    /** Free-atom densities by element, cached as they do not depend on the molecule. */
+    /** Free-atom densities by element. */
     private static final Map<String, AtomicDensity> FREE_ATOMS = new ConcurrentHashMap<>();
 
-    /** The free atom's density in the molecules' basis; throws if the element has no reference atom. */
+    /** The free atom's density in the molecules' basis. */
     private static AtomicDensity freeAtom(String element)
     {
         AtomicDensity held = FREE_ATOMS.get(element);
@@ -493,7 +493,7 @@ public final class WavefunctionScheduler implements AutoCloseable
                 {
                     try
                     {
-                        // the plane's two axes are the other two, cyclically: x then y, y then z, z then x
+                        // the other two axes, in cyclic order
                         int normal = switch (axis == null ? "" : axis)
                         {
                             case "x" -> 0;
@@ -562,7 +562,7 @@ public final class WavefunctionScheduler implements AutoCloseable
         Evaluated evaluate(StudioSession.Described described, String model, JobScheduler.Run run);
     }
 
-    /** Schedules a scalar field, reporting a failure with its reason; {@code model} is already resolved. */
+    /** Schedules a scalar field, reporting a failure with its reason. */
     private void schedule(JobScheduler<ScalarFieldReport> scheduler, String field, StudioSession session, String model, String fragment, Consumer<ScalarFieldReport> deliver, Evaluation evaluation)
     {
         scheduler.schedule(session,
@@ -596,7 +596,7 @@ public final class WavefunctionScheduler implements AutoCloseable
         planes.close();
     }
 
-    /** The orbital's values on a grid, or a failure with its reason; {@code model} is already resolved. */
+    /** The orbital's values on a grid, or a failure with its reason. */
     private FieldReport field(StudioSession session, StudioSession.Described described, String model, Target target, Integer multiplicity, JobScheduler.Run run)
     {
         Cached made = calculation(session, described, model, target.fragment(), multiplicity, run);
@@ -637,7 +637,7 @@ public final class WavefunctionScheduler implements AutoCloseable
      */
     private Cached calculation(StudioSession session, StudioSession.Described described, String model, String fragment, Integer multiplicity, JobScheduler.Run run)
     {
-        // one calculation at a time, so that a request for the levels and one for an orbital do not both run it
+        // one calculation at a time
         synchronized (lock)
         {
             String key = session.sessionId() + "|" + model + "|" + (multiplicity == null ? "" : multiplicity) + "|" + (fragment == null ? "" : fragment);
@@ -680,7 +680,7 @@ public final class WavefunctionScheduler implements AutoCloseable
         return structure.sites().stream().map(site -> positions.get(site.index())).toList();
     }
 
-    /** Sets a listener called on the calculating thread for each newly made, not cached, calculation. */
+    /** Sets a listener called on the calculating thread for each new calculation. */
     public void onCalculation(BiConsumer<StudioSession, CalculationReport> listener)
     {
         this.onCalculation = Objects.requireNonNull(listener, "listener");
@@ -698,7 +698,7 @@ public final class WavefunctionScheduler implements AutoCloseable
         }
     }
 
-    /** The multiplicity requested for the molecule ({@code spins} keys the whole session by ""), or {@code null} for the lowest. */
+    /** The multiplicity requested for the molecule ({@code spins} keys the whole session by ""), or {@code null}. */
     private static Integer spinOf(Map<String, Integer> spins, String fragment)
     {
         return spins == null ? null : spins.get(fragment == null ? "" : fragment);
@@ -742,7 +742,7 @@ public final class WavefunctionScheduler implements AutoCloseable
         return new Electrons(ChargeModels.electrons(described.structure(), library), List.copyOf(parts));
     }
 
-    /** The sites, in site order, of the molecule that has the atom; throws if none does. */
+    /** The sites, in site order, of the molecule that has the atom. */
     private static List<Integer> partOf(StudioSession.Described described, String atom)
     {
         for (List<Integer> part : ForceReport.connectedParts(described.structure()))
@@ -755,7 +755,7 @@ public final class WavefunctionScheduler implements AutoCloseable
         throw new IllegalArgumentException("No molecule has the atom " + atom);
     }
 
-    /** The name of the kind of calculation made; the automatic choice shows itself by whether it made two sets of orbitals. */
+    /** The name of the calculation made; the automatic choice is told by having two sets of orbitals. */
     private static String kind(String model, MolecularOrbitals orbitals)
     {
         if (!AUTOMATIC.equals(model))

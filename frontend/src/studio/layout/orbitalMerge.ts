@@ -18,7 +18,7 @@ import {
 /** One surface of several orbitals merged, with its colour. */
 export interface MergedPart {
   surface: Surface;
-  /** Red, green and blue of each vertex from 0 to 1, or null to draw the whole surface in {@link colour}. */
+  /** RGB (0 to 1) per vertex, or null to draw the whole surface in {@link colour}. */
   colours: Float32Array | null;
   colour: string;
   opacity: number;
@@ -58,7 +58,7 @@ function byGrid(orbitals: readonly DrawnOrbital[]): number[][] {
   return [...groups.values()];
 }
 
-/** Merges orbitals into occupation-weighted summed probability shells; `share` is a percentage and the outer shell is fainter than the core. */
+/** Sums orbitals into occupation-weighted probability shells; `share` is a percentage. */
 export function mergeSummed(orbitals: readonly DrawnOrbital[], share: number, opacity: number, colouring: OrbitalColouring = "phase"): MergedPart[] {
   const parts: MergedPart[] = [];
   for (const group of byGrid(orbitals)) {
@@ -72,7 +72,7 @@ export function mergeSummed(orbitals: readonly DrawnOrbital[], share: number, op
       }
     }
 
-    // the shells of the filled orbitals are warm, and of the empty cool, since they are where electrons are and where they would go
+    // filled orbitals are warm and empty ones cool
     const first = orbitals[group[0] as number] as DrawnOrbital;
     const meanFromGap = group.reduce((sum, at) => sum + (orbitals[at] as DrawnOrbital).fromGapEv, 0) / group.length;
     const nearest = orbitals[group[nearestToGap(group.map((at) => orbitals[at] as DrawnOrbital))] as number] as DrawnOrbital;
@@ -101,7 +101,7 @@ export function mergeUnion(orbitals: readonly DrawnOrbital[], options: UnionOpti
   for (const group of byGrid(orbitals)) {
     const { shape, values } = (orbitals[group[0] as number] as DrawnOrbital).field;
 
-    // each orbital's amplitude as a multiple of its own level, which is where it reaches the surface at one
+    // each orbital's amplitude as a multiple of its own level
     const members = group.flatMap((at) => {
       const { field, pi } = orbitals[at] as DrawnOrbital;
       const level = options.levelBy === "share" ? amplitudeForShare(field.values, options.share / 100) : options.isovalue;
@@ -120,7 +120,7 @@ export function mergeUnion(orbitals: readonly DrawnOrbital[], options: UnionOpti
 
     const surface = isosurface(union, shape, 1);
     const colours = new Float32Array(surface.positions.length);
-    // by sign the colour is found at each vertex, from the orbital that is largest there; otherwise it belongs to that orbital throughout
+    // colour each vertex from the orbital largest there, or by that orbital throughout
     const tints = members.map(({ at, pi }) => {
       const orbital = orbitals[at] as DrawnOrbital;
       const colour =

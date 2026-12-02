@@ -365,7 +365,7 @@ export class EditMode extends MoveMode {
     }
   }
 
-  /** Resizes an empty ring to the tool's setting, and drops it if one of its atoms is gone (as after undo or deletion). */
+  /** Resizes an empty ring to the tool's setting, and drops it if one of its atoms is gone. */
   private keepRing(ring: Ring): void {
     const { scene } = this.host;
     if (this.editClick !== "ring") {
@@ -454,7 +454,7 @@ export class EditMode extends MoveMode {
     };
   }
 
-  /** Where a click on empty space puts an atom: the pointer ray meets the camera-facing plane through the molecule's middle, in the molecule's frame. */
+  /** Where a click on empty space puts an atom, in the molecule's frame. */
   private freePosition(event: PointerEvent): Vec3 {
     const { stage, scene } = this.host;
     const ray = this.localRayOf(event);

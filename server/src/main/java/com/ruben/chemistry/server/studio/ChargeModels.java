@@ -53,7 +53,7 @@ public final class ChargeModels
     }
 
     /**
-     * @param multiplicity {@code null} for the lowest the electron count allows; ignored by the formal charges
+     * @param multiplicity {@code null} for the lowest allowed; ignored by the formal model
      * @throws IllegalArgumentException if there is no model of that name
      */
     public static PartialChargeModel create(String id, Integer multiplicity, ScfListener listener)
@@ -78,7 +78,7 @@ public final class ChargeModels
     static int multiplicityFor(int electrons, Integer multiplicity)
     {
         int chosen = multiplicity == null ? (electrons % 2 == 0 ? 1 : 2) : multiplicity;
-        // unpaired electrons number multiplicity - 1; the rest must pair up
+        // Unpaired electrons number multiplicity - 1, and the rest must pair up.
         if (chosen < 1 || chosen > electrons + 1 || (chosen - 1) % 2 != electrons % 2)
         {
             throw new IllegalArgumentException("A multiplicity of " + chosen + " is not possible with " + electrons + " electrons; it must be "
@@ -92,7 +92,7 @@ public final class ChargeModels
         return new FallbackCharges(new Bare(library, model), library.symbols());
     }
 
-    /** Counts electrons treated explicitly, after the molecule's charge and any core potentials. */
+    /** Counts explicit electrons, after the charge and any core potentials. */
     static int electrons(Structure3D structure, BasisLibrary library)
     {
         int electrons = 0;
@@ -103,7 +103,7 @@ public final class ChargeModels
         return electrons;
     }
 
-    /** Uses formal charges for a molecule with no explicit electrons, as there is nothing to share out. */
+    /** Falls back to formal charges when there are no explicit electrons. */
     private static final class Bare implements PartialChargeModel
     {
         private final BasisLibrary library;

@@ -38,7 +38,7 @@ final class StructureExport
         absorbed.values().forEach(gone::addAll);
         List<Atom> kept = molecule.atoms().stream().filter(atom -> !gone.contains(atom)).toList();
 
-        // the collapsed molecule lists each atom's implied hydrogens right after all the atoms
+        // the collapsed molecule lists implied hydrogens after all the atoms
         List<String> order = new ArrayList<>();
         kept.forEach(atom -> order.add(graph.atomIds().get(atom)));
         for (Atom atom : kept)

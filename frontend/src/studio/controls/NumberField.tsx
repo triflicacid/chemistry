@@ -14,7 +14,7 @@ export interface NumberFieldProps {
 
 /** A text field for one number. */
 export function NumberField({ label, value, digits = 3, disabled = false, onCommit }: NumberFieldProps) {
-  // null means the field is not focused, so it shows whatever it is given
+  // null means unfocused, so the field shows the given value
   const [draft, setDraft] = useState<string | null>(null);
   const [opened, setOpened] = useState(value);
   const abandoned = useRef(false);
@@ -36,7 +36,7 @@ export function NumberField({ label, value, digits = 3, disabled = false, onComm
     if (event.key === "Enter") {
       event.currentTarget.blur();
     } else if (event.key === "Escape") {
-      // leaving the field commits, unless it is told the entry is abandoned
+      // blurring commits unless the entry was abandoned
       abandoned.current = true;
       event.currentTarget.blur();
     }

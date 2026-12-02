@@ -12,7 +12,7 @@ export interface InteractionHandler {
   release?(event: PointerEvent): void;
   /** What this handler held was abandoned; asked of every handler. */
   cancel?(): void;
-  /** The pointer moved with no button held; `over` is whether this is the first handler under it. Asked of every handler. */
+  /** The pointer moved with no button held; `over` is whether this is the first handler under it. */
   hover?(event: PointerEvent, over: boolean): void;
   /** The cursor while the pointer is over this handler; null defers to the next. */
   cursor?(event: PointerEvent): string | null;

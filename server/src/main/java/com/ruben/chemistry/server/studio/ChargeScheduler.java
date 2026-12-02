@@ -10,7 +10,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * Calculates a session's partial charges on a debounced {@link JobScheduler}, reporting progress.
+ * Calculates a session's partial charges on a debounced {@link JobScheduler}.
  */
 public final class ChargeScheduler implements AutoCloseable
 {
@@ -91,7 +91,7 @@ public final class ChargeScheduler implements AutoCloseable
         return new ChargeScheduler(JobScheduler.disabled(), new Standard());
     }
 
-    /** Replaces any waiting request and abandons any calculation under way; callbacks run on another thread only while the result is current. */
+    /** Replaces any waiting request and abandons a calculation under way; callbacks run on another thread. */
     public void schedule(StudioSession session, String requested, Consumer<ChargeProgress> progress, Consumer<ChargeReport> deliver)
     {
         schedule(session, requested, null, progress, deliver);
@@ -134,14 +134,13 @@ public final class ChargeScheduler implements AutoCloseable
                 deliver);
     }
 
-    /** Stops calculating anything, and abandons what is waiting. */
     @Override
     public void close()
     {
         jobs.close();
     }
 
-    /** Reports progress, dropping iterations that come faster than {@link #PROGRESS_INTERVAL}. */
+    /** Throttles iteration reports to {@link #PROGRESS_INTERVAL}. */
     private static final class Pace
     {
         private final StudioSession session;

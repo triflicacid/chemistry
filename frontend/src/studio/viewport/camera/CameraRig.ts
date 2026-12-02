@@ -4,7 +4,7 @@ import {FIELD_OF_VIEW, type Stage} from "../../../render/stage";
 import {type CameraEdit, type CameraState, edited, orbitOf} from "../../models/CameraModel";
 import type {MoleculeScene} from "../scene/MoleculeScene";
 
-/** Radians the camera may have turned since a triad click and still count as not having moved. */
+/** Radians of turn that still count as the same view. */
 export const SAME_VIEW = 1e-3;
 
 /** Degrees the view turns per pixel of drag. */
@@ -21,7 +21,7 @@ export class CameraRig {
   /** The last view a triad click snapped to. */
   snapped: { axis: Vector3; sign: 1 | -1; orientation: Quaternion } | null = null;
 
-  /** Nesting depth of the view placing the camera itself, which is not the user moving it. */
+  /** Nesting depth of the view's own camera moves. */
   private placing = 0;
 
   /** @param anchored called when the anchor moves */
@@ -31,12 +31,12 @@ export class CameraRig {
     private readonly anchored: () => void,
   ) {}
 
-  /** Whether a camera change now is the user's rather than the view's own placement. */
+  /** Whether a camera change now comes from the user. */
   get byUser(): boolean {
     return this.placing === 0;
   }
 
-  /** Runs camera moves that are the view's own doing, so they are not reported as the user's. */
+  /** Runs camera moves that are not the user's. */
   placeWhile(place: () => void): void {
     this.placing++;
     try {
@@ -124,7 +124,7 @@ export class CameraRig {
     this.frameAtoms(this.scene.atoms.map((node) => node.atom.id));
   }
 
-  /** Points the camera at some atoms, orbiting their centre; frames the whole scene if none are drawn. */
+  /** Points the camera at some atoms, or the whole scene if none are drawn. */
   frameAtoms(ids: readonly string[]): void {
     const nodes = ids.flatMap((id) => this.scene.atomById.get(id) ?? []);
     if (nodes.length === 0 && this.scene.atoms.length > 0) {
@@ -158,7 +158,7 @@ export class CameraRig {
     }
   }
 
-  /** Records `world`, a scene point, as the anchor the molecule's handles sit on when the pivot is the anchor. */
+  /** Sets the anchor to a scene point. */
   anchorOn(world: Vector3): void {
     this.anchor = this.scene.content.worldToLocal(world.clone());
     this.anchored();

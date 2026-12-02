@@ -29,10 +29,10 @@ public record InteractionReport(
     /** The type this message is sent as. */
     public static final String TYPE = "interaction.result";
 
-    /** The least orbital share a link is made for; below it the line is too faint to see. */
+    /** The least orbital share worth a link. */
     public static final double LEAST_WEIGHT = 0.05;
 
-    /** One calculation's orbitals; {@code fragment} is {@code null} for everything together. */
+    /** One calculation's orbitals; {@code fragment} is {@code null} for the whole. */
     public record Part(String fragment, List<Channel> channels)
     {
     }
@@ -52,7 +52,7 @@ public record InteractionReport(
     {
     }
 
-    /** An orbital of the whole that is partly an orbital of a molecule; {@code weight} is the square of the overlap, 0 to 1. */
+    /** Links an orbital of the whole to one of a molecule; {@code weight} is the squared overlap, 0 to 1. */
     public record Link(String spin, int whole, String fragment, int orbital, double weight)
     {
     }

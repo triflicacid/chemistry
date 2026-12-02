@@ -1,9 +1,9 @@
 import {useCallback, useEffect, useRef} from "react";
 
 /**
- * Says that something cannot be done. A result warns every time, except an automatic one (asked only because the session changed) that repeats the previous reason.
+ * Warns that something cannot be done, skipping an automatic result that repeats the previous reason.
  *
- * @returns a function to tell each result to: the reason it was not done, or null if it was; and whether it answers an automatic request
+ * @returns a function taking the reason (null if it was done) and whether the request was automatic
  */
 export function useWarner(warn: (message: string) => void): (reason: string | null, automatic?: boolean) => void {
   const last = useRef<string | null>(null);
@@ -19,11 +19,11 @@ export function useWarner(warn: (message: string) => void): (reason: string | nu
 }
 
 /**
- * Asks for something whenever it is wanted and the session changes, flagging asks made only because the session changed as automatic.
+ * Asks whenever it is wanted and the session changes, marking asks caused only by a session change as automatic.
  *
- * @param settings what it is of, as a string that differs whenever that does
+ * @param settings a string that differs whenever the request's settings do
  * @param ask asks for it, told whether the ask is automatic
- * @param again what else makes it be asked for again, as a string; that counts as automatic, as when a slice plane is slid along
+ * @param again a string that also triggers an ask, counted as automatic
  */
 export function useAsk(wanted: boolean, settings: string, version: number | undefined, ask: (automatic: boolean) => void, again = ""): void {
   const before = useRef<string | null>(null);

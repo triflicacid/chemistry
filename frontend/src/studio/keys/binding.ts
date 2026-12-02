@@ -7,9 +7,9 @@ export interface Trigger {
   alt?: boolean;
   /** Control or command, which stand for one another. */
   mod?: boolean;
-  /** Listens in the capture phase, ahead of everything that is not, rather than in the bubble phase. */
+  /** Listens in the capture phase instead of the bubble phase. */
   capture?: boolean;
-  /** Takes presses that are being typed into a text field, which are otherwise left to the field. */
+  /** Also handles presses typed into a text field. */
   allowWhileTyping?: boolean;
 }
 

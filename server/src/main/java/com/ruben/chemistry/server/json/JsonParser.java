@@ -5,7 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Strict RFC 8259 parser; integers that fit become {@code Long}, other numbers {@code Double}; nesting is limited to 64 levels. */
+/** Strict RFC 8259 parser; integers become {@code Long}, other numbers {@code Double}. */
 public final class JsonParser
 {
     private static final int MAX_DEPTH = 64;

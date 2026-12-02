@@ -1166,7 +1166,7 @@ class StudioSessionTest
     {
         StudioSession session = open("CC=CC");
         List<String> ids = ids(session);
-        // deleting and restoring the carbon and its hydrogen must leave the alkene flat
+        // the alkene must stay flat
         String middle = ids.get(1);
         List<String> its = session.molecule().neighboursOf(session.molecule().atoms().get(1)).stream().map(session::atomId)
                 .filter(id -> session.molecule().atoms().stream().filter(atom -> session.atomId(atom).equals(id)).anyMatch(atom -> atom.element().equals("H"))).toList();
@@ -1382,7 +1382,7 @@ class StudioSessionTest
 
         String carboxylOxygen = ids(far).get(4);
         far.addAtom("C", carboxylOxygen, null, null);
-        // a bond at the stereocentre leaves its chirality with no reference
+        // a bond at the stereocentre has no chirality reference
         disturbed.addAtom("C", ids(disturbed).get(1), null, null);
 
         assertThat(untouched.smiles()).contains("@");
@@ -1594,7 +1594,7 @@ class StudioSessionTest
         String bond = session.bondId(session.molecule().bonds().getFirst());
         Vec3 start = session.positionOf(ids.get(1));
 
-        // holding one atom moves the other and what lies beyond it
+        // holding one atom moves the other
         session.setBondLength(bond, 2.0, ids.get(0), false);
         session.setBondLength(bond, 2.0, ids.get(1), false);
 
@@ -1737,7 +1737,6 @@ class StudioSessionTest
         return Vec3.angle(session.positionOf(first), session.positionOf(centre), session.positionOf(last));
     }
 
-    /** Bond lengths keyed by bond. */
     private static Map<String, Double> bondLengths(StudioSession session)
     {
         Map<String, Double> lengths = new LinkedHashMap<>();

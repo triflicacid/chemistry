@@ -53,7 +53,7 @@ public final class WebSocketSession implements WebSocketContext
 
     private volatile BlockingQueue<ReadResult> readQueue;
 
-    /** Set while a keepalive ping is outstanding, so unrelated frames cannot satisfy it. */
+    /** True while a keepalive ping awaits its pong. */
     private boolean awaitingPong;
     private byte[] expectedPong;
     private long pingSequence;
@@ -260,7 +260,7 @@ public final class WebSocketSession implements WebSocketContext
         return "WebSocketSession[" + id + " " + path() + "]";
     }
 
-    /** The {@code idleTimeout} is in milliseconds; a second idle period without the pong closes the connection. */
+    /** The {@code idleTimeout} is in milliseconds. */
     void run(int idleTimeout)
     {
         if (idleTimeout <= 0)
@@ -280,7 +280,7 @@ public final class WebSocketSession implements WebSocketContext
             BlockingQueue<ReadResult> results = new ArrayBlockingQueue<>(1);
             readQueue = results;
 
-            // read on a separate thread so an idle timeout cannot interrupt a frame mid-read
+            // a separate thread lets the idle timeout fire without interrupting a read
             if (open)
             {
                 Thread.ofVirtual()
@@ -428,7 +428,7 @@ public final class WebSocketSession implements WebSocketContext
                         failed.getMessage() == null ? "The connection failed" : failed.getMessage());
             }
         }
-        // Throwable, not Exception: an Error would otherwise leave the connection open with nothing reading it
+        // Throwable, not Exception, so an Error cannot leave the connection open
         catch (Throwable failure)
         {
             if (open)
@@ -600,7 +600,7 @@ public final class WebSocketSession implements WebSocketContext
         }
     }
 
-    /** Closing with unread data resets the connection and discards the close frame just written. */
+    /** Unread data would reset the connection and lose the close frame. */
     private void closeSocket()
     {
         try

@@ -5,7 +5,7 @@ import {ARROW_AT} from "./constants";
 /** What a press on the camera HUD takes hold of. */
 export type HudHandle = "orbit" | "yaw" | "pitch" | "fly" | "lift" | "fov" | "cone";
 
-/** A point or offset in a dial's own pixels, from its centre, with x to the right and y up. */
+/** An offset in a dial's pixels from its centre, y up. */
 export interface HudPoint {
   x: number;
   y: number;
@@ -23,7 +23,6 @@ export const ACTIVE: Look = { colour: 0x0969da, opacity: 0.95 };
 
 /** One dial of the camera's controls, drawn in a square of its own. */
 export abstract class HudDial {
-  /** What the dial is drawn from. */
   readonly scene = new Scene();
 
   private readonly materials: MeshBasicMaterial[] = [];
@@ -53,12 +52,7 @@ export abstract class HudDial {
     return geometry;
   }
 
-  /**
-   * Puts outward-pointing arrowheads round a sphere.
-   *
-   * @param angles in radians, counterclockwise from the right
-   * @param at distance from the centre
-   */
+  /** Puts outward arrowheads at angles in radians counterclockwise from the right. */
   protected arrowheads(material: MeshBasicMaterial, angles: number[], at = ARROW_AT): void {
     const head = this.owned(new ShapeGeometry(new Shape().moveTo(0, 7).lineTo(-6, -5).lineTo(6, -5).closePath()));
     for (const angle of angles) {

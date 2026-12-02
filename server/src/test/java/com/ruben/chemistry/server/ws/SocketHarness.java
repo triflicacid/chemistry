@@ -76,7 +76,7 @@ public final class SocketHarness implements AfterEachCallback
                 .join();
     }
 
-    /** Collects whole messages from a server, joining fragments. */
+    /** Collects the messages a server sends. */
     public static final class Collector implements WebSocket.Listener
     {
         public final BlockingQueue<String> messages = new ArrayBlockingQueue<>(64);
@@ -125,7 +125,7 @@ public final class SocketHarness implements AfterEachCallback
             closed.countDown();
         }
 
-        /** Returns the next message, failing if none arrives in time. */
+        /** Waits for the next message and fails if none comes. */
         public String next() throws InterruptedException
         {
             String message = messages.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS);
@@ -133,7 +133,6 @@ public final class SocketHarness implements AfterEachCallback
             return message;
         }
 
-        /** Returns the next message parsed as JSON. */
         public Map<String, Object> nextJson() throws InterruptedException
         {
             return JsonParser.parse(next());

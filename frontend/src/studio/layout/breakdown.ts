@@ -36,7 +36,7 @@ export interface Stack {
   high: number;
 }
 
-/** Stacks raising terms right and lowering terms left from zero, so near-cancelling terms show; takes hartree, gives kcal/mol. */
+/** Stacks raising terms right and lowering terms left of zero; takes hartree, gives kcal/mol. */
 export function stack(terms: EnergyTerms): Stack {
   let low = 0;
   let high = 0;

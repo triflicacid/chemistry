@@ -65,7 +65,7 @@ public final class MoleculeEndpoint extends Endpoint
         }
     }
 
-    /** @param fieldOfView degrees; 0 or {@code null} for orthographic */
+    /** @param fieldOfView in degrees; 0 or {@code null} means orthographic */
     public record CameraRequest(Vector eye, Vector target, Vector up, Double fieldOfView)
     {
         Camera toCamera()
@@ -79,10 +79,10 @@ public final class MoleculeEndpoint extends Endpoint
     }
 
     /**
-     * @param mode {@code best} (default) or {@code force}, which draws as {@code camera} sees it
+     * @param mode {@code best} (default) or {@code force}, which uses {@code camera}
      * @param conformer index, default 0
      * @param camera required for {@code force}
-     * @param atoms indices; only the disconnected parts containing them are drawn, all if {@code null}
+     * @param atoms atom indices; only their disconnected parts are drawn, all parts if {@code null}
      */
     public record ProjectRequest(String mode, Integer conformer, CameraRequest camera, Render2dOptions options, List<Integer> atoms)
     {
@@ -188,7 +188,7 @@ public final class MoleculeEndpoint extends Endpoint
         }
     }
 
-    /** Needs no 3D structure. */
+    /** Finds the matches without needing a 3D structure. */
     private void match3d(Request request, ResponseContext responseContext) throws IOException
     {
         StoredMolecule stored = find(request);
@@ -242,7 +242,7 @@ public final class MoleculeEndpoint extends Endpoint
         responseContext.respond(200, Render2dJson.of(latest(stored).scene()));
     }
 
-    /** Also makes the molecule the latest. */
+    /** Stores the molecule as the latest. */
     private Render2d draw(Request request, ResponseContext responseContext)
     {
         StoredMolecule stored = find(request);
@@ -296,7 +296,7 @@ public final class MoleculeEndpoint extends Endpoint
                 .orElseThrow(() -> new HttpException(404, "NOT_GENERATED", "The molecule has no 3D structure yet"));
     }
 
-    /** Uses the best direction unless a camera is given. */
+    /** Draws from the given camera, else from the best direction. */
     private void projectStructure2d(Request request, ResponseContext responseContext) throws IOException
     {
         StoredMolecule stored = find(request);

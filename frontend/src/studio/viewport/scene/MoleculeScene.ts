@@ -33,7 +33,7 @@ export interface Link extends BondEnds {
 export interface AtomNode {
   atom: SessionAtom;
   index: number;
-  /** Atom position in the molecule's frame; the ball and charge badge read it, so moving it moves them. */
+  /** Atom position in the molecule's frame; moving it moves the ball and badge. */
   at: Vector3;
   ball: Mesh;
   /** Ball radius when nothing is tinted. */
@@ -58,7 +58,7 @@ export function structureKeyOf(state: SessionState): string {
   return `${atoms.join(",")}|${bonds.join(",")}`;
 }
 
-/** The molecule's atoms and bonds as three.js objects in one group, with tints, badges and picking. */
+/** The molecule's atoms and bonds as three.js objects in one group. */
 export class MoleculeScene {
   readonly content = new Group();
   atoms: AtomNode[] = [];
@@ -66,7 +66,7 @@ export class MoleculeScene {
   atomById = new Map<string, AtomNode>();
   /** What is tinted; kept across redraws as atoms move. */
   emphasis: Emphasis = { selected: NO_ITEMS, active: NO_ITEMS, hover: NO_ITEMS };
-  /** Whether selected items are left undrawn, with no lengths or names for them or for hover; hover is still tinted. */
+  /** Whether selected items are left undrawn and hover is still tinted, with no lengths or names. */
   plain = false;
   /** Whether to label lengths of the selection and name atoms of the selection or hover. */
   measured = true;
@@ -77,7 +77,7 @@ export class MoleculeScene {
   style: Style = "ball_and_stick";
   /** Per-atom colour overriding the element's, or null to use element colours. */
   private atomColours: ReadonlyMap<string, string> | null = null;
-  /** Partial charges and the magnitude (elementary charges) above which an atom is labelled polar, or null to label none. */
+  /** Partial charges and the magnitude (elementary charges) above which an atom is labelled. */
   private polarity: { charges: ReadonlyMap<string, number>; threshold: number } | null = null;
   /** The δ+ and δ− labels drawn now. */
   private polarBadges: Sprite[] = [];
@@ -96,7 +96,7 @@ export class MoleculeScene {
     private readonly kit: Primitives,
   ) {}
 
-  /** A copy of an atom's position by atom-list index, since the drawing code mutates the points it is given. */
+  /** A copy of an atom's position by atom-list index, since the drawing code mutates points. */
   private readonly point = (index: number): Vector3 => (this.atoms[index]?.at ?? new Vector3()).clone();
 
   /** Draws a state; anything previously drawn must have been cleared. */
@@ -165,7 +165,7 @@ export class MoleculeScene {
   /**
    * Overrides atom colours, persisting across rebuilds.
    *
-   * @param colours colour by atom id; atoms not named keep their element's colour, and null restores element colours
+   * @param colours colour by atom id; null restores element colours
    */
   colourAtoms(colours: ReadonlyMap<string, string> | null): void {
     this.atomColours = colours;
@@ -176,16 +176,16 @@ export class MoleculeScene {
       }
     }
 
-    // bonds are half-coloured by each end atom, so they are redrawn, which also drops their tint
+    // bonds are coloured by their end atoms, so they are redrawn, which drops their tint
     this.bonds.forEach((bond) => this.redraw(bond));
     this.refreshEmphasis();
   }
 
   /**
-   * Labels strongly positive (δ+) or negative (δ−) atoms, persisting across rebuilds; atoms with a formal charge are skipped since their badge says it.
+   * Labels strongly positive (δ+) or negative (δ−) atoms, skipping atoms with a formal charge.
    *
    * @param charges partial charge by atom id, or null to label none
-   * @param threshold magnitude in elementary charges a partial charge must reach to be labelled
+   * @param threshold magnitude in elementary charges needed to be labelled
    */
   labelPolarity(charges: ReadonlyMap<string, number> | null, threshold: number): void {
     this.polarity = charges ? { charges, threshold } : null;
@@ -324,7 +324,7 @@ export class MoleculeScene {
     }
   }
 
-  /** Tints selected, active and hovered parts; hover overrides active, which overrides selected. */
+  /** Tints selected, active and hovered parts; hover wins over active, which wins over selected. */
   refreshEmphasis(): void {
     const { selected, active, hover } = this.emphasis;
     const ends = new Map((this.emphasis.ends ?? []).map((end) => [end.id, END_TINTS[end.colour - 1]]));
@@ -356,7 +356,7 @@ export class MoleculeScene {
     this.stage.requestRender();
   }
 
-  /** An atom's position in the scene, which differs from its position in the molecule's frame once the molecule has moved. */
+  /** An atom's position in the scene rather than the molecule's frame. */
   worldOf(node: AtomNode): Vector3 {
     return this.content.localToWorld(node.at.clone());
   }
@@ -367,7 +367,7 @@ export class MoleculeScene {
     return new Ray(this.content.worldToLocal(ray.origin.clone()), ray.direction.clone().applyQuaternion(inverse));
   }
 
-  /** Where the pointer's ray first meets a drawn part, in the scene, or undefined on a miss. */
+  /** Where the pointer's ray first meets a drawn part, in the scene; undefined on a miss. */
   hitPoint(event: PointerEvent): Vector3 | undefined {
     return this.registry.cast(this.raycaster, this.stage.camera, this.stage.pointer(event))?.point;
   }

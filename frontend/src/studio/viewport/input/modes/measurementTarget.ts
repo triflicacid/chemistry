@@ -54,7 +54,7 @@ export function internalTarget(options: ModeOptions, locked: ReadonlySet<string>
     return null;
   }
 
-  // the Inspector's reference atoms apply when it shows this bond; otherwise the heaviest neighbours are the default
+  // the Inspector's reference atoms apply when it shows this bond, else the heaviest neighbours
   const measured = torsion?.bond === bond.id ? torsion : defaultReference(index, bond);
   return measured ? { mode: "turn", bond: bond.id, hold, from: measured.first, to: measured.second } : null;
 }

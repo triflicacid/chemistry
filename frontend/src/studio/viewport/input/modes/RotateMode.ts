@@ -25,7 +25,7 @@ export class RotateMode extends SelectMode {
     const turning = options.rotateTarget === "molecule";
 
     this.host.setMeasured(false);
-    // turning the whole molecule shows it by its handles, so only the hovered item is tinted and nothing is labelled
+    // the molecule shows by its handles, so only the hovered item is tinted
     this.host.setPlain(turning);
 
     const handleMode = turning && options.selection.some((item) => item.kind === "molecule") ? "rotate" : null;

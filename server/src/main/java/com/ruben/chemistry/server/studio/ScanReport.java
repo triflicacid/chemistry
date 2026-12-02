@@ -149,7 +149,7 @@ public record ScanReport(
         HydrogenBondScan.Result scan = HydrogenBondScan.scan(donorMolecule, donor, acceptorMolecule, candidate.acceptor(), forceField,
                 FROM * BOHR_PER_ANGSTROM, TO * BOHR_PER_ANGSTROM, STEPS);
 
-        // the other molecules' energy among themselves does not depend on the moved one's position
+        // the other molecules' energy among themselves does not change with the move
         List<ForceFieldMolecule> rest = new ArrayList<>(molecules);
         rest.remove(candidate.acceptorMolecule());
         double restEnergy = rest.size() > 1 ? ElectronDensityForceField.totalEnergy(rest, forceField.xc()) : 0.0;

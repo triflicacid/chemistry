@@ -90,7 +90,7 @@ public record Frame(boolean fin, Opcode opcode, byte[] payload)
         Opcode opcode = Opcode.of(first & 0x0F)
                 .orElseThrow(() -> new WebSocketException(CloseCode.PROTOCOL_ERROR, "Reserved opcode " + (first & 0x0F)));
 
-        // clients must mask so a hostile page cannot smuggle a crafted payload through a proxy
+        // clients must mask frames to defeat proxy cache poisoning
         boolean masked = (second & 0x80) != 0;
         if (!masked)
         {
@@ -223,7 +223,7 @@ public record Frame(boolean fin, Opcode opcode, byte[] payload)
         out.flush();
     }
 
-    /** Application codes (3000-4999) map to {@link CloseCode#NORMAL}; see {@link #closeStatusCode()}. */
+    /** Maps application codes (3000-4999) to {@link CloseCode#NORMAL}. */
     public CloseCode closeCode()
     {
         int code = closeStatusCode();

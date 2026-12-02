@@ -13,7 +13,7 @@ public interface WebSocketListener
     {
     }
 
-    /** The {@code closeCode} is {@link CloseCode#ABNORMAL} if the connection was lost; {@code reason} is empty if none. */
+    /** The {@code closeCode} is {@link CloseCode#ABNORMAL} if the connection was lost. */
     default void onClose(WebSocketContext context, CloseCode closeCode, String reason)
     {
     }

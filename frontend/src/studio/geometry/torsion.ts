@@ -2,7 +2,7 @@ import type {Vec3} from "../../api/types/structure";
 import {ELEMENTS} from "./elements";
 import type {StateIndex} from "./StateIndex";
 
-/** The atoms a torsion about a bond is measured between: one bonded to each end, which with the bond's two atoms make four. */
+/** The four atoms of a torsion: one bonded to each end of the bond, plus the bond's two. */
 export interface Reference {
   /** The atom bonded to the bond's first atom. */
   first: string;
@@ -10,7 +10,7 @@ export interface Reference {
   second: string;
 }
 
-/** Finds the atoms a torsion about a bond could be measured from at one end, heaviest first; the session checks the choice. */
+/** Lists candidate torsion atoms at one end of a bond, heaviest first. */
 export function referencesAt(index: StateIndex, bond: { first: string; second: string }, end: "first" | "second"): string[] {
   const far = end === "first" ? bond.second : bond.first;
   return heaviestFirst(index, index.neighboursOf(bond[end]).filter((id) => id !== far));
@@ -25,7 +25,7 @@ export function heaviestFirst(index: StateIndex, ids: readonly string[]): string
     .map(({ id }) => id);
 }
 
-/** Chooses the heaviest atom bonded to each end of a bond to measure a torsion between, or null if an end has nothing else bonded. */
+/** Picks the heaviest atom at each end of a bond, or null if an end has no other atom. */
 export function defaultReference(index: StateIndex, bond: { first: string; second: string }): Reference | null {
   const [first] = referencesAt(index, bond, "first");
   const [second] = referencesAt(index, bond, "second");

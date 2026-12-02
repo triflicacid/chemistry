@@ -27,11 +27,11 @@ export interface ForceOptions {
   scale: number;
   /** Whether to also draw each molecule's total force and torque. */
   net: boolean;
-  /** Whether to label each arrow with its size and mark atoms whose force is too small to draw. */
+  /** Whether to label each arrow and mark atoms whose force is too small to draw. */
   debug: boolean;
 }
 
-/** Arrows for the force on each atom from the other molecules, and optionally each molecule's total force and torque. */
+/** Arrows for the force on each atom, and optionally each molecule's total force and torque. */
 export class ForceArrows {
   private marks: Group | null = null;
 
@@ -46,7 +46,7 @@ export class ForceArrows {
     this.marks = null;
   }
 
-  /** Redraws the arrows; the result must be for the structure now drawn, and null draws none. */
+  /** Redraws the arrows for the structure now drawn; null draws none. */
   show(result: ForcesResult | null, options: ForceOptions): void {
     const { content, atomById } = this.scene;
     if (this.marks) {

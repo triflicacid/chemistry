@@ -21,7 +21,7 @@ export interface SurfacePart {
   colour: string;
 }
 
-/** Surfaces of a scalar field, one for a density or two for positive and negative parts, kept in the molecule's group so they move with it. */
+/** Surfaces of a scalar field, kept in the molecule's group so they move with it. */
 export class FieldSurfaceMesh {
   private marks: Group | null = null;
   private readonly raycaster = new Raycaster();
@@ -36,7 +36,7 @@ export class FieldSurfaceMesh {
     this.marks = null;
   }
 
-  /** Returns the first surface hit by the pointer's ray, in the molecule's frame, with its distance from the camera, or null on a miss or when nothing is drawn. */
+  /** The first surface hit by the pointer's ray, in the molecule's frame, with its camera distance; null on a miss. */
   probe(event: { clientX: number; clientY: number }): { point: Vector3; distance: number } | null {
     if (!this.marks) {
       return null;

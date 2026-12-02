@@ -54,7 +54,7 @@ export interface RingInfo {
   spans: Span[];
 }
 
-/** One conjugated pi system, aromatic when kekulisable rather than by electron count (pyrene has 16). */
+/** One conjugated pi system, aromatic if it can be kekulised. */
 export interface SystemInfo {
   index: number;
   aromaticity: "aromatic" | "antiaromatic" | "nonaromatic";

@@ -1,9 +1,7 @@
 import type {CameraLock} from "../camera/CameraLock";
 import type {InteractionHandler} from "./PointerRouter";
 
-/**
- * Keeps the camera still while a molecule or bond handle is under the pointer; the handles are transform controls that hear the press themselves, so this does not swallow it.
- */
+/** Keeps the camera still while a molecule or bond handle is under the pointer. */
 export class TransformHandleInteraction implements InteractionHandler {
   readonly swallows = false;
 
@@ -22,12 +20,12 @@ export class TransformHandleInteraction implements InteractionHandler {
       return false;
     }
 
-    // the handle takes hold of the press, and the camera must stay put
+    // the handle takes the press, so the camera must stay put
     this.lock.hold("transformHandle");
     return true;
   }
 
-  // the handles lock the camera themselves once they hold the press; this hold only has to come first
+  // the handles lock the camera themselves once they hold the press
   release(): void {
     this.lock.release("transformHandle");
   }

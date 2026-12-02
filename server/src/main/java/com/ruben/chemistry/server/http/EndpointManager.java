@@ -89,7 +89,7 @@ final class EndpointManager implements EndpointRegistry
                     context.error(failure.status(), failure.code(), failure.getMessage());
                 }
             }
-            // Throwable, not Exception: an Error would otherwise leave the request unanswered
+            // Throwable, not Exception, so an Error still gets a response
             catch (Throwable failure)
             {
                 System.err.println("Unhandled error for " + exchange.getRequestMethod() + " " + exchange.getRequestURI());

@@ -7,9 +7,9 @@ import {useWarner} from "./warnings";
 export interface Forces {
   /** The forces as last reported, or null; they describe `version`. */
   forces: ForcesResult | null;
-  /** When the calculation under way was asked for, as {@link Date.now} says, or null if there is none. */
+  /** When the calculation was asked for, as {@link Date.now}, or null if not under way. */
   calculatingSince: number | null;
-  /** Asks for the forces on the session as it is now; several asks close together are answered once. `automatic` marks an ask made only because the session changed. */
+  /** Asks for the forces on the session; asks close together are answered once. `automatic` marks one caused only by a session change. */
   requestForces: (automatic?: boolean) => void;
 }
 

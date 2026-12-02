@@ -15,7 +15,7 @@ export class SearchForm {
     this.actions.append(control);
   }
 
-  /** `onSubmit` is called with the pattern when the user presses Enter or SEARCH; blank clears the matches. */
+  /** `onSubmit` gets the pattern on Enter or SEARCH; blank clears the matches. */
   constructor(onSubmit: (smarts: string) => void) {
     const label = document.createElement("label");
     label.textContent = "Search:";

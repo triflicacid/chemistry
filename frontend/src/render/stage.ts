@@ -18,7 +18,7 @@ import {rolled, rollOf} from "./roll";
 /** The camera's vertical field of view, in degrees. */
 export const FIELD_OF_VIEW = 30;
 
-/** How far round the scene's up, from the +z axis, and how far above level, in degrees, the camera is when it frames something. */
+/** The camera's default azimuth from +z and elevation above level, in degrees, when framing something. */
 export const DEFAULT_YAW = 30;
 export const DEFAULT_PITCH = 20;
 
@@ -30,15 +30,15 @@ const ENVIRONMENT_LIGHT = 0.7;
 
 /** Where a stage is drawn, and what to tell when the view moves. */
 export interface StageOptions {
-  /** The canvas to draw on; the stage makes its own if there is none, which the caller adds to the page. */
+  /** The canvas to draw on; the stage makes its own if absent. */
   canvas?: HTMLCanvasElement;
   /** Whose size the canvas takes. The stage follows it as it changes. */
   sizedBy: Element;
-  /** Called after the camera or its orbit point has moved, for anything that is placed relative to them. */
+  /** Called after the camera or its orbit point moves. */
   onMove?: () => void;
 }
 
-/** A renderer, scene, camera and orbit controls; drawing is deferred to the next animation frame. */
+/** A renderer, scene, camera and orbit controls that draw on the next animation frame. */
 export class Stage {
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 1000);
@@ -60,7 +60,7 @@ export class Stage {
   private eye: Vector3 | null = null;
   private pressed = -1;
 
-  /** Whether a drag that would orbit the camera turns it where it stands instead, which the left button does. */
+  /** Whether an orbit drag turns the camera in place instead. */
   lookAround = false;
 
   constructor(private readonly options: StageOptions) {
@@ -74,7 +74,7 @@ export class Stage {
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = false;
-    // before the controls hear it, so that their start finds which button it was
+    // set before the controls hear the event, so they know which button it was
     this.canvas.addEventListener("pointerdown", (event) => (this.pressed = event.button), { capture: true });
     this.controls.addEventListener("start", () => {
       this.eye = this.lookAround && this.pressed === 0 ? this.camera.position.clone() : null;
@@ -91,7 +91,7 @@ export class Stage {
       this.requestRender();
     });
 
-    // right-drag pans, so the menu that a right-click would open must not
+    // right-drag pans, so suppress the context menu
     this.canvas.addEventListener("contextmenu", suppress);
 
     this.resizer = new ResizeObserver(() => this.resize());
@@ -109,7 +109,7 @@ export class Stage {
     this.requestRender();
   }
 
-  /** Scales the lighting; 1 is the usual strength. */
+  /** Scales the lighting, where 1 is the usual strength. */
   setBrightness(factor: number): void {
     this.ambient.intensity = AMBIENT_LIGHT * factor;
     this.key.intensity = KEY_LIGHT * factor;
@@ -122,7 +122,7 @@ export class Stage {
     return this.renderer.domElement;
   }
 
-  /** Points the camera at a sphere from the default angle, far enough back to fit it, and orbits its centre. */
+  /** Frames a sphere from the default angle and orbits its centre. */
   frame(centre: Vector3, radius: number): void {
     const distance = (1.1 * radius) / Math.sin((this.camera.fov * Math.PI) / 360);
     const yaw = (DEFAULT_YAW * Math.PI) / 180;
@@ -145,7 +145,7 @@ export class Stage {
     return rollOf(new Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion), forward);
   }
 
-  /** Places the camera looking at a point it then orbits; `fov` is vertical in degrees, `roll` is from level in radians. */
+  /** Places the camera and its orbit point; `fov` is in degrees and `roll` in radians. */
   place(position: Vector3, target: Vector3, fov: number, roll: number): void {
     this.camera.position.copy(position);
     this.controls.target.copy(target);
@@ -162,7 +162,7 @@ export class Stage {
     this.requestRender();
   }
 
-  /** Moves the point the view orbits, carrying the camera with it so that the view keeps its angle. */
+  /** Moves the orbit point and the camera with it. */
   pivotOn(to: Vector3): void {
     this.camera.position.add(to.clone().sub(this.controls.target));
     this.controls.target.copy(to);
@@ -171,9 +171,9 @@ export class Stage {
     this.requestRender();
   }
 
-  /** Looks at the orbit point from along `from` (orbit point to camera), at the current distance. */
+  /** Looks at the orbit point from direction `from`, keeping the distance. */
   lookFrom(from: Vector3): void {
-    // looking along an axis is asking for that view, not for it as it was tilted
+    // looking along an axis asks for that exact view, not a tilted one
     this.orient(UP);
     const distance = this.camera.position.distanceTo(this.controls.target);
     this.camera.position.copy(this.controls.target).addScaledVector(from.clone().normalize(), distance);
@@ -182,7 +182,7 @@ export class Stage {
     this.requestRender();
   }
 
-  /** Rolls the camera about its view direction; a positive angle in radians turns the picture counterclockwise. */
+  /** Rolls the camera about its view direction; positive radians turn the picture counterclockwise. */
   roll(angle: number): void {
     const forward = this.controls.target.clone().sub(this.camera.position);
     const screenUp = new Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion);
@@ -192,7 +192,7 @@ export class Stage {
     this.requestRender();
   }
 
-  /** Takes the roll out, so that up on the screen is the scene's up again, and the camera still looks the same way. */
+  /** Removes the roll so the screen's up is the scene's up again. */
   level(): void {
     this.orient(UP);
     this.controls.update();
@@ -200,7 +200,7 @@ export class Stage {
     this.requestRender();
   }
 
-  /** Sets the camera's up (unit vector) and tells the controls, which read it only at construction. */
+  /** Sets the camera's up unit vector and tells the controls, which read it only at construction. */
   private orient(up: Vector3): void {
     this.camera.up.copy(up);
     const held = this.controls as unknown as { _quat: Quaternion; _quatInverse: Quaternion };
@@ -208,13 +208,13 @@ export class Stage {
     held._quatInverse.copy(held._quat).invert();
   }
 
-  /** Converts a pointer event's position to normalised device coordinates on the canvas, from -1 to 1 with y up. */
+  /** Converts a pointer event to device coordinates on the canvas, -1 to 1 with y up. */
   pointer(event: { clientX: number; clientY: number }): Vector2 {
     const box = this.canvas.getBoundingClientRect();
     return new Vector2(((event.clientX - box.left) / box.width) * 2 - 1, -((event.clientY - box.top) / box.height) * 2 + 1);
   }
 
-  /** Asks for the scene to be drawn on the next animation frame, unless a draw is already waiting. */
+  /** Schedules a draw on the next animation frame unless one is waiting. */
   requestRender(): void {
     if (this.pending === 0) {
       this.pending = requestAnimationFrame(() => {
@@ -224,26 +224,26 @@ export class Stage {
     }
   }
 
-  /** Adds an overlay drawn after each scene draw (told whether a picture is being saved); returns a function that removes it. */
+  /** Adds an overlay drawn after the scene and returns a function that removes it. */
   addOverlay(draw: (renderer: WebGLRenderer, camera: PerspectiveCamera, capturing: boolean) => void): () => void {
     this.overlays.add(draw);
     return () => this.overlays.delete(draw);
   }
 
-  /** Draws the scene now, then whatever has been added to draw over it; `capturing` is whether a picture is read from it. */
+  /** Draws the scene and its overlays now; `capturing` is true when saving a picture. */
   render(capturing = false): void {
     this.renderer.render(this.scene, this.camera);
     this.overlays.forEach((draw) => draw(this.renderer, this.camera, capturing));
   }
 
-  /** Draws the scene now and reads the canvas back as a PNG data URL, transparent wherever nothing is drawn. */
+  /** Draws now and returns the canvas as a PNG data URL, transparent where nothing is drawn. */
   capture(): string {
-    // the drawing buffer is cleared once the page has shown it, so it is read in the same task that draws it
+    // the buffer is cleared after the page shows it, so read it in the same task
     this.render(true);
     return this.renderer.domElement.toDataURL("image/png");
   }
 
-  /** Stops following the size, cancels any waiting draw, and releases the renderer and controls. */
+  /** Stops resizing and drawing and releases the renderer and controls. */
   dispose(): void {
     cancelAnimationFrame(this.pending);
     this.pending = 0;

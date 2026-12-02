@@ -37,7 +37,7 @@ export interface OrbitalOptions {
   isovalue: number;
   /** Surface opacity, 0 to 1. */
   opacity: number;
-  /** What colours the surfaces: the sign of each lobe, or what the orbital is made of regardless of sign. */
+  /** What colours the surfaces: the sign of each lobe, or what the orbital is made of. */
   colouring: OrbitalColouring;
   /** Whether to also draw the box the values were computed in. */
   debug: boolean;
@@ -45,7 +45,7 @@ export interface OrbitalOptions {
   display: OrbitalDisplay;
   /** How the lobe level is chosen. */
   levelBy: LevelBy;
-  /** Percentage of the orbital the surface holds; used when the level is chosen by share, and always for shells. */
+  /** Percentage of the orbital the surface holds; used when the level is chosen by share, and for shells. */
   share: number;
   /** How several orbitals are shown when more than one is drawn. */
   combine: OrbitalCombine;
@@ -53,7 +53,7 @@ export interface OrbitalOptions {
   style: OrbitalStyle;
 }
 
-/** Spacing in ångström between the outline planes, shared by every surface so their lines align. */
+/** Spacing in ångström between the outline planes, shared so their lines align. */
 const OUTLINE_SPACING = 0.5;
 
 /** What drawing an orbital produced, reported in debugging. */
@@ -64,7 +64,7 @@ export interface OrbitalDrawn {
   negative: number;
 }
 
-/** A molecular orbital drawn as positive and negative lobe surfaces, kept in the molecule's group so they move with it. */
+/** Molecular orbitals as positive and negative lobe surfaces, kept in the molecule's group. */
 export class OrbitalSurface {
   private marks: Group | null = null;
   /** Whether the surfaces being drawn are outlines. */
@@ -81,7 +81,7 @@ export class OrbitalSurface {
   }
 
   /**
-   * Redraws the orbitals, which have values on grids in the molecule's frame and may span several molecules; none draws none.
+   * Redraws the orbitals, whose grids are in the molecule's frame; none draws none.
    *
    * @returns the total triangle counts of the lobes, or null if nothing was drawn
    */
@@ -123,7 +123,7 @@ export class OrbitalSurface {
         if (options.display === "probability") {
           // shells use the unsigned amplitude, since probability has no sign
           const amplitudes = field.values.map(Math.abs);
-          // by energy both shells take the energy colour (outer one more transparent) instead of the default orange
+          // by energy both shells take the energy colour, the outer one more transparent
           const [core, outer] =
             options.colouring === "energy"
               ? [energyColour(occupied, fromGapEv), energyColour(occupied, fromGapEv)]
@@ -152,7 +152,7 @@ export class OrbitalSurface {
         const positive = isosurface(field.values, field.shape, level);
         // the negative lobes are the positive ones of the inverted field
         const negative = isosurface(field.values.map((value) => -value), field.shape, level);
-        // by character or energy (or role) both lobes share one colour, since sign is not what is being shown
+        // by character, energy or role both lobes share one colour
         const whole =
           options.colouring === "character"
             ? characterColour(pi)
@@ -191,7 +191,7 @@ export class OrbitalSurface {
       if (lines.colours) {
         geometry.setAttribute("color", new Float32BufferAttribute(lines.colours, 3));
       }
-      // lines never hide what is behind them and are thin, so they are kept stronger than a skin of the same opacity
+      // lines are thin, so they are kept stronger than a skin of the same opacity
       const strength = Math.min(1, opacity + 0.25);
       const outline = new LineSegments(geometry, new LineBasicMaterial({ ...(lines.colours ? { vertexColors: true } : { color: colour }), transparent: strength < 1, opacity: strength, depthWrite: false }));
       outline.renderOrder = 3;
@@ -206,7 +206,7 @@ export class OrbitalSurface {
     }
     const mesh = new Mesh(
       geometry,
-      // both faces are drawn since the inside of a lobe is seen through its front; a clear surface must not hide what is behind it
+      // both faces are drawn so the inside of a lobe shows
       new MeshStandardMaterial({ ...(colours ? { vertexColors: true } : { color: colour }), roughness: 0.4, transparent: opacity < 1, opacity, side: DoubleSide, depthWrite: opacity >= 0.95 }),
     );
     mesh.renderOrder = 3;

@@ -24,7 +24,7 @@ export function characterOf(level: Pick<OrbitalLevel, "weights">): number[] {
   return totals;
 }
 
-/** The effective number of atoms an orbital is on (inverse participation ratio); zero if it is on none. */
+/** The effective number of atoms an orbital spreads over (inverse participation ratio); zero if none. */
 export function participation(level: Pick<OrbitalLevel, "weights">): number {
   const shares = atomShares(level);
   const total = shares.reduce((sum, share) => sum + share, 0);
@@ -62,7 +62,7 @@ export interface Splitting {
   split: number;
 }
 
-/** For each orbital both sets have, the spin-up energy less the spin-down energy; zero for a closed-shell molecule. */
+/** The spin-up minus spin-down energy of each orbital; zero for a closed shell. */
 export function spinSplittings(alpha: { levels: readonly OrbitalLevel[] }, beta: { levels: readonly OrbitalLevel[] }): Splitting[] {
   const count = Math.min(alpha.levels.length, beta.levels.length);
   return Array.from({ length: count }, (_, index) => ({ index, split: (alpha.levels[index] as OrbitalLevel).energy - (beta.levels[index] as OrbitalLevel).energy }));
@@ -76,7 +76,7 @@ export interface LocalisationBars {
   picked: Set<string>;
 }
 
-/** Bars per orbital showing how many atoms it spreads over; `selected` is null if no orbital is drawn, `count` null for every one. */
+/** Bars of how many atoms each orbital spreads over; `selected` is null if none is drawn, `count` null for all. */
 export function localisationBars(
   channels: readonly (Omit<OrbitalChannel, "levels"> & { levels: readonly OrbitalLevel[] })[],
   selected: OrbitalChoice | null,

@@ -3,7 +3,7 @@ import {type Ray, Vector3} from "three";
 /** What a dragged atom is held to: anywhere in the view plane, one axis, or one plane. */
 export type Constraint = "free" | "x" | "y" | "z" | "xy" | "yz" | "xz";
 
-/** What each three.js translate handle holds a move to, by handle name; the middle one is free. */
+/** The constraint each three.js translate handle holds, by handle name. */
 const CONSTRAINT_OF_HANDLE: Readonly<Record<string, Constraint>> = {
   X: "x",
   Y: "y",
@@ -14,17 +14,15 @@ const CONSTRAINT_OF_HANDLE: Readonly<Record<string, Constraint>> = {
   XYZ: "free",
 };
 
-/**
- * What a three.js handle name such as `X`, `XZ` or `XYZ` holds a move to; null for none or for a handle that is not a translate one, such as a rotate handle.
- */
+/** The constraint a handle name such as `X`, `XZ` or `XYZ` holds; null for none or a rotate handle. */
 export function constraintOfHandle(handle: string | null): Constraint | null {
   return (handle && CONSTRAINT_OF_HANDLE[handle]) || null;
 }
 
-/** Minimum |ray·normal| below which a ray counts as parallel to what it should meet. */
+/** Below this |ray·normal| a ray counts as parallel. */
 const PARALLEL = 1e-6;
 
-/** The direction of each axis a constraint is named for, in the frame the drag is measured in. */
+/** The direction of each axis, in the frame the drag is measured in. */
 export interface Basis {
   x: Vector3;
   y: Vector3;
@@ -39,11 +37,11 @@ export const STANDARD_BASIS: Basis = {
 };
 
 /**
- * Where a pointer ray meets what an atom is constrained to.
+ * Where a pointer ray meets the constraint.
  *
- * @param anchor a point the constraint passes through; the atom's position when the constraint starts
- * @param viewDirection the way the camera looks; free movement is perpendicular to it
- * @param basis axis directions; the ray, anchor and view direction must be in the same frame
+ * @param anchor a point the constraint passes through
+ * @param viewDirection the way the camera looks
+ * @param basis axis directions; everything must be in the same frame
  * @returns the point; null if the ray runs parallel or the plane is behind the pointer
  */
 export function pointOnConstraint(
@@ -68,11 +66,9 @@ export function pointOnConstraint(
 }
 
 /**
- * Where an atom is after a drag, given where the ray met the constraint at the start and now.
+ * Where an atom is after a drag; it keeps its offset from the pointer so it does not jump.
  *
- * The atom keeps its offset from the pointer, so grabbing it off-centre does not make it jump.
- *
- * @param before where the ray met the constraint at the start, from {@link pointOnConstraint}
+ * @param before where the ray met the constraint at the start
  * @param start where the atom was at the start
  */
 export function dragged(before: Vector3, now: Vector3, start: Vector3): Vector3 {
@@ -80,11 +76,9 @@ export function dragged(before: Vector3, now: Vector3, start: Vector3): Vector3 
 }
 
 /**
- * The constraint a key press asks for: a letter holds to that axis, and shift to the plane perpendicular to it.
- * Pressing the constraint already in force frees the atom.
+ * The constraint a key asks for: a letter holds to that axis, shift to the plane across it.
  *
- * @param key the letter, in either case
- * @returns the constraint; null if the key asks for none
+ * @returns null if the key asks for none
  */
 export function constraintForKey(current: Constraint, key: string, shift: boolean): Constraint | null {
   const axis = key.toLowerCase();
@@ -97,7 +91,7 @@ export function constraintForKey(current: Constraint, key: string, shift: boolea
 }
 
 function nearestOnAxis(ray: Ray, anchor: Vector3, axis: Vector3): Vector3 | null {
-  // closest approach of the axis line through the anchor and the ray, as a parameter along the axis
+  // where the axis line through the anchor comes closest to the ray, along the axis
   const between = anchor.clone().sub(ray.origin);
   const aligned = axis.dot(ray.direction);
   const denominator = 1 - aligned * aligned;

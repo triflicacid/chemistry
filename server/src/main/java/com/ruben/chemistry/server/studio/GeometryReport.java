@@ -13,14 +13,14 @@ import java.util.Map;
 /**
  * How strained a session's geometry is.
  * <p>
- * A bond, angle or contact beyond its tolerance adds severity² − 1, shared equally among its atoms; the strain is the
- * square root of the total, in tolerances. Torsions are left out because an embedded shape is not relaxed into the
- * staggered ideal, so they would show every fresh molecule as strained.
+ * Each bond, angle or contact beyond its tolerance adds severity² − 1, split among its atoms.
+ * The strain is the square root of the total, in tolerances.
+ * Torsions are ignored, as they would make every fresh molecule look strained.
  *
  * @param strain total strain in tolerances, or {@code null} if failed
  * @param findings worst terms beyond their tolerance, worst first
  * @param clashes atom pairs closer than their contact distance, worst first
- * @param atomStrain each atom's share (square root of its terms' sum), in atom order, for atoms at or above {@link #MIN_ATOM_STRAIN}
+ * @param atomStrain per-atom share in atom order, only for atoms at or above {@link #MIN_ATOM_STRAIN}
  * @param message why it failed, or {@code null}
  */
 public record GeometryReport(
@@ -70,7 +70,7 @@ public record GeometryReport(
         Molecule molecule = session.molecule();
         Diagnostics diagnostics = Diagnostics.of(molecule, Embedder.placed(molecule, snapshot.positions(), 0), 0);
 
-        // atom lists have no counted hydrogens, so node i is atom i
+        // Node i is atom i, as hydrogens are not counted.
         List<String> ids = molecule.atoms().stream().map(session::atomId).toList();
 
         List<Finding> findings = new ArrayList<>();

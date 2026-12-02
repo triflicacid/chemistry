@@ -26,7 +26,7 @@ final class GraphEditor
 {
     /**
      * @param after the graph the edit makes
-     * @param touched atoms the edit changed, which refuse undo or redo if locked since
+     * @param touched atoms the edit changed; undo and redo refuse if one is locked
      * @param atoms names of the atoms it added
      * @param bonds names of the bonds it added
      */
@@ -34,7 +34,7 @@ final class GraphEditor
     {
     }
 
-    /** @param original the bond of the replaced graph this is, or {@code null} for a new one */
+    /** @param original the matching bond in the old graph, or {@code null} for a new one */
     private record Joint(Atom first, Atom second, BondOrder order, Bond original)
     {
     }
@@ -44,7 +44,7 @@ final class GraphEditor
     private final Names names;
     private final Runnable requireIdle;
 
-    /** @param requireIdle throws {@link StudioEditException} if an edit of positions is in progress */
+    /** @param requireIdle throws if a position edit is in progress */
     GraphEditor(Graph graph, Set<String> locked, Names names, Runnable requireIdle)
     {
         this.graph = graph;
@@ -58,9 +58,7 @@ final class GraphEditor
      * @param charge new formal charge (0 is none), or {@code null} to leave it
      * @param isotope new mass number (0 is natural abundance), or {@code null} to leave it
      * @return the edit, or empty if the atom already is as asked
-     * @throws StudioEditException with {@code UNKNOWN_ID} for an atom the graph does not hold, {@code LOCKED} if it
-     *     is locked, {@code BUSY} if an edit is in progress, and {@code INVALID_EDIT} if the element is not one, the
-     *     isotope is negative, or nothing was asked for
+     * @throws StudioEditException if the atom is unknown or locked, an edit is in progress, or the request is invalid
      */
     Optional<Result> setAtom(String atomId, String element, Integer charge, Integer isotope)
     {
@@ -102,10 +100,8 @@ final class GraphEditor
     /**
      * @param attachToId the atom to bond it to, or {@code null} for a free atom
      * @param order order of the bond to {@code attachToId}, or {@code null} for single
-     * @param position in ångström in the molecule's own frame; {@code null} places it by the atom attached to
-     * @throws StudioEditException with {@code UNKNOWN_ID} for an atom the graph does not hold, {@code LOCKED} if the
-     *     atom to attach to is locked, {@code BUSY} if an edit is in progress, {@code INVALID_EDIT} if the element is
-     *     not one, and {@code INVALID_MESSAGE} if a free atom has no finite position
+     * @param position in ångström, in the molecule's frame; {@code null} places it next to the atom attached to
+     * @throws StudioEditException if the atom is unknown or locked, an edit is in progress, or the request is invalid
      */
     Result addAtom(String element, String attachToId, BondOrder order, Vec3 position)
     {
@@ -158,8 +154,7 @@ final class GraphEditor
      * Bonds two atoms without moving them.
      *
      * @param order the bond's order, or {@code null} for single
-     * @throws StudioEditException with {@code UNKNOWN_ID} for an atom the graph does not hold, {@code LOCKED} if either
-     *     is locked, {@code BUSY} if an edit is in progress, and {@code INVALID_EDIT} if they are one atom or already bonded
+     * @throws StudioEditException if an atom is unknown or locked, an edit is in progress, or the atoms are one atom or already bonded
      */
     Result addBond(String firstId, String secondId, BondOrder order)
     {
@@ -183,9 +178,7 @@ final class GraphEditor
 
     /**
      * @return the edit, or empty if every bond already has that order
-     * @throws StudioEditException with {@code UNKNOWN_ID} for a bond the graph does not hold, {@code LOCKED} if an atom of
-     *     a bond that would change is locked, {@code BUSY} if an edit is in progress, {@code INVALID_EDIT} if no bond is named,
-     *     and {@code INVALID_MESSAGE} if there is no order
+     * @throws StudioEditException if a bond is unknown, an atom is locked, an edit is in progress, or the request is invalid
      */
     Optional<Result> setBondOrders(Collection<String> bondIds, BondOrder order)
     {
@@ -215,8 +208,7 @@ final class GraphEditor
 
     /**
      * @param hydrogens whether to also delete each hydrogen bonded only to a deleted atom
-     * @throws StudioEditException with {@code UNKNOWN_ID} for an atom the graph does not hold, {@code LOCKED} if any
-     *     atom that would go is locked, {@code BUSY} if an edit is in progress, and {@code INVALID_EDIT} if none is named
+     * @throws StudioEditException if an atom is unknown or locked, an edit is in progress, or none is named
      */
     Result deleteAtoms(Collection<String> ids, boolean hydrogens)
     {
@@ -252,8 +244,7 @@ final class GraphEditor
     }
 
     /**
-     * @throws StudioEditException with {@code UNKNOWN_ID} for a bond the graph does not hold, {@code LOCKED} if an atom
-     *     of any of them is locked, {@code BUSY} if an edit is in progress, and {@code INVALID_EDIT} if none is named
+     * @throws StudioEditException if a bond is unknown, an atom is locked, an edit is in progress, or none is named
      */
     Result deleteBonds(Collection<String> ids)
     {
@@ -274,9 +265,7 @@ final class GraphEditor
 
     /**
      * @return the edit, or empty if none of the atoms lacks a hydrogen
-     * @throws StudioEditException with {@code UNKNOWN_ID} for an atom the graph does not hold, {@code LOCKED} if an atom
-     *     that would take a hydrogen is locked, {@code BUSY} if an edit is in progress, and {@code INVALID_EDIT} if none is
-     *     named or none is an atom whose valence is known
+     * @throws StudioEditException if an atom is unknown or locked, an edit is in progress, or none is named or has a known valence
      */
     Optional<Result> fillValences(Collection<String> ids)
     {

@@ -27,14 +27,14 @@ export interface ReferenceHost {
   anchor(): Vector3;
   /** Where the move guide is drawn, in the scene, or null for nowhere. */
   guideTarget(): Vector3 | null;
-  /** Whether a guide is wanted: debugging is on, atoms can be moved and there is something to move. */
+  /** Whether a guide is wanted: debugging is on and there is something to move. */
   guideWanted(): boolean;
 }
 
 /** The scene axes, snap grid and move guide, positioned on the orbit anchor. */
 export class ReferenceLayer {
   readonly axes = makeAxes();
-  /** Rotates a guide into the frame it is drawn in: the scene's, the molecule's or the camera's. */
+  /** Rotates a guide into the frame it is drawn in. */
   readonly guideFrame = new Group();
 
   /** The grid being shown, or null while there is none. */
@@ -60,7 +60,7 @@ export class ReferenceLayer {
   /**
    * Shows a grid in one scene plane or all three, or removes it when kind is null.
    *
-   * The grid is centred on the orbit anchor. In World space its lines follow the scene's axes; in Local space they turn with the molecule.
+   * The grid is centred on the orbit anchor; in Local space it turns with the molecule.
    *
    * @param plane the plane of a square grid; a polar grid ignores it
    */
@@ -90,7 +90,7 @@ export class ReferenceLayer {
   }
 
   /**
-   * Finds the grid point nearest a point in the molecule's frame, or null while no grid is shown.
+   * Finds the grid point nearest a point in the molecule's frame; null while no grid is shown.
    *
    * @param held "free", an axis such as "x", or a plane such as "xz"
    */
@@ -190,7 +190,7 @@ export class ReferenceLayer {
       return;
     }
 
-    // drawn in the frame the constraint is measured in: camera for free movement, else the molecule's or scene's axes
+    // drawn in the constraint's frame: the camera's for free movement, else the molecule's or scene's
     this.guideFrame.position.copy(target);
     if (this.guide.facesCamera) {
       this.guideFrame.quaternion.copy(this.stage.camera.quaternion);

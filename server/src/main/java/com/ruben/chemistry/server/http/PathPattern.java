@@ -50,7 +50,7 @@ public final class PathPattern
         return segments;
     }
 
-    /** Returns the captured {@code :name} segments, or {@code null} if the path does not match. */
+    /** Returns {@code null} if the path does not match. */
     public Map<String, String> match(List<String> given)
     {
         if (given.size() != segments.size())

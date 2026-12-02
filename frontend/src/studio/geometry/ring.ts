@@ -7,15 +7,15 @@ export const MIN_RING = 3;
 /** The most atoms a ring the ring guide draws has. */
 export const MAX_RING = 12;
 
-/** The ring a guide proposes: where it is, how big, and where each of its atoms would go. */
+/** A proposed ring: its position, size and atom positions. */
 export interface RingLayout {
   centre: Vector3;
   radius: number;
-  /** Where each atom would go, in order round the ring, the first being the atom the ring grows from. */
+  /** Atom positions in order round the ring, starting with the atom it grows from. */
   vertices: Vector3[];
 }
 
-/** Clamps a number of atoms, which may be out of range, to the nearest whole ring size. */
+/** Clamps an atom count to the nearest valid ring size. */
 export function clampRing(size: number): number {
   return Math.min(MAX_RING, Math.max(MIN_RING, Math.round(size)));
 }
@@ -47,7 +47,7 @@ export function ringLayout(source: Vector3, towards: Vector3, normal: Vector3, s
 }
 
 /**
- * Chooses a ring's default facing: into the room the neighbours leave, in the view's plane.
+ * Chooses a ring's default facing: into the room left by the neighbours, in the view's plane.
  *
  * @param arms vectors from the atom to its neighbours, in the molecule's frame
  * @param right the view's rightwards unit vector, in the same frame

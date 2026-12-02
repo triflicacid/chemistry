@@ -8,7 +8,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-/** Calculates a session's forces on a debounced {@link JobScheduler}, as each molecule's charges need a quantum calculation. */
+/** Calculates a session's forces on a debounced {@link JobScheduler}. */
 public final class ForceScheduler implements AutoCloseable
 {
     /** How long a session must be left alone before its forces are calculated. */

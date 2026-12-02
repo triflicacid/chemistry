@@ -13,7 +13,7 @@ export function describeFinding(finding: GeometryFinding, label: (id: string) =>
   }
 }
 
-/** Summarises strain as a figure and verdict; `atoms` restricts it to a part, otherwise the whole molecule. */
+/** Summarises strain as a figure and verdict, for `atoms` or else the whole molecule. */
 export function describeStrain(state: SessionState, geometry: GeometryResult | null, atoms?: ReadonlySet<string>): string {
   if (!geometry) {
     return "not examined yet";

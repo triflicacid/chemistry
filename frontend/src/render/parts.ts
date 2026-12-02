@@ -1,14 +1,14 @@
 import type { Camera, Object3D, Raycaster, Vector2, Vector3 } from "three";
 
-/** An atom or bond under the pointer. `index` is null for parts the drawing added, such as inferred bonds. */
+/** An atom or bond under the pointer; `index` is null for parts the drawing added. */
 export interface PartRef {
   kind: "atom" | "bond";
   index: number | null;
   /** What the drawing recorded about the part, such as `element` or `order` for ones it added. */
   data: Readonly<Record<string, string>>;
-  /** Identifies the part to the view that made it; equal for the same part. Not for callers to look inside. */
+  /** Identifies the part to the view that made it. */
   handle: unknown;
-  /** The stable identifier of the part, for a drawing whose parts have one rather than an index. */
+  /** The stable identifier of the part, for drawings that have one instead of an index. */
   id?: string;
 }
 
@@ -54,7 +54,7 @@ export class PartRegistry {
     this.entries = [];
   }
 
-  /** The nearest part and hit point under `pointer` (normalised device coordinates, -1 to 1), or null; aims `raycaster`. */
+  /** The nearest part and hit point under `pointer` (device coordinates, -1 to 1), or null. */
   cast(raycaster: Raycaster, camera: Camera, pointer: Vector2): { part: Part; point: Vector3 } | null {
     raycaster.setFromCamera(pointer, camera);
     const hits = raycaster.intersectObjects(

@@ -355,7 +355,7 @@ export class StudioView {
     this.numbers.show(molecules);
   }
 
-  /** Draws orbitals of the structure shown, gridded in its frame; returns the triangle count, or null if nothing is shown. */
+  /** Draws orbitals of the structure shown; returns the triangle count, or null if nothing is shown. */
   showOrbitals(orbitals: readonly DrawnOrbital[], options: OrbitalOptions): OrbitalDrawn | null {
     return this.orbital.show(orbitals, options);
   }

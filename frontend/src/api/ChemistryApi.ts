@@ -49,7 +49,7 @@ export class ChemistryApi {
     return this.http.json<MatchResult>("POST", `/api/molecules/${encodeURIComponent(id)}/match/2d`, { json: { smarts, options, match } });
   }
 
-  /** Finds where a SMARTS pattern matches a stored molecule, for a 3D view to highlight. */
+  /** Finds where a SMARTS pattern matches a stored molecule. */
   matches3d(id: MoleculeId, smarts: string, match: OptionValues): Promise<MatchData> {
     return this.http.json<MatchData>("POST", `/api/molecules/${encodeURIComponent(id)}/match/3d`, { json: { smarts, match } });
   }
@@ -69,7 +69,7 @@ export class ChemistryApi {
     return this.http.json<Structure3D>("GET", `/api/molecules/${encodeURIComponent(id)}/structure/3d`);
   }
 
-  /** Searches the molecule library by name and categories (all must match), sorted by name. */
+  /** Searches the molecule library, sorted by name. */
   searchMolecules(name: string, categories: string[]): Promise<LibraryEntry[]> {
     return this.http.json<LibraryEntry[]>("GET", `/api/library/molecule/search?${ChemistryApi.filters(name, categories)}`);
   }
@@ -79,7 +79,7 @@ export class ChemistryApi {
     return this.http.json<string[]>("GET", "/api/library/molecule/categories");
   }
 
-  /** Searches the SMARTS library by name and categories (all must match), sorted by name. */
+  /** Searches the SMARTS library, sorted by name. */
   searchQueries(name: string, categories: string[]): Promise<QueryEntry[]> {
     return this.http.json<QueryEntry[]>("GET", `/api/library/query/search?${ChemistryApi.filters(name, categories)}`);
   }

@@ -7,7 +7,7 @@ import {useWarner} from "./warnings";
 export interface Esp {
   /** The electron density with its electrostatic potential. */
   esp: EspResult | null;
-  /** When the calculation under way was asked for, as {@link Date.now}, or null if there is none. */
+  /** When the calculation was asked for, as {@link Date.now}, or null if not under way. */
   espSince: number | null;
   /**
    * @param fragment an atom of the molecule, or null for the whole session

@@ -6,41 +6,41 @@ import type {CameraLock} from "../camera/CameraLock";
 import type {Space} from "../../models/ToolModel";
 import {type Constraint, constraintOfHandle} from "./dragPlane";
 
-/** What a molecule handle does: carry the molecule, turn it, or carry the selected atoms, which changes their coordinates and not the pose. */
+/** Carry the molecule, turn it, or carry the selected atoms (which changes coordinates, not the pose). */
 export type MoleculeHandleMode = "translate" | "rotate" | "atoms";
 
 /** What molecule handles report back. */
 export interface MoleculeHandleHooks {
-  /** A handle was grabbed; `held` is what it holds a move to, null for a rotate handle. */
+  /** A handle was grabbed; `held` is null for a rotate handle. */
   grab(held: Constraint | null): void;
   /** A handle was grabbed with the molecule at `from`. */
   start(from: Pose): void;
-  /** The handle put the molecule at `pose`; `done` is true for the last report. */
+  /** The handle put the molecule at `pose`; `done` marks the last report. */
   change(pose: Pose, done: boolean): void;
   /** The drag was abandoned and the molecule put back at `from`. */
   cancel(from: Pose): void;
   /** A handle was grabbed in the atoms mode. */
   shiftStart(): void;
-  /** The handle carried the atoms `offset` from pick-up, in the molecule's own frame; `done` is true for the last report. */
+  /** The handle carried the atoms `offset` (molecule frame) from pick-up; `done` marks the last report. */
   shift(offset: Vector3, done: boolean): void;
   /** A drag in the atoms mode was abandoned. */
   shiftCancel(): void;
-  /** Lets the owner adjust where a translate handle puts the pivot; null leaves it. */
+  /** Lets the owner adjust the pivot of a translate handle; null leaves it. */
   snap(pivot: Vector3, held: Constraint, inverted: boolean): Vector3 | null;
-  /** A drag ended, by release or abandonment, so any snap indicator can go. */
+  /** A drag ended, so any snap indicator can go. */
   snapEnd(): void;
 }
 
 /** The handles for moving or turning a whole molecule. */
 export class MoleculeHandles {
   private readonly controls: TransformControls;
-  /** Stands at the pivot; the controls move it and this reads it. */
+  /** Stands at the pivot. */
   private readonly proxy = new Object3D();
   private mode: MoleculeHandleMode | null = null;
 
-  /** The molecule's and proxy's poses at grab time; null while not held. */
+  /** The poses at grab time; null while not held. */
   private start: { position: Vector3; rotation: Quaternion; pivot: Vector3; handleRotation: Quaternion } | null = null;
-  /** Whether Ctrl or Cmd was held at the pointer's last event. */
+  /** Whether Ctrl or Cmd was held at the last pointer event. */
   private inverted = false;
   private readonly onPointer = (event: PointerEvent): void => {
     this.inverted = event.ctrlKey || event.metaKey;
@@ -94,7 +94,7 @@ export class MoleculeHandles {
         this.start = null;
       }
     });
-    // capture phase, so the state is current before the controls handle the same event
+    // capture phase, so the state is current before the controls run
     window.addEventListener("pointerdown", this.onPointer, true);
     window.addEventListener("pointermove", this.onPointer, true);
     window.addEventListener("pointerup", this.onPointer, true);
@@ -105,7 +105,7 @@ export class MoleculeHandles {
     return this.mode !== null && this.controls.axis !== null;
   }
 
-  /** Where the handles are in the scene, following a drag; null while hidden. */
+  /** Where the handles are in the scene; null while hidden. */
   get position(): Vector3 | null {
     return this.mode === null ? null : this.proxy.position.clone();
   }
@@ -118,9 +118,8 @@ export class MoleculeHandles {
   /**
    * Shows the handles for a mode, or moves them to a new pivot; does nothing while a handle is held.
    *
-   * @param space whether the handles follow the scene's axes or the molecule's
    * @param pivot where in the scene the handles sit and the molecule turns about
-   * @param axis for the rotate mode, the scene direction of the one line to turn about; null offers every axis
+   * @param axis scene direction to turn about in the rotate mode; null offers every axis
    */
   show(mode: MoleculeHandleMode, space: Space, pivot: Vector3, axis: Vector3 | null = null): void {
     if (this.start) {
@@ -136,7 +135,7 @@ export class MoleculeHandles {
       this.proxy.quaternion.copy(this.molecule.quaternion);
     }
     this.controls.setMode(mode === "atoms" ? "translate" : mode);
-    // about a bond the handles follow it: x turns about the bond itself, the others about what is across it
+    // about a bond, x turns about the bond and the others about what is across it
     this.controls.setSpace(about ? "local" : space);
     this.controls.showX = true;
     this.controls.showY = true;
@@ -145,7 +144,7 @@ export class MoleculeHandles {
     this.stage.requestRender();
   }
 
-  /** Takes the handles away, abandoning a drag in progress. */
+  /** Hides the handles, abandoning any drag. */
   hide(): void {
     if (this.start) {
       this.cancel();
@@ -155,7 +154,7 @@ export class MoleculeHandles {
     this.stage.requestRender();
   }
 
-  /** Abandons the drag in progress, putting the molecule back where it was picked up. */
+  /** Abandons the drag, putting the molecule back. */
   cancel(): void {
     const start = this.start;
     if (!start) {
@@ -172,7 +171,7 @@ export class MoleculeHandles {
     this.proxy.position.copy(start.pivot);
     this.proxy.quaternion.copy(start.handleRotation);
 
-    // the controls think a handle is held until the button comes up, so detach and reattach
+    // the controls hold the handle until the button comes up, so detach and reattach
     this.controls.detach();
     if (this.mode) {
       this.controls.attach(this.proxy);
@@ -195,7 +194,7 @@ export class MoleculeHandles {
     this.controls.dispose();
   }
 
-  /** Moves the proxy to the grid point the hooks offer, for translate handles only. */
+  /** Moves the proxy to the grid point the hooks offer; translate handles only. */
   private snap(): void {
     const held = constraintOfHandle(this.controls.axis);
     if (!this.start || this.mode === "rotate" || held === null) {
@@ -209,7 +208,7 @@ export class MoleculeHandles {
     }
   }
 
-  /** Tells the hooks where the handle has got to; `done` is true when it was just let go. */
+  /** Tells the hooks where the handle is; `done` marks the release. */
   private report(done: boolean): void {
     const start = this.start;
     if (!start) {
@@ -217,7 +216,7 @@ export class MoleculeHandles {
     }
 
     if (this.mode === "atoms") {
-      // the proxy is in scene space and atoms are placed in the molecule's own frame
+      // the proxy is in scene space, atoms in the molecule's frame
       const offset = this.proxy.position.clone().sub(start.pivot).applyQuaternion(this.molecule.quaternion.clone().invert());
       this.hooks.shift(offset, done);
     } else {
@@ -226,9 +225,9 @@ export class MoleculeHandles {
   }
 
   /**
-   * Turns the molecule as the proxy has turned, about the pivot the proxy began on; in the atoms mode the molecule stays put.
+   * Turns the molecule as the proxy has turned; in the atoms mode the molecule stays put.
    *
-   * @returns whether a handle is held, i.e. there is anything to follow
+   * @returns whether a handle is held
    */
   private follow(): boolean {
     const start = this.start;

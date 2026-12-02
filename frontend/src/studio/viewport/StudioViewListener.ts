@@ -18,11 +18,11 @@ export interface ScreenRect {
 }
 
 export interface StudioViewListener {
-  /** The pointer moved over `pick`, or over nothing if null; not called while a button is held. */
+  /** The pointer moved over `pick`, or nothing if null; not called while a button is held. */
   hover?(pick: PartItem | null, at: ScreenPoint): void;
-  /** A left click that was not a camera drag; `additive` is true when shift, control or command was held. */
+  /** A left click that was not a camera drag; `additive` is true for shift, control or command. */
   click?(pick: PartItem | null, additive: boolean): void;
-  /** Requests an atom at `placement`; resolves to its id, or null if none was placed. */
+  /** Requests an atom at `placement`; resolves to its id, or null if none. */
   place?(placement: AtomPlacement): Promise<string | null>;
   /** Requests a bond between two atoms, at the tool's current order. */
   bond?(first: string, second: string): Promise<void>;
@@ -38,9 +38,9 @@ export interface StudioViewListener {
   drag?(moves: AtomMove[], done: boolean): void;
   /** A drag was abandoned; `moves` restore the atoms' starting positions. */
   dragCancel?(moves: AtomMove[]): void;
-  /** The move tool holds the drag to `constraint`, from a translating handle or its key. */
+  /** The move tool holds the drag to `constraint`. */
   constraint?(constraint: Constraint): void;
-  /** Whether moving atoms carry their hydrogens, toggled by the move tool's key. */
+  /** Whether moving atoms carry their hydrogens. */
   carryHydrogens?(carry: boolean): void;
   /** A molecule handle was grabbed while the molecule was at `from`. */
   moleculeDragStart?(from: Pose): void;

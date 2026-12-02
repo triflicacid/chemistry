@@ -176,7 +176,7 @@ public final class OptimisationRunner implements AutoCloseable
         return true;
     }
 
-    /** Drops the session's optimisation if the session has changed since it was made. */
+    /** Drops the optimisation if the session has changed since. */
     public void supersede(StudioSession session)
     {
         Operation operation = running.get(session.sessionId());
@@ -310,7 +310,7 @@ public final class OptimisationRunner implements AutoCloseable
         return positions;
     }
 
-    /** Measures strain as the client's figure does; {@code null} if the geometry cannot be examined, which must not undo an applied optimisation. */
+    /** Measures strain as the client does; {@code null} if the geometry cannot be examined. */
     private static Double strain(StudioSession session, Map<String, Vec3> positions)
     {
         try

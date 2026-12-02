@@ -50,7 +50,7 @@ export class ValidationView {
   private row(finding: FindingInfo, smiles: string): HTMLElement {
     const row = document.createElement("li");
     row.className = `finding ${finding.severity}`;
-    // reachable by keyboard as well as pointer, since pointing at the molecule is how a finding is read
+    // keyboard users reach findings too, since pointing is how they are read
     if (finding.atoms.length > 0 || finding.bonds.length > 0) {
       row.tabIndex = 0;
       row.addEventListener("mouseenter", () => this.point(finding));

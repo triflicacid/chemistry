@@ -34,7 +34,7 @@ public final class ScanScheduler implements AutoCloseable
         this.charges = charges;
     }
 
-    /** Requests a scan; {@code deliver} is called from another thread only if the result is current. */
+    /** Requests a scan; {@code deliver} runs on another thread, only if the result is current. */
     public void schedule(StudioSession session, Consumer<ScanReport> deliver)
     {
         jobs.schedule(session,

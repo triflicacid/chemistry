@@ -10,7 +10,7 @@ export interface AnglePair {
   to: string;
 }
 
-/** Chooses the two atoms to measure an angle between when the user has not: the two heaviest atoms bonded to `centre`, or null if it has fewer than two. */
+/** Picks the two heaviest atoms bonded to `centre` for an angle, or null if it has fewer than two. */
 export function defaultPair(index: StateIndex, centre: string): AnglePair | null {
   const [from, to] = heaviestFirst(index, index.neighboursOf(centre));
   return from !== undefined && to !== undefined ? { from, to } : null;
@@ -52,7 +52,7 @@ export function planeNormal(from: Vec3, to: Vec3): Vec3 {
  * Finds the side of an angle that stays put when it changes.
  *
  * @param hold which atom stays: `first` is the pair's `from`, `second` its `to`
- * @returns the held arm's side atoms, bonds and arm atom; null if neither is held or the arm is in a ring
+ * @returns the held side's atoms, bonds and arm atom; null if neither is held or the arm is in a ring
  */
 export function heldArm(index: StateIndex, centre: string, pair: AnglePair, hold: Hold): { atoms: Set<string>; bonds: Set<string>; anchor: string } | null {
   if (hold === "both") {
@@ -71,7 +71,7 @@ export function heldArm(index: StateIndex, centre: string, pair: AnglePair, hold
   return { atoms, bonds, anchor };
 }
 
-/** Finds the atoms an angle change would move, or null if a bond that would swing is in a ring; `hold` is `first` (`from`) or `second` (`to`). */
+/** Finds the atoms an angle change would move, or null if a swinging bond is in a ring. */
 export function angleMovers(index: StateIndex, centre: string, pair: AnglePair, hold: Hold): Set<string> | null {
   const moved = new Set<string>();
   for (const [arm, stays] of [[pair.from, "first"], [pair.to, "second"]] as const) {

@@ -21,7 +21,7 @@ export class SmilesText {
 
   readonly element = document.createElement("code");
 
-  /** `origin` is where `text` begins in the longer text it is part of, or 0 if it is the whole. */
+  /** `origin` is where `text` starts in the longer text, or 0 if it is the whole. */
   constructor(
     private readonly text: string,
     className = "smiles",
@@ -36,7 +36,7 @@ export class SmilesText {
     return this.text;
   }
 
-  /** Makes the text respond to the pointer; returns a function that stops listening. */
+  /** Attaches pointer handlers and returns a function that removes them. */
   listen(handlers: TextHandlers): () => void {
     const move = (event: PointerEvent) => {
       const offset = this.offsetAt(event.clientX, event.clientY);
@@ -86,7 +86,7 @@ export class SmilesText {
     return null;
   }
 
-  /** Converts a range in the longer text's offsets to this text's; null if outside it. */
+  /** Converts a range from the longer text's offsets, or null if it lies outside. */
   private within(span: Span | null): Span | null {
     if (span === null) {
       return null;
@@ -113,7 +113,7 @@ export class SmilesText {
     return false;
   }
 
-  /** Highlights non-overlapping ranges in cycling colours; null spans are skipped. */
+  /** Highlights the ranges in cycling colours, skipping null ones. */
   highlight(highlights: readonly Highlight[]): void {
     const ordered = highlights
       .map((entry) => ({ span: this.within(entry.span), colour: entry.colour }))

@@ -172,13 +172,13 @@ export function Viewport({ phase, state, geometry, models }: ViewportProps) {
     view?.labelPolarity(polarLabels && charged ? charged.charges : null, polarThreshold);
   }, [view, charged, polarLabels, polarThreshold]);
 
-  // forces are drawn only for the version they were made from, since an arrow that stays where an atom was is worse than none
+  // forces are drawn only for the version they were made from
   const forceable = forceArrows && forces !== null && state !== null && forces.session_id === state.session_id && forces.version === state.version;
   useEffect(() => {
     view?.showForces(forceable ? forces : null, { scale: forceScale, net: netForces, debug });
   }, [view, forceable, forces, forceScale, netForces, debug]);
 
-  // a surface is drawn only for the version it was worked out at, since one that stays where the atoms were is worse than none
+  // a surface is drawn only for the version it was worked out at
   const atVersion = (result: { session_id: string; version: number } | null) =>
     result !== null && state !== null && result.session_id === state.session_id && result.version === state.version;
   const decodedEsp = useMemo(() => (surfaceKind === "esp" && esp && atVersion(esp) ? decodeEsp(esp) : null), [surfaceKind, esp, state]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -260,7 +260,7 @@ export function Viewport({ phase, state, geometry, models }: ViewportProps) {
     view?.showFieldSurface(drawn, surfaceOpacity);
   }, [view, drawn, surfaceOpacity]);
 
-  // an orbital is drawn only for the version it was worked out at, since a surface that stays where the atoms were is worse than none
+  // an orbital is drawn only for the version it was worked out at
   const { selected: shownOrbital, count: shownCount, colouring, isovalue, opacity, display: orbitalDisplay, levelBy, share, combine, style: orbitalStyle, sliceOrbital } = useObservable(models.orbital);
   const orbitalFields = useMemo(() => {
     const asked = fragmentsFor(calcScope, state);
@@ -273,7 +273,7 @@ export function Viewport({ phase, state, geometry, models }: ViewportProps) {
     view?.showOrbitals(orbitalFields, { isovalue, opacity, colouring, debug, display: orbitalDisplay, levelBy, share, combine, style: orbitalStyle });
   }, [view, orbitalFields, isovalue, opacity, colouring, debug, orbitalDisplay, levelBy, share, combine, orbitalStyle]);
 
-  // a slice plane shows one of the densities, whether or not a surface of it is drawn, and is drawn only for the version it was worked out at
+  // the slice plane shows a density whether or not its surface is drawn, for the version it was worked out at
   const sliced = sliceField === "density" ? density : sliceField === "spin" ? spin : sliceField === "intermolecular" ? intermolecular : sliceField === "deformation" ? deformation : sliceField === "elf" ? elf : sliceField === "laplacian" ? laplacian : null;
   const slicedDensity = useMemo(() => (sliced && atVersion(sliced) ? decodeScalarField(sliced) : null), [sliced, state]); // eslint-disable-line react-hooks/exhaustive-deps
   // or a frontier orbital and its degenerate partners, as a probability
@@ -306,7 +306,7 @@ export function Viewport({ phase, state, geometry, models }: ViewportProps) {
         : null,
     [sliceField, sliceOrbitals, sliceAxis, slicePosition, sliceContours, orbitalDisplay, colouring, combine, levelBy, isovalue, share, sliceOrbital],
   );
-  // the potential is worked out for the plane itself, which stays where it was worked out until the next result arrives
+  // the potential is worked out for the plane and stays until the next result arrives
   const decodedPlane = useMemo(() => (sliceField === "potential" && plane && atVersion(plane) ? decodePlane(plane) : null), [sliceField, plane, state]); // eslint-disable-line react-hooks/exhaustive-deps
   const slice = useMemo(
     () =>
@@ -323,7 +323,7 @@ export function Viewport({ phase, state, geometry, models }: ViewportProps) {
     view?.showSlice(slice);
   }, [view, slice]);
 
-  // with Debug on, the value of the field is read where the pointer is on the surface, or on the slice plane if that is nearer
+  // with Debug on, the field value is read under the pointer on the surface or the nearer slice plane
   const [probe, setProbe] = useState<{ left: number; top: number; lines: string[] } | null>(null);
   const probed = decodedEsp ?? decodedDensity;
   useEffect(() => {
@@ -391,7 +391,7 @@ export function Viewport({ phase, state, geometry, models }: ViewportProps) {
     };
   }, [view, debug, probed, decodedBasins, elements, decodedLaplacian, decodedDeformation, mapSide, mapOrbitals, dual, frontierOrbitals, decodedNci, decodedEsp, decodedSlice, decodedPlane, orbitalDrawing, drawn, surfaceKind, sliceField, sliceAxis]);
 
-  // the hydrogen bond the scan is on is drawn from where its atoms are now, so it is redrawn as they move
+  // the scanned hydrogen bond follows its atoms as they move
   const bond = useObservable(models.hydrogenBond);
   useEffect(() => {
     view?.showHydrogenBond(debug ? bond : null);
@@ -403,7 +403,7 @@ export function Viewport({ phase, state, geometry, models }: ViewportProps) {
     view?.showMoleculeNumbers(debug ? numbered : []);
   }, [view, debug, numbered, state]);
 
-  // a result says where the strain was at the version it was made from, so it is only drawn while the session is still there
+  // strain is drawn only while the session is at the version it was made from
   const markable = strain && isCurrent(geometry, state);
   useEffect(() => {
     view?.setStrain(markable ? geometry : null);
@@ -437,7 +437,7 @@ export function Viewport({ phase, state, geometry, models }: ViewportProps) {
     };
   }, [view, camera, saveCamera]);
 
-  // the move tool only tints the atoms, and the rotate tool shows no torsion; the select tool marks them all
+  // move only tints atoms, rotate shows no torsion, select marks them all
   useEffect(() => {
     view?.setTorsion(tool === "move" || tool === "rotate" ? null : torsion);
   }, [view, torsion, tool]);
@@ -446,7 +446,7 @@ export function Viewport({ phase, state, geometry, models }: ViewportProps) {
     view?.setAngle(tool === "move" ? null : angle);
   }, [view, angle, tool]);
 
-  // the pi systems marked in the viewport: the label of the ring the Inspector shows, and every cloud turned on
+  // the pi systems marked: the shown ring's label and every cloud turned on
   const { chemistry } = models.chemistry;
   useEffect(() => {
     if (!view || !index || !chemistry) {
@@ -492,7 +492,7 @@ export function Viewport({ phase, state, geometry, models }: ViewportProps) {
     view?.setPivot(pivot, point);
   }, [view, pivot, point]);
 
-  // the axle the molecule is turned about is a bond clicked with the rotate tool, which lasts only while it is turning the molecule
+  // the axle is a bond clicked with the rotate tool, only while turning
   const turning = tool === "rotate" && rotateTarget === "molecule";
   useEffect(() => {
     if (!turning && axis !== null) {
@@ -520,9 +520,9 @@ export function Viewport({ phase, state, geometry, models }: ViewportProps) {
     if (!view || !index) {
       return;
     }
-    // the ends of a hovered bond are tinted as the SMILES marks them, but only while nothing is selected, as the Inspector does
+    // hovered bond ends are tinted as the SMILES marks them, only while nothing is selected
     const bond = hovered?.kind === "bond" && selected.items.length === 0 ? index.bonds.get(hovered.id) : undefined;
-    // turning in a molecule leaves one side where it is, which is shown so that the Hold choice can be seen
+    // turning in a molecule leaves one side fixed, shown for the Hold choice
     const turned = tool === "rotate" && rotateTarget === "internal" && selected.items.length === 1 ? selected.items[0] : undefined;
     const turnedBond = turned?.kind === "bond" ? index.bonds.get(turned.id) : undefined;
     const pair = turned?.kind === "atom" ? (angle?.centre === turned.id ? angle : defaultPair(index, turned.id)) : null;
@@ -572,7 +572,7 @@ export function Viewport({ phase, state, geometry, models }: ViewportProps) {
       },
       updateSelectionArea: setSelectionArea,
       releaseSelectionArea: (all) => {
-        // the rectangle selects from one molecule, the one of the first thing in it, and leaves what is behind that in others
+        // the rectangle selects from the first item's molecule only
         const [first] = all;
         if (first === undefined) {
           return;
@@ -596,7 +596,7 @@ export function Viewport({ phase, state, geometry, models }: ViewportProps) {
       ringSize: (size) => tools.ringSizeTo(size),
       // picking an atom up selects it, so the Inspector shows where it is while it moves
       dragStart: (id) => {
-        // an atom of what is selected already, such as a molecule or a ring, is carried with it and does not take its place
+        // an atom of something already selected is carried with it, not picked on its own
         if (!index.members(selection.get().items).atoms.has(id)) {
           selection.select({ kind: "atom", id });
         }

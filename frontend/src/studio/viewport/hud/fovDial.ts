@@ -18,30 +18,20 @@ const SLIDER_HALF = 40;
 /** The radius of the slider's handle, in CSS pixels. */
 const SLIDER_HANDLE = 6;
 
-/**
- * The slider handle's offset for a field of view; logarithmic, so a step changes the view by about the same anywhere.
- *
- * @param fov vertical field of view, in degrees
- * @returns CSS pixels right of the centre
- */
+/** The slider handle's offset in CSS pixels for a field of view in degrees; logarithmic. */
 export function sliderOffsetOfFov(fov: number): number {
   const clamped = Math.max(MIN_FOV, Math.min(MAX_FOV, fov));
   const fraction = Math.log(clamped / MIN_FOV) / Math.log(MAX_FOV / MIN_FOV);
   return (fraction * 2 - 1) * SLIDER_HALF;
 }
 
-/**
- * The field of view for a slider offset; the inverse of {@link sliderOffsetOfFov}.
- *
- * @param dx CSS pixels right of the centre
- * @returns degrees, clamped to the camera's range
- */
+/** The inverse of {@link sliderOffsetOfFov}, in degrees clamped to the camera's range. */
 export function fovOfSliderOffset(dx: number): number {
   const fraction = (Math.max(-SLIDER_HALF, Math.min(SLIDER_HALF, dx)) / SLIDER_HALF + 1) / 2;
   return MIN_FOV * Math.pow(MAX_FOV / MIN_FOV, fraction);
 }
 
-/** A camera dot, a cone opening upwards from it as wide as the field of view, and a slider below that sets the width; both can be dragged. */
+/** A cone as wide as the field of view, with a slider below it; both can be dragged. */
 export class FovDial extends HudDial {
   private readonly coneFill = this.material();
   private readonly coneEdges = this.material();
@@ -52,9 +42,9 @@ export class FovDial extends HudDial {
   private readonly coneArc: Mesh = new Mesh(new CircleGeometry(1, 3), this.coneEdges);
   private readonly coneSides = [new Mesh(new PlaneGeometry(1.5, CONE_REACH), this.coneEdges), new Mesh(new PlaneGeometry(1.5, CONE_REACH), this.coneEdges)];
   private readonly handleMark = new Mesh(new CircleGeometry(SLIDER_HANDLE, 16), this.sliderHandle);
-  /** The field of view the cone is built for; null before it is built. */
+  /** Null before the cone is built. */
   private coneBuiltFor: number | null = null;
-  /** The field of view last drawn, which sets the cone's width for hit tests. */
+  /** The field of view last drawn, in degrees. */
   private fov = 50;
 
   constructor() {
@@ -78,13 +68,7 @@ export class FovDial extends HudDial {
     this.scene.add(track, this.handleMark);
   }
 
-  /**
-   * What a press on the dial takes hold of.
-   *
-   * @param dx right of the dial's centre, in pixels
-   * @param dy above the dial's centre, in pixels
-   * @returns `"fov"` on the slider, `"cone"` on the cone, otherwise null
-   */
+  /** The part a press takes hold of, or null; offsets are in pixels from the centre. */
   hit(dx: number, dy: number): HudHandle | null {
     if (Math.abs(dy - SLIDER_Y) <= SLIDER_HANDLE + 3 && Math.abs(dx) <= SLIDER_HALF + SLIDER_HANDLE + 2) {
       return "fov";
@@ -92,7 +76,7 @@ export class FovDial extends HudDial {
     return this.onCone(dx, dy) ? "cone" : null;
   }
 
-  /** Whether a press is on the cone, with slack beyond its edges so a thin cone can be grabbed. */
+  /** Whether a press is on the cone, with slack so a thin cone can be grabbed. */
   private onCone(dx: number, dy: number): boolean {
     const x = dx - APEX.x;
     const y = dy - APEX.y;
@@ -105,18 +89,13 @@ export class FovDial extends HudDial {
     return Math.atan2(Math.abs(x), y) <= half + slack;
   }
 
-  /**
-   * The field of view whose cone edge passes through a point: the farther from the middle line, the wider.
-   *
-   * @param point from the dial's centre
-   * @returns degrees, clamped to the camera's range
-   */
+  /** The field of view in degrees whose cone edge passes through a point from the centre. */
   fovOfCone(point: HudPoint): number {
     const angle = Math.atan2(Math.abs(point.x - APEX.x), point.y - APEX.y);
     return Math.max(MIN_FOV, Math.min(MAX_FOV, (angle * 360) / Math.PI));
   }
 
-  /** Sets the cone and the slider's handle for the camera's field of view. */
+  /** Sets the cone and slider handle to the camera's field of view. */
   override update(camera: PerspectiveCamera): void {
     const fov = camera.fov;
     this.fov = fov;

@@ -27,7 +27,7 @@ export const ORBITAL_KINDS: readonly { value: OrbitalKind; label: string; title:
   { value: "rohf", label: "Hartree-Fock (ROHF)", title: "Restricted open-shell Hartree-Fock: one set of orbitals, with one electron in the singly occupied ones" },
 ];
 
-/** What the orbitals are of: the whole session as one molecule, each molecule separately, or one molecule. */
+/** What the orbitals are of: the whole session, each molecule, or one molecule. */
 export type OrbitalScope = { kind: "all" } | { kind: "each" } | { kind: "one"; atom: string };
 
 /** The whole session as one molecule. */
@@ -38,7 +38,7 @@ export interface OrbitalChoice {
   spin: "restricted" | "alpha" | "beta";
   /** Distance above the highest occupied orbital: 0 for it, 1 for the next, -1 for the one below. */
   offset: number;
-  /** Whether this is the frontier of every set (HOMO and below, LUMO and above, as many each as the count); spin and offset are then unused. */
+  /** Whether this is the frontier of every set; spin and offset are then unused. */
   frontier?: boolean;
 }
 
@@ -48,7 +48,7 @@ export type OrbitalColouring = "phase" | "character" | "type" | "class" | "energ
 export interface OrbitalState {
   /** Null if none is shown. */
   selected: OrbitalChoice | null;
-  /** How many orbitals are drawn outward from the chosen one; null for every one on that side of the gap, up to {@link MAX_SHOWN}. */
+  /** How many orbitals are drawn outward from the chosen one; null for all up to {@link MAX_SHOWN}. */
   count: number | null;
   colouring: OrbitalColouring;
   /** The orbital value at the surface, in bohr^-3/2; surfaces are drawn at plus and minus this. */
@@ -56,7 +56,7 @@ export interface OrbitalState {
   /** From nearly clear to solid. */
   opacity: number;
   display: OrbitalDisplay;
-  /** How the level of an amplitude surface is chosen; probability surfaces are always chosen by share. */
+  /** How the level of an amplitude surface is chosen; probability surfaces always use a share. */
   levelBy: LevelBy;
   /** The percentage of the orbital the surface holds, where chosen by share. */
   share: number;
@@ -88,10 +88,10 @@ export function sameScope(first: OrbitalScope, second: OrbitalScope): boolean {
   return first.kind === second.kind && (first.kind !== "one" || first.atom === (second as { atom: string }).atom);
 }
 
-/** A surface shows the amplitude as positive and negative lobes, or the probability (squared amplitude) as nested shells holding half and then the chosen share. */
+/** Amplitude as positive and negative lobes, or probability as nested shells. */
 export type OrbitalDisplay = "amplitude" | "probability";
 
-/** Several orbitals drawn at once: each as its own surface; summed into one probability drawn as shells; or merged into one surface wherever any reaches its level, coloured by the largest orbital there. */
+/** Several orbitals drawn separately, summed into shells, or merged into one surface coloured by the largest. */
 export type OrbitalCombine = "separate" | "sum" | "union";
 
 /** Solid skins, or outlines where the surfaces cross evenly spaced planes. */
@@ -100,7 +100,7 @@ export type OrbitalStyle = "solid" | "outline";
 /** Whether a surface level is a value of the orbital or the share of it the surface holds. */
 export type LevelBy = "isovalue" | "share";
 
-/** Which orbital is drawn in the scene, and how; not persisted, since an orbital belongs to one structure. */
+/** Which orbital is drawn, and how; not persisted. */
 export class OrbitalModel extends Observable<OrbitalState> {
   constructor() {
     super({ selected: null, count: 1, colouring: "phase", isovalue: DEFAULT_ISOVALUE, opacity: DEFAULT_OPACITY, display: "amplitude", levelBy: "isovalue", share: DEFAULT_SHARE, combine: "separate", style: "solid", sliceOrbital: 0 });
@@ -112,7 +112,7 @@ export class OrbitalModel extends Observable<OrbitalState> {
     }
   }
 
-  /** Chooses one orbital and resets the count to one, since counting outward would otherwise redraw mostly the same orbitals. */
+  /** Chooses one orbital and resets the count to one. */
   pick(selected: OrbitalChoice): void {
     const state = this.get();
     if (!sameOrbital(state.selected, selected) || state.count !== 1) {

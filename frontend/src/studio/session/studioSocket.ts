@@ -51,7 +51,7 @@ export class StudioError extends Error {
 
 export interface StudioSocketOptions {
   url?: string;
-  /** How long the connection may stay quiet before it is pinged. Zero turns pinging off. */
+  /** How long the connection may be quiet before a ping; zero disables pinging. */
   keepAliveMs?: number;
   /** How long to wait for a reply before giving up on it. */
   requestTimeoutMs?: number;
@@ -63,7 +63,7 @@ export interface StudioSocketOptions {
   onReady?: (ready: SessionReady) => void;
   /** Told when the connection drops, before a reconnect is scheduled. */
   onDrop?: (reason: string) => void;
-  /** Told when the server greets the connection speaking another protocol, after which the socket gives up on it. */
+  /** Called when the server speaks another protocol; the socket then gives up. */
   onIncompatible?: (error: StudioError) => void;
 }
 
@@ -85,7 +85,7 @@ const DEFAULTS = {
 /** Every message, whatever its type, reaches a listener subscribed to this. */
 export const ANY = "*";
 
-/** The Studio editing channel: sends typed messages, matches replies, and reconnects if dropped. */
+/** The Studio editing channel: sends typed messages, matches replies and reconnects. */
 export class StudioSocket {
   private readonly url: string;
   private readonly options: Required<Omit<StudioSocketOptions, "url" | "onReady" | "onDrop" | "onIncompatible">> &
@@ -154,7 +154,7 @@ export class StudioSocket {
     this.socket = null;
   }
 
-  /** Subscribes to a type of message, or to {@link ANY} for all; returns the unsubscribe function. */
+  /** Subscribes to a message type, or to {@link ANY}; returns the unsubscribe function. */
   on<T extends ServerEnvelope>(type: string, listener: (message: T) => void): () => void {
     const held = listener as (message: ServerEnvelope) => void;
     const forType = this.listeners.get(type) ?? new Set();
@@ -216,7 +216,7 @@ export class StudioSocket {
     return this.request<SessionState>("session.open", payload, "session.state");
   }
 
-  /** Asks for the authoritative state of a session, after a reconnect or a gap in the sequence. */
+  /** Asks for the session's authoritative state, after a reconnect or a sequence gap. */
   resync(sessionId: string, sinceVersion: number): Promise<SessionState> {
     return this.request<SessionState>(
       "session.resync",
@@ -225,7 +225,7 @@ export class StudioSocket {
     );
   }
 
-  /** Replaces a session's structure with the molecule a SMILES describes; a stale `baseVersion` answers with a conflict. */
+  /** Replaces the structure with the molecule a SMILES describes; a stale `baseVersion` gets a conflict. */
   submitSmiles(sessionId: string, baseVersion: number, smiles: string): Promise<SessionState | SessionConflict> {
     return this.request<SessionState | SessionConflict>(
       "smiles.submit",
@@ -310,7 +310,7 @@ export class StudioSocket {
     return this.graphEdit("atom.delete", sessionId, baseVersion, { atoms, hydrogens });
   }
 
-  /** Gives atoms the hydrogens that fill their valence; atoms whose valence the server does not know are left alone. */
+  /** Gives atoms the hydrogens that fill their valence; atoms with unknown valence are skipped. */
   fillValences(sessionId: string, baseVersion: number, atoms: string[]): Promise<GraphEditAck | SessionConflict> {
     return this.graphEdit("atom.fill", sessionId, baseVersion, { atoms });
   }
@@ -403,7 +403,7 @@ export class StudioSocket {
    *
    * @param model `rhf`, `uhf` or `rohf`, or `mulliken` for the server's choice
    * @param fragments an atom of each molecule to calculate alone; empty for the whole session
-   * @param spins multiplicity by an atom of each molecule, with the whole session under the empty string
+   * @param spins multiplicity by an atom of each molecule; the whole session is under `""`
    */
   requestOrbitals(sessionId: string, model: string, fragments: readonly string[], spins: Readonly<Record<string, number>>): Promise<OrbitalsRequestAck> {
     return this.request<OrbitalsRequestAck>("orbitals.request", { session_id: sessionId, model, fragments, multiplicities: spins }, "orbitals.request.ack");
@@ -457,7 +457,7 @@ export class StudioSocket {
     return this.request<ScalarRequestAck>("scalar.request", { session_id: sessionId, field, model, ...(fragment ? { fragment } : {}), ...(multiplicity !== null ? { multiplicity } : {}) }, "scalar.request.ack");
   }
 
-  /** Requests electron counts for the session and each molecule; answered by the acknowledgement itself. */
+  /** Asks for electron counts of the session and each molecule; the acknowledgement carries them. */
   requestElectrons(sessionId: string): Promise<ElectronsAck> {
     return this.request<ElectronsAck>("electrons.request", { session_id: sessionId }, "electrons.request.ack");
   }
@@ -492,7 +492,7 @@ export class StudioSocket {
     );
   }
 
-  /** Asks for a session's optimisation to stop, after which it ends with a `cancelled` result. */
+  /** Asks the server to stop an optimisation, which ends with a `cancelled` result. */
   cancelOptimise(sessionId: string): Promise<OptimiseCancelAck> {
     return this.request<OptimiseCancelAck>("optimise.cancel", { session_id: sessionId }, "optimise.cancel.ack");
   }
@@ -623,7 +623,7 @@ export class StudioSocket {
 
     this.options.onDrop?.(reason);
 
-    // the backoff grows with each failed attempt, so a server that is down is not hammered
+    // back off longer after each failed attempt, so a down server is not hammered
     const wait = Math.min(this.options.minRetryMs * 2 ** this.attempt, this.options.maxRetryMs);
     this.attempt += 1;
     this.retry = setTimeout(() => {
@@ -657,7 +657,7 @@ function mismatch(server: number): StudioError {
   return new StudioError("PROTOCOL_MISMATCH", `This page speaks protocol ${PROTOCOL_VERSION} and the server speaks ${server}. ${advice}`);
 }
 
-/** Where the page's own host serves the channel, which the dev server proxies to the backend. */
+/** The channel's URL on the page's host, proxied by the dev server to the backend. */
 function defaultUrl(): string {
   if (typeof location === "undefined") {
     throw new StudioError("NO_URL", "There is no page to take a URL from, so one must be given");

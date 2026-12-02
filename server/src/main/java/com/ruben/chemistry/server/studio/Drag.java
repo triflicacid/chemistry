@@ -75,11 +75,10 @@ final class Drag
     }
 
     /**
-     * Moves atoms to the given positions; a later move of an atom overrides an earlier one.
+     * Later moves of the same atom override earlier ones; nothing moves if any move is invalid.
      *
      * @return whether any atom was not already where it was sent
-     * @throws StudioEditException with {@code UNKNOWN_ID} for an atom that is not held, {@code LOCKED} for one that is
-     *     locked, and {@code INVALID_MESSAGE} for a position that is not finite; no atom is moved
+     * @throws StudioEditException if an atom is unknown or locked, or a position is not finite
      */
     boolean move(List<Move> moves)
     {
@@ -117,7 +116,7 @@ final class Drag
 
     /**
      * @param to the full pose, not a change to the current one
-     * @throws StudioEditException with {@code INVALID_MESSAGE} if the pose is not finite or its rotation has no length
+     * @throws StudioEditException if the pose is not finite or its rotation has no length
      */
     boolean transform(Pose to)
     {
@@ -183,7 +182,7 @@ final class Drag
         return Optional.of(new Edit(then, now, posed ? poseThen : null, posed ? pose : null, null, null, Set.of(), label, System.currentTimeMillis()));
     }
 
-    /** @throws StudioEditException with {@code LOCKED} if an atom the drag moved has been locked since */
+    /** @throws StudioEditException if an atom the drag moved is now locked */
     Cancelled cancel()
     {
         for (String id : uncommitted.keySet())

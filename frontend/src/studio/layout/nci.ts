@@ -17,7 +17,7 @@ const LEFT_OUT = 100;
 export interface DecodedNci {
   /** Reduced density gradient (dimensionless). */
   gradient: Float32Array;
-  /** Electron density in electrons/bohr³, negative where density is drawn together across the contact. */
+  /** Electron density in electrons/bohr³; negative where density is drawn together across the contact. */
   signed: Float32Array;
   shape: GridShape;
 }

@@ -16,7 +16,7 @@ export interface Activity {
   failed: boolean;
   /** Whether the request cannot be done, which is not an error. */
   warning?: boolean;
-  /** Whether the message has line breaks and spacing that mean something, as a SMILES error's caret does. */
+  /** Whether line breaks and spacing are meaningful, as for a SMILES error's caret. */
   preformatted?: boolean;
 }
 
@@ -34,7 +34,7 @@ export type EditResult =
 /** An optimisation the server is running. */
 export interface Optimising {
   iteration: number;
-  /** The value being minimised at each step the server has reported, which is only some of them. */
+  /** The value being minimised at each reported step; only some steps are reported. */
   history: EnergyStep[];
 }
 

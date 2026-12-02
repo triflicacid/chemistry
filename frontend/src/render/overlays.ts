@@ -14,7 +14,7 @@ const PI_LOBE_START = 0.15;
 const PI_CLOUD_WIDTH = 0.22;
 const PI_CLOUD_THICKNESS = 0.1;
 
-/** Builds a system's pi cloud as lozenges, leaving out any over a bond with a hidden end (`shown` is by site index). */
+/** Builds a system's pi cloud as lozenges; `shown` flags visible sites by index. */
 export function piCloud(kit: Primitives, system: Conjugation3D, point: (index: number) => Vector3, shown: boolean[]): Mesh[] {
   const blobs: Mesh[] = [];
   for (const cloud of system.clouds) {
@@ -33,7 +33,7 @@ export function piCloud(kit: Primitives, system: Conjugation3D, point: (index: n
   return blobs;
 }
 
-/** Builds the p orbital on each atom of a system, skipping hidden atoms (`shown` is by site index). */
+/** Builds the p orbital on each shown atom of a system; `shown` is by site index. */
 export function piOrbitals(kit: Primitives, system: Conjugation3D, point: (index: number) => Vector3, shown: boolean[]): Mesh[] {
   const lobes: Mesh[] = [];
   for (const orbital of system.orbitals) {
@@ -66,7 +66,7 @@ export function piLabel(kit: Primitives, system: Conjugation3D, point: (index: n
   return note;
 }
 
-/** Builds a translucent ellipsoid with half-axes `along` (a vector), `width` and `thickness` (along `normal`, null for a round lobe). */
+/** Builds a translucent ellipsoid; `normal` is the flattening direction, null for a round lobe. */
 export function blob(kit: Primitives, centre: Vector3, along: Vector3, normal: Vector3 | null, width: number, thickness: number): Mesh {
   const mesh = new Mesh(
     kit.sphereGeometry,
@@ -94,7 +94,7 @@ function sideways(axis: Vector3): Vector3 {
   return new Vector3().crossVectors(axis, helper).normalize();
 }
 
-/** Builds a labelled arc between two bonds at the vertex atom `middle`; nothing if they are collinear. */
+/** Builds a labelled arc between two bonds at the vertex `middle`, or nothing if they are collinear. */
 export function angleArc(kit: Primitives, middle: Vector3, a: Vector3, b: Vector3, text: string): Object3D[] {
   const u = a.clone().sub(middle).normalize();
   const v = b.clone().sub(middle).normalize();

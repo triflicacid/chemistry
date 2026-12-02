@@ -20,7 +20,7 @@ const LENGTH_LABEL_BONDS = 12;
 /** The colour marking strain. */
 const STRAIN_COLOUR = "#ff2a2a";
 
-/** The halo colour of a mildly strained atom, blending to {@link STRAIN_COLOUR} as strain grows. */
+/** The halo colour of a mildly strained atom; it blends to {@link STRAIN_COLOUR}. */
 const MILD_STRAIN_COLOUR = new Color("#ffc233");
 
 /** Strain, in tolerances, at which an atom's halo reaches full strength. */
@@ -60,7 +60,7 @@ export class Annotations {
     this.systemMarks = null;
   }
 
-  /** Shows pi systems as the viewer does: the cloud over each one's bonds and its summary label at the middle, where asked. */
+  /** Shows the pi-system clouds and their summary labels, where asked. */
   setSystems(systems: readonly SystemView[]): void {
     this.systemsShown = systems;
     this.drawSystem();
@@ -115,13 +115,13 @@ export class Annotations {
     this.drawStrain();
   }
 
-  /** Marks a torsion: the two bonds to its reference atoms, their names, and its angle at the middle of the central bond; null for none. */
+  /** Marks a torsion with its reference bonds, names and angle; null for none. */
   setTorsion(torsion: TorsionView | null): void {
     this.torsionShown = torsion;
     this.drawLengths();
   }
 
-  /** Marks an angle: its bonds, end-atom names and size inside it, plus its plane when debugging; null for none. */
+  /** Marks an angle with its bonds, names and size, and its plane when debugging; null for none. */
   setAngle(angle: AngleView | null): void {
     this.angleShown = angle;
     this.drawLengths();
@@ -261,7 +261,7 @@ export class Annotations {
     }
   }
 
-  /** The sheet, in the molecule's own frame, in which the angle at `centre` between the bonds to `from` and `to` opens and closes. */
+  /** The sheet, in the molecule's frame, in which the angle at `centre` opens and closes. */
   private anglePlane(centre: Vector3, from: Vector3, to: Vector3): Mesh {
     const normal = planeNormal(from.clone().sub(centre), to.clone().sub(centre));
     const size = 2 * Math.max(from.distanceTo(centre), to.distanceTo(centre)) + 1;
@@ -293,7 +293,7 @@ export class Annotations {
         if (!node) {
           continue;
         }
-        // strain is in tolerances and six is as strained as is worth telling apart: a faint amber halo that grows, brightens and turns solid red
+        // strain is in tolerances; six or more is a solid red halo, less a fainter amber one
         const amount = Math.min(1, strain / STRAIN_SATURATED);
         const halo = new Mesh(
           this.kit.sphereGeometry,

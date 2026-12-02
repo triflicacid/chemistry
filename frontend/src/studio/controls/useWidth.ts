@@ -3,7 +3,7 @@ import {type RefObject, useEffect, useRef, useState} from "react";
 /** How narrow a chart is allowed to get, in pixels. */
 const LEAST = 200;
 
-/** Keeps track of how wide an element is, for a chart drawn in pixels; returns a ref for the element and its width. */
+/** Tracks an element's width in pixels; returns a ref for the element and the width. */
 export function useWidth<T extends HTMLElement>(initial: number): [RefObject<T | null>, number] {
   const box = useRef<T | null>(null);
   const [width, setWidth] = useState(initial);

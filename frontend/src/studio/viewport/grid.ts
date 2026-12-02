@@ -15,7 +15,7 @@ export const GRID_SPACING = 1;
 /** How far a single-plane square grid reaches from its centre, in angstroms. */
 export const GRID_EXTENT = 30;
 
-/** Reach of each square grid when all three planes are drawn, in angstroms; smaller so three sheets stay legible. */
+/** Reach in angstroms of each square grid when all three planes are drawn. */
 export const GRID_ALL_EXTENT = 10;
 
 /** Radius of a polar grid's outermost sphere, in angstroms; small because each sphere is a full wireframe. */
@@ -94,7 +94,7 @@ export function onPlane(plane: GridPlane, u: number, v: number): Point {
 }
 
 /**
- * Every fading piece of a grid: square lines every {@link GRID_SPACING} (stronger every {@link GRID_MAJOR_EVERY}), or polar spheres with poles on the scene's y axis.
+ * Every fading piece of a grid: square lines, or polar spheres with poles on the scene's y axis.
  * `choice` is ignored for a polar grid.
  */
 export function gridSegments(kind: GridKind, choice: GridPlaneChoice): GridSegment[] {
@@ -226,7 +226,7 @@ function piece(from: Point, to: Point, strength: number, colour: number, extent:
   };
 }
 
-/** Builds an unpickable, transparent, depth-less grid about the origin; the caller disposes its geometry and material. */
+/** Builds an unpickable, transparent grid about the origin; the caller disposes its geometry and material. */
 export function buildGrid(kind: GridKind, choice: GridPlaneChoice): LineSegments {
   const segments = gridSegments(kind, choice);
   const positions = new Float32Array(segments.length * 6);

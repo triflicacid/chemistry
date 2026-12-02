@@ -6,10 +6,10 @@ const NS = "http://www.w3.org/2000/svg";
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 20;
 
-/** How far the pointer may move with the button down before a click becomes a drag, in pixels. */
+/** Pixels the pointer may move with the button down before a click becomes a drag. */
 const DRAG_THRESHOLD = 4;
 
-/** How far outside an atom or bond the pointer may stray before it is no longer over it, in pixels. */
+/** Pixels the pointer may stray outside a part and still count as over it. */
 const HOVER_SLACK = 12;
 
 interface Drag {
@@ -109,7 +109,7 @@ export class SvgView implements MoleculeView {
 
   private over(event: PointerEvent): void {
     const target = this.pick(event.target);
-    // leaving onto the bare canvas is left to move(), which allows the pointer some slack
+    // move() handles leaving onto the bare canvas, with some slack
     if (!target || target.handle === this.current?.handle) {
       return;
     }
@@ -177,7 +177,7 @@ export class SvgView implements MoleculeView {
     }
   }
 
-  /** A drawing the server made knows nothing of the molecule beyond what its metadata says. */
+  /** A server drawing knows only what its metadata says. */
   describe(): [string, string][] {
     return [];
   }
@@ -229,7 +229,7 @@ export class SvgView implements MoleculeView {
     };
   }
 
-  /** Keeps the hover going while the pointer stays near the part it is over, and ends it when it strays. */
+  /** Keeps the hover while the pointer is near the part, and ends it when it strays. */
   private track(event: PointerEvent): void {
     if (!this.current) {
       return;

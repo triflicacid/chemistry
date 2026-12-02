@@ -32,7 +32,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class StudioSocketEndpointTest
 {
-    /** The protocol prefix of every message. */
     private static final String PROTOCOL = "\"protocol_version\": 35, ";
 
     @RegisterExtension
@@ -883,7 +882,7 @@ class StudioSocketEndpointTest
         Map<String, Object> opened = collector.nextJson();
         String sessionId = (String) opened.get("session_id");
 
-        // a drag is several patches and one commit, so one undo step
+        // a drag is many patches and one commit
         socket.sendText(transform(sessionId, 1, false, 1, 0, 0, 2), true).join();
         collector.next();
         socket.sendText(transform(sessionId, 2, true, 2, 0, 0, 3), true).join();
@@ -1034,7 +1033,7 @@ class StudioSocketEndpointTest
         socket.sendText(patch(sessionId, 2, false, atom, 5, 5, 5, 3), true).join();
         socket.sendText(patch(sessionId, 3, true, atom, 6, 6, 6, 4), true).join();
 
-        // acknowledgements first, then the one result
+        // acknowledgements come before the result
         for (int ack = 0; ack < 3; ack++)
         {
             assertThat(collector.nextJson()).containsEntry("type", "atom.patch.ack");
@@ -1076,7 +1075,7 @@ class StudioSocketEndpointTest
         assertThat(list(result, "atoms")).isNotEmpty();
         assertThat(result.get("saved_molecule_id")).isNotNull();
 
-        // an optimisation is one edit, so one undo reverts it
+        // one undo reverts the whole optimisation
         socket.sendText(history("edit.undo", sessionId, 3, 4), true).join();
         Map<String, Object> undone = collector.nextJson();
         assertThat(undone).containsEntry("type", "edit.applied").containsEntry("version", 4L);
@@ -1290,7 +1289,7 @@ class StudioSocketEndpointTest
         assertThat(collector.nextJson().get("saved_molecule_id")).isNotNull();
     }
 
-    /** Avoids waiting on a quantum calculation. */
+    /** A charge model that gives every site zero charge. */
     private static final class NoCharge implements PartialChargeModel
     {
         @Override
@@ -1312,7 +1311,7 @@ class StudioSocketEndpointTest
         }
     }
 
-    /** Uses a store with no session grace window. */
+    /** Creates a store whose sessions expire at once. */
     private StudioSessionStore expiringAtOnce()
     {
         StudioSessionStore expiring = new StudioSessionStore(Duration.ZERO, Clock.systemUTC());
@@ -1375,7 +1374,7 @@ class StudioSocketEndpointTest
                 + "\", \"base_version\": " + baseVersion + ", \"atoms\": [\"" + atom + "\"], \"locked\": " + locked + "}";
     }
 
-    /** A {@code molecule.transform} message that translates without rotating. */
+    /** A {@code molecule.transform} message that only translates. */
     private static String transform(String sessionId, long baseVersion, boolean commit, double x, double y, double z, int sequence)
     {
         return "{" + PROTOCOL + "\"type\": \"molecule.transform\", \"sequence\": " + sequence + ", \"session_id\": \"" + sessionId
@@ -1383,7 +1382,7 @@ class StudioSocketEndpointTest
                 + ", \"z\": " + z + "}, \"rotation\": {\"x\": 0, \"y\": 0, \"z\": 0, \"w\": 1}}";
     }
 
-    /** A {@code camera.set} message; {@code fov} is in degrees. */
+    /** A {@code camera.set} message with the field of view in degrees. */
     private static String camera(String sessionId, int sequence, double fov)
     {
         return "{" + PROTOCOL + "\"type\": \"camera.set\", \"sequence\": " + sequence + ", \"session_id\": \"" + sessionId
@@ -1391,7 +1390,7 @@ class StudioSocketEndpointTest
                 + ", \"roll\": 15}";
     }
 
-    /** The camera state expected after {@link #camera(String, int, double)}; {@code fov} is in degrees. */
+    /** The camera state a {@code camera.set} message produces, with the field of view in degrees. */
     private static Map<String, Object> cameraState(double fov)
     {
         return Map.of(
@@ -1401,7 +1400,7 @@ class StudioSocketEndpointTest
                 "roll", 15.0);
     }
 
-    /** A {@code bond.length} or {@code bond.torsion} message; {@code fields} are raw JSON members. */
+    /** A bond edit message whose {@code fields} are raw JSON members. */
     private static String bondEdit(String type, String sessionId, long baseVersion, int sequence, String fields)
     {
         return "{" + PROTOCOL + "\"type\": \"" + type + "\", \"sequence\": " + sequence + ", \"session_id\": \"" + sessionId
@@ -1420,7 +1419,7 @@ class StudioSocketEndpointTest
                 + "\", \"base_version\": " + baseVersion + "}";
     }
 
-    /** Skips progress messages and returns the next {@code optimise.result}. */
+    /** Returns the next {@code optimise.result}, ignoring progress messages. */
     private static Map<String, Object> untilResult(Collector collector) throws InterruptedException
     {
         Map<String, Object> message = collector.nextJson();

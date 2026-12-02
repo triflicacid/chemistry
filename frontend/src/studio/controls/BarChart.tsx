@@ -6,7 +6,7 @@ export interface BarPart {
   name: string;
   /** Its size, which is negative if it hangs below the baseline. */
   value: number;
-  /** Which of the chart's colours it is drawn in, which belongs to what the part is and not to where it sits. */
+  /** The chart colour, set by what the part is and not where it sits. */
   slot: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 }
 
@@ -31,7 +31,7 @@ export interface BarChartProps {
   onSelect?: (key: string) => void;
   /** The bars to pick out, which are drawn with an outline. */
   picked?: ReadonlySet<string>;
-  /** Whether to list what the parts are beneath the chart, which is wanted wherever a bar has more than one. */
+  /** Whether to list the parts beneath the chart. */
   legend?: boolean;
   /** How tall the chart is, in pixels. */
   height?: number;
@@ -39,7 +39,7 @@ export interface BarChartProps {
 
 const MARGIN = { left: 48, right: 10, top: 8, bottom: 56 };
 
-/** How wide a bar is at most, in pixels, however few there are, so that a bar stays thin. */
+/** The widest a bar may be, in pixels. */
 const THICKEST = 28;
 
 /** How much of its slot a bar fills. */
@@ -64,7 +64,7 @@ export function BarChart({ label, bars, yTitle, formatY = defaultFormat, onSelec
   const slot = inner.w / bars.length;
   const thickness = Math.min(THICKEST, slot * FILL);
   const y = (value: number) => MARGIN.top + (top > bottom ? (1 - (value - bottom) / (top - bottom)) * inner.h : inner.h / 2);
-  // every label is drawn where the bars are wide enough, and every few where they are not, so that they do not run into one another
+  // label every bar if there is room, otherwise every few, so labels do not overlap
   const every = Math.max(1, Math.ceil(14 / slot));
   const legendParts = [...new Map(bars.flatMap((bar) => bar.parts).map((part) => [part.name, part])).values()];
 

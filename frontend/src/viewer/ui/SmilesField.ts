@@ -78,7 +78,7 @@ export class SmilesField {
     });
   }
 
-  /** Goes back to showing the text; a blank one stays open, as there is nothing to show. */
+  /** Shows the text again; a blank field stays open. */
   private close(): void {
     if (this.busy || this.display.value === "") {
       return;

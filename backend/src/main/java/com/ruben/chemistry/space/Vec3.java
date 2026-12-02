@@ -91,7 +91,7 @@ public record Vec3(double x, double y, double z)
     {
         Vec3 a = first.minus(second).normalised();
         Vec3 b = third.minus(second).normalised();
-        return Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, a.dot(b)))));
+        return Math.toDegrees(Math.acos(Math.clamp(a.dot(b), -1, 1)));
     }
 
     /**

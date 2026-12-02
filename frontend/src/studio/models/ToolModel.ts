@@ -10,7 +10,7 @@ export type Tool = "select" | "move" | "rotate" | "edit" | "pan";
 /** The tools in the order the toolbar lists them. */
 export const TOOL_ORDER: readonly Tool[] = ["select", "move", "rotate", "edit", "pan"];
 
-/** The rotate tool turns the whole molecule about a pivot, or something inside it: a clicked bond's torsion or a clicked atom's angle. */
+/** The rotate tool turns the whole molecule about a pivot, or turns a bond's torsion or an atom's angle. */
 export type RotateTarget = "molecule" | "internal";
 
 /** What a click does with the edit tool. */
@@ -56,7 +56,7 @@ export interface ToolState {
   torsion: TorsionView | null;
   /** The angle marked in the viewport, or null for none. */
   angle: AngleView | null;
-  /** The pi systems marked: the label of the ring shown, and the clouds turned on, which stay until turned off. */
+  /** The pi systems marked: the shown ring's label and the clouds turned on. */
   system: { label: string | null; clouds: readonly string[] };
   /** Which atom of a bond stays put when the bond is lengthened or turned. */
   hold: Hold;

@@ -12,7 +12,7 @@ function channels(hex: string): [number, number, number] {
   return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)) as [number, number, number];
 }
 
-/** `#rrggbb` by character, blending sigma to pi; `pi` is 0 to 1, or null if the atoms are not flat enough. */
+/** `#rrggbb` blending sigma to pi; `pi` is 0 to 1, or null if the atoms are not flat. */
 export function characterColour(pi: number | null): string {
   if (pi === null) {
     return NEUTRAL_COLOUR;
@@ -59,12 +59,12 @@ export function energyColour(occupied: boolean, fromGapEv: number): string {
   return `#${near.map((channel, i) => Math.round(channel + ((far[i] as number) - channel) * share).toString(16).padStart(2, "0")).join("")}`;
 }
 
-/** A CSS gradient keying the energy colours: pale orange far below the gap, vivid at the HOMO and LUMO, pale teal far above. */
+/** A CSS gradient of the energy colours, pale far from the gap and vivid at the HOMO and LUMO. */
 export function energyGradient(): string {
   return `linear-gradient(to right, ${FILLED_FAR}, ${FILLED_NEAR} 48%, ${EMPTY_NEAR} 52%, ${EMPTY_FAR})`;
 }
 
-/** Colours of the first filled types from the HOMO down; warm so they are not mistaken for empty ones. */
+/** Warm colours for the filled types, from the HOMO down. */
 const FILLED_TYPES: readonly string[] = ["#e8590c", "#f59f00", "#c2255c", "#862e9c", "#5c940d"];
 
 /** Colours of the first empty types from the LUMO up; cool. */
@@ -108,7 +108,7 @@ function typeOf(place: number, palette: readonly string[], hues: readonly [numbe
   if (given !== undefined) {
     return given;
   }
-  // the golden ratio spreads successive places across the range, and every other one is darker, so that neighbours do not look alike
+  // the golden ratio spreads places across the range; every other one is darker
   const spread = (place * 0.6180339887) % 1;
   return fromHue(hues[0] + spread * (hues[1] - hues[0]), place % 2 === 0 ? 0.42 : 0.58);
 }
@@ -127,7 +127,7 @@ export function typeColour(offset: number, spin: string): string {
   return forSpin(colour, spin);
 }
 
-/** The `#rrggbb` colour of an orbital by class (HOMO, LUMO, other filled, other empty), paler for spin-down. */
+/** The `#rrggbb` colour of an orbital by class, paler for spin-down. */
 export function classColour(offset: number, spin: string): string {
   return forSpin(offset === 0 ? HOMO_CLASS : offset === 1 ? LUMO_CLASS : offset < 0 ? OTHER_FILLED_CLASS : OTHER_EMPTY_CLASS, spin);
 }

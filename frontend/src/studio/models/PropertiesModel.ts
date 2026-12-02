@@ -36,10 +36,10 @@ export function clampForceScale(scale: number): number {
   return Number.isFinite(scale) ? Math.round(Math.min(MAX_FORCE_SCALE, Math.max(MIN_FORCE_SCALE, scale)) * 100) / 100 : 1;
 }
 
-/** What is drawn as a surface; the "Map" kinds colour the density by HOMO, LUMO, frontier or concentration contribution. */
+/** What is drawn as a surface; the "Map" kinds colour the density. */
 export type SurfaceKind = "none" | "density" | "esp" | "spin" | "intermolecular" | "deformation" | "nci" | "homoMap" | "lumoMap" | "frontierMap" | "concentrationMap" | "elf";
 
-/** How the electron localisation function is shown: a surface at a level, or its basins (all, lone pairs, or bonds). */
+/** How the electron localisation function is shown: a surface at a level, or its basins. */
 export type ElfDisplay = "level" | "pairs" | "lone" | "bonds";
 
 /** Narrows to a valid ELF display, defaulting to level. */
@@ -93,7 +93,7 @@ export const DEFAULT_ELF_LEVEL = 0.8;
 export const MIN_SURFACE_OPACITY = 0.3;
 export const DEFAULT_SURFACE_OPACITY = 0.9;
 
-/** Highest density, in electrons/bohr³, for the surface kind; mapped surfaces go higher to show lone pairs and bonds. */
+/** Highest density for the surface kind, in electrons/bohr³. */
 export function maxSurfaceIsovalue(kind: SurfaceKind, deformation: DeformationDisplay = "levels"): number {
   return kind === "concentrationMap" || (kind === "deformation" && deformation === "range") ? MAX_MAPPED_ISOVALUE : MAX_SURFACE_ISOVALUE;
 }
@@ -173,7 +173,7 @@ export type PropertyGroup = "atoms" | "forces" | "surface" | "slice";
 
 export type Expanded = Record<PropertyGroup, boolean>;
 
-/** Which properties are shown; the calculation-starting switches are not persisted so a reload never starts one. */
+/** Which properties are shown; calculation-starting switches are not persisted. */
 export class PropertiesModel extends Observable<PropertiesState> {
   constructor() {
     super(PropertiesModel.read());

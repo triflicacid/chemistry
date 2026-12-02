@@ -32,7 +32,7 @@ export type SceneElement =
 export interface GeneratedNotation {
   smiles: string;
   canonical_smiles: string;
-  /** Whether the canonical SMILES is the stored molecule's, so its metadata applies to it. */
+  /** Whether the canonical SMILES is the stored molecule's. */
   matches_source: boolean;
   issues: string[];
 }
@@ -48,12 +48,12 @@ export interface Scene {
   generated?: GeneratedNotation | null;
 }
 
-/** How to draw a 3D structure flat: from the clearest direction, or exactly as `camera` sees it. */
+/** How to draw a 3D structure flat, either from its clearest direction or as `camera` sees it. */
 export interface ProjectionRequest {
   mode: "best" | "force";
   conformer?: number;
   camera?: CameraPose;
-  /** Draw only the disconnected parts these molecule atoms are in; every part if absent. */
+  /** Draws only the parts containing these molecule atoms, or every part if absent. */
   atoms?: number[];
   options: OptionValues;
 }

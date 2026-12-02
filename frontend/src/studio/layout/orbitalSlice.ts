@@ -25,7 +25,7 @@ export interface OrbitalSliceOptions {
   colouring: OrbitalColouring;
   /** One orbital alone, the sum of probabilities, or whichever is largest at each point. */
   combine: OrbitalCombine;
-  /** Whether an orbital's level, the value drawn at its surface, is the isovalue or the amplitude that holds a share. */
+  /** Whether an orbital's level is the isovalue or the amplitude that holds a share. */
   levelBy: LevelBy;
   isovalue: number;
   /** Percentage of an orbital its level holds when chosen by share, and always for probability. */
@@ -50,7 +50,7 @@ const SIGN_LIMIT = 2;
 /** Multiples of the level at which a probability slice's colour saturates. */
 const PROBABILITY_LIMIT = 4;
 
-/** Contour values in multiples of the level, around the level itself where the surface cuts the plane. */
+/** Contour values in multiples of the level. */
 const AMPLITUDE_LINES = [0.5, 1, 2];
 const PROBABILITY_LINES = [0.25, 1, 4];
 
@@ -73,9 +73,9 @@ export function orbitalSliceDrawing(orbitals: readonly DrawnOrbital[], options: 
   const probability = options.display === "probability";
   const merged = orbitals.length > 1 && options.combine !== "separate";
 
-  // the orbitals that are shown: the one on its own, or those that share its grid; a sum does not mix the filled with the empty
+  // the orbitals shown: one alone, or those sharing its grid
   const shown = merged ? orbitals.filter((each) => gridKey(each.field.shape) === key && (options.combine === "union" || each.occupied === anchor.occupied)) : [anchor];
-  // the level of each orbital is the value drawn at its surface: the amplitude that holds the share, or the isovalue
+  // each level is the value at the surface: the amplitude holding the share, or the isovalue
   const levels = shown.map((each) => (probability || options.levelBy === "share" ? amplitudeForShare(each.field.values, options.share / 100) : options.isovalue));
   const members = shown.flatMap((orbital, at) => ((levels[at] as number) > 0 ? [{ orbital, level: levels[at] as number }] : []));
   if (members.length === 0) {
@@ -92,7 +92,7 @@ export function orbitalSliceDrawing(orbitals: readonly DrawnOrbital[], options: 
   let sumField: { values: Float32Array; level: number; shape: DrawnOrbital["field"]["shape"] } | null = null;
 
   if (merged && options.combine === "sum") {
-    // the sum of the probabilities of the orbitals, each as many times as it holds electrons, on the whole grid, with the level that holds the share
+    // probabilities summed, weighted by electron count, with the level that holds the share
     const sum = new Float32Array(members[0]!.orbital.field.values.length);
     for (const { orbital } of members) {
       for (let point = 0; point < sum.length; point++) {
@@ -125,7 +125,7 @@ export function orbitalSliceDrawing(orbitals: readonly DrawnOrbital[], options: 
       const here = (sampled[best] as ReturnType<typeof sliceSamples>).values[at] as number;
       owners[at] = best;
       signs[at] = here >= 0 ? 1 : -1;
-      // the probability at the level is one, so what is shown is the square of how many times the level the amplitude is
+      // the probability at the level is one, so the value shown is the squared multiple of the level
       intensity[at] = Number.isNaN(largest) ? Number.NaN : probability ? largest * largest : largest;
     }
   }

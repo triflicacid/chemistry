@@ -17,7 +17,7 @@ export class SelectionModel extends Observable<Selection> {
     super(NOTHING);
   }
 
-  /** Selects an item, or deselects it if already selected; an unselected item replaces the selection unless `additive`. */
+  /** Toggles an item's selection; unless `additive`, an unselected item replaces the selection. */
   select(item: Item, additive = false): void {
     const { items, active } = this.get();
 

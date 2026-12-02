@@ -20,7 +20,8 @@ public final class OptionSchema
 
     /**
      * @param name the key in {@link Render2dOptions}, in snake_case
-     * @param type {@code boolean}, {@code number}, {@code text}, {@code choice} or {@code arrangement} (lines, optionally {@code :<n>} fragments per line)
+     * @param type {@code boolean}, {@code number}, {@code text}, {@code choice} or {@code arrangement}
+     *     (a {@code choice} of lines, optionally with {@code :<n>} fragments per line)
      * @param unit {@code null} unless a number
      */
     public record Option(
@@ -101,7 +102,7 @@ public final class OptionSchema
     public static final int DEFAULT_MAX_MATCHES = 10;
     public static final int MAX_MATCHES = 100;
 
-    /** {@code match_colour} is a hex colour, or blank for a colour per match. */
+    /** {@code match_colour} is a hex colour; blank gives each match its own colour. */
     public static List<Option> optionsMatch()
     {
         return List.of(
@@ -137,7 +138,7 @@ public final class OptionSchema
     static final double MAX_CONFORMERS = 20;
     static final double MAX_DEBUG_THRESHOLD = 10;
 
-    /** Only {@code conformers} changes what the server sends. */
+    /** The server only acts on {@code conformers}. */
     public static List<Option> options3d()
     {
         return List.of(

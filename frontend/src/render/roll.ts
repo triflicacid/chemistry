@@ -1,12 +1,12 @@
 import type {Vector3} from "three";
 import {UP} from "./primitives";
 
-/** The camera's `up` (unit vector) rolled by `angle` radians, counterclockwise positive, about `forward` (any length). */
+/** The camera's `up` unit vector rolled by `angle` radians about `forward`, counterclockwise positive. */
 export function rolled(up: Vector3, forward: Vector3, angle: number): Vector3 {
   return up.clone().applyAxisAngle(forward.clone().normalize(), angle).normalize();
 }
 
-/** The roll from level in radians, -π to π counterclockwise positive; 0 when looking along the scene's up. */
+/** The camera's roll from level in radians (-π to π); 0 when looking along the scene's up. */
 export function rollOf(up: Vector3, forward: Vector3): number {
   const along = forward.clone().normalize();
   const level = UP.clone().addScaledVector(along, -UP.dot(along));

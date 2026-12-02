@@ -23,9 +23,9 @@ const HUD_CURSOR: Record<HudHandle, string> = {
 export class CameraHudInteraction implements InteractionHandler {
   readonly swallows = true;
 
-  /** The sphere being dragged, the pointer's last position, and its press position (pixels; `fromAngle` in radians). */
+  /** The sphere being dragged and the pointer's positions, in pixels; `fromAngle` is in radians. */
   private drag: { handle: HudHandle; x: number; y: number; fromX: number; fromY: number; fromAngle: number } | null = null;
-  /** When the field-of-view slider was last pressed, in performance.now milliseconds; 0 once a press has been used as a double press. */
+  /** When the slider was last pressed, in performance.now milliseconds; 0 once used for a double press. */
   private lastFovPress = 0;
 
   constructor(
@@ -101,7 +101,7 @@ export class CameraHudInteraction implements InteractionHandler {
 
     this.rig.orbitBy(across, down);  }
 
-  /** Holds the fly stick out by the pointer's offset from the press, which flies the camera. */
+  /** Flies the camera by the pointer's offset from the press. */
   private pull(drag: { fromX: number; fromY: number }, event: PointerEvent): void {
     const clamp = (n: number) => Math.max(-BALL_TRAVEL, Math.min(BALL_TRAVEL, n));
     const x = clamp(event.clientX - drag.fromX);
@@ -111,10 +111,10 @@ export class CameraHudInteraction implements InteractionHandler {
     this.stage.requestRender();
   }
 
-  /** Turns the lift ring by the pointer's angle from the press, which flies the camera up or down. */
+  /** Lifts the camera by the pointer's angle from the press. */
   private turn(drag: { fromAngle: number }, event: PointerEvent): void {
     const angle = this.hud.flyAngleAt(this.stage.canvas.getBoundingClientRect(), event.clientX, event.clientY);
-    // the angle is counterclockwise and clockwise lifts; wrapped to half a turn either way so the seam at the left is crossed smoothly
+    // clockwise lifts; the angle is wrapped to half a turn so the seam at the left is crossed smoothly
     let turned = drag.fromAngle - angle;
     turned -= Math.round(turned / (2 * Math.PI)) * 2 * Math.PI;
     const lift = Math.max(-1, Math.min(1, turned / LIFT_RANGE));
@@ -155,13 +155,13 @@ export class CameraHudInteraction implements InteractionHandler {
     return this.hud.hit(this.stage.canvas.getBoundingClientRect(), event.clientX, event.clientY);
   }
 
-  /** The field of view a pointer asks for, from the slider or the cone. */
+  /** The field of view a pointer asks for. */
   private fovFromPointer(handle: HudHandle, event: PointerEvent): number {
     const canvas = this.stage.canvas.getBoundingClientRect();
     return handle === "cone" ? this.hud.fovOfCone(canvas, event.clientX, event.clientY) : this.hud.fovAt(canvas, event.clientX);
   }
 
-  /** Lets go of a sphere, returning the camera's controls and the fly stick to rest. */
+  /** Lets go of a sphere and rests the fly stick. */
   private endDrag(): void {
     if (!this.drag) {
       return;

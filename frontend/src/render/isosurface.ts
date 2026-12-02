@@ -16,26 +16,21 @@ export interface GridShape {
 export interface Surface {
   /** Three numbers a vertex, three vertices a triangle. */
   positions: Float32Array;
-  /** The direction that points out of the shape at each vertex, three numbers a vertex. */
+  /** The outward normal at each vertex, three numbers per vertex. */
   normals: Float32Array;
 }
 
-/** The two ends of each edge of a cube, by the corners they join. The corners run round the bottom face and then the top. */
+/** The corner pair joined by each cube edge; corners run round the bottom face, then the top. */
 const EDGE_ENDS: readonly (readonly [number, number])[] = [
   [0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7],
 ];
 
-/** How far along each axis each corner of a cube is from the corner with all offsets zero. */
+/** The offset of each cube corner from the first, along each axis. */
 const CORNER: readonly (readonly [number, number, number])[] = [
   [0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1],
 ];
 
-/**
- * Finds the surface where a field passes through a level, by marching cubes; the field is higher inside it.
- *
- * @param values the field at each grid point, x fastest, then y, then z
- * @returns the surface, with normals pointing out of the region above the level; empty if the field never reaches it
- */
+/** Finds the surface where a field crosses a level by marching cubes; empty if it never does. */
 export function isosurface(values: Float32Array, shape: GridShape, level: number): Surface {
   const { nx, ny, nz, origin, spacing } = shape;
   const at = (i: number, j: number, k: number) => values[(k * ny + j) * nx + i] ?? 0;
@@ -104,12 +99,7 @@ export function isosurface(values: Float32Array, shape: GridShape, level: number
   return { positions: new Float32Array(positions), normals: new Float32Array(normals) };
 }
 
-/**
- * Adds a triangle, flipped if need be so that it faces the way its vertices' normals point.
- *
- * @param normals where to add the normals, normalised
- * @param p a corner, as its position and then its normal
- */
+/** Adds a triangle, flipped to face its vertices' normals. */
 function emit(
   positions: number[],
   normals: number[],

@@ -11,13 +11,13 @@ export function asStyle(value: unknown): Style {
   return STYLES.find((style) => style === value) ?? "ball_and_stick";
 }
 
-/** What is needed of a bond to draw it: the two atoms it joins, by index, and its order. */
+/** The atom indices and order of a bond. */
 export type BondEnds = Pick<Connection3D, "first" | "second" | "order">;
 
 const BALL_FRACTION = 0.25;
 const LONE_ATOM_RADIUS = 0.2;
 
-/** The radius of a ball drawn for an atom that is not bonded to anything shown, in `sticks` and `wireframe`. */
+/** The radius of the ball for an atom with no shown bonds. */
 export { LONE_ATOM_RADIUS };
 
 /** The radius an atom's ball is drawn with, zero where no ball is drawn. */
@@ -32,11 +32,7 @@ export function ballRadius(radius: number, style: Style, bonded: boolean): numbe
   }
 }
 
-/**
- * Builds the drawing of one bond, or null if its ends coincide.
- *
- * @param ringCentre the centre of the ring system the bond is in, if it is aromatic
- */
+/** Builds the drawing of one bond, or null if its ends coincide. */
 export function buildBond(
   kit: Primitives,
   link: BondEnds,
@@ -99,7 +95,7 @@ export function buildBond(
   return group;
 }
 
-/** The unit vector, at right angles to the bond, that its extra lines are laid out along: towards the ring, or into a neighbour's plane. */
+/** The unit vector perpendicular to the bond along which extra lines are spread. */
 function across(
   link: BondEnds,
   from: Vector3,
@@ -130,11 +126,7 @@ function across(
   return along.clone().cross(any).normalize();
 }
 
-/**
- * Adds a dashed line between two points, the half nearer `a` in one colour and the other half in another.
- *
- * @param width the radius of each dash
- */
+/** Adds a dashed line from `a` to `b`, coloured half-and-half; `width` is each dash's radius. */
 function addDashes(kit: Primitives, group: Group, a: Vector3, b: Vector3, width: number, first: Color, second: Color): void {
   const length = a.distanceTo(b);
   const period = 0.2;

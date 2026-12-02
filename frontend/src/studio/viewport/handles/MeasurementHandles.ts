@@ -19,7 +19,7 @@ export interface MeasurementHooks {
 }
 
 /**
- * The signed bond length after sliding the handle, in angstroms, with its size clamped to the accepted limits.
+ * The signed bond length in angstroms after sliding the handle, clamped to the accepted limits.
  *
  * Sliding past zero goes negative (atoms on opposite sides), jumping the gap between the shortest lengths.
  *
@@ -33,7 +33,7 @@ export function draggedLength(start: number, slid: number, sign: 1 | -1): number
   return length < 0 ? -size : size;
 }
 
-/** The torsion in degrees after turning about the bond from the first atom towards the second; not wrapped. */
+/** The torsion in degrees after turning about the bond; not wrapped. */
 export function draggedTorsion(start: number, turn: Quaternion): number {
   // a turn about one axis is (sin(a/2) along it, cos(a/2)), so atan2 recovers the signed angle
   return start + MathUtils.radToDeg(2 * Math.atan2(turn.x, turn.w));
@@ -42,7 +42,7 @@ export function draggedTorsion(start: number, turn: Quaternion): number {
 /**
  * The bond angle in degrees after turning about the axis that opens it.
  *
- * Not wrapped: past a straight line the arm crosses the plane, and the session treats angles a whole turn apart as equal.
+ * Not wrapped, because the session treats angles a whole turn apart as equal.
  */
 export function draggedAngle(start: number, turn: Quaternion): number {
   return draggedTorsion(start, turn);

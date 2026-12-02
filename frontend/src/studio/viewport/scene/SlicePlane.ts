@@ -38,7 +38,7 @@ export class SlicePlane {
     this.mesh = null;
   }
 
-  /** Returns where the pointer's ray meets the plane, in the molecule's frame, with its distance from the camera, or null if there is no plane or it is missed. */
+  /** Where the pointer's ray meets the plane, in the molecule's frame, with its camera distance; null on a miss. */
   probe(event: { clientX: number; clientY: number }): { point: Vector3; distance: number } | null {
     if (!this.mesh) {
       return null;
@@ -70,7 +70,7 @@ export class SlicePlane {
 
       const geometry = new BufferGeometry();
       geometry.setAttribute("position", new Float32BufferAttribute(drawing.corners.flatMap(({ x, y, z }) => [x, y, z]), 3));
-      // a sample sits at its pixel's centre, so the plane edges are half a pixel in from the picture edges
+      // a sample sits at its pixel's centre, so the plane edges are half a pixel in
       const [u0, v0, u1, v1] = [0.5 / drawing.width, 0.5 / drawing.height, 1 - 0.5 / drawing.width, 1 - 0.5 / drawing.height];
       geometry.setAttribute("uv", new Float32BufferAttribute([u0, v0, u1, v0, u1, v1, u0, v1], 2));
       geometry.setIndex([0, 1, 2, 0, 2, 3]);

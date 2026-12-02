@@ -4,11 +4,11 @@ import type {Surface} from "../../render/isosurface";
 export interface ContourLines {
   /** Six numbers a segment: one end's position, then the other's. */
   positions: Float32Array;
-  /** Six numbers a segment: red, green and blue (0 to 1) at each end; null if the surface has no vertex colours. */
+  /** Six numbers per segment: RGB (0 to 1) at each end; null without vertex colours. */
   colours: Float32Array | null;
 }
 
-/** Traces where a surface (unshared-vertex triangles) crosses axis planes `spacing` apart; `colours` are RGB 0 to 1 per vertex, or null. */
+/** Traces where a surface crosses axis planes `spacing` apart; `colours` is RGB (0 to 1) per vertex, or null. */
 export function contourLines(surface: Surface, spacing: number, colours: Float32Array | null = null): ContourLines {
   const { positions } = surface;
   const points: number[] = [];

@@ -9,7 +9,7 @@ import java.util.List;
 /**
  * The partial charge of every atom of a session.
  *
- * @param requested the model the client asked for, which may differ from the one that assigned the charges
+ * @param requested the model the client asked for, which may differ from the one used
  * @param model the model that assigned the charges, or {@code null} if it failed
  * @param convention {@code FORMAL} where no real model applied, or {@code null} if it failed
  * @param charges in elementary charges, in atom order; empty if it failed

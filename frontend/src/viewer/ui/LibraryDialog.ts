@@ -6,7 +6,7 @@ export interface LibraryTab {
   readonly label: string;
   /** What to show in the empty search box. */
   readonly placeholder: string;
-  /** The singular and the plural of what the tab holds, for the count beside the filters. */
+  /** The singular and plural name of what the tab holds. */
   readonly nouns: readonly [string, string];
   /** The column headings, not counting the one the buttons sit under. */
   readonly headings: readonly string[];
@@ -41,7 +41,7 @@ export function libraryRow(cells: (string | HTMLElement)[], actions: HTMLElement
   return row;
 }
 
-/** A cell whose text is shown in the given style, such as the monospace used for notation. */
+/** A cell whose text is shown in the given style. */
 export function libraryCell(text: string, className: string): HTMLElement {
   const span = document.createElement("span");
   span.className = className;
@@ -49,7 +49,7 @@ export function libraryCell(text: string, className: string): HTMLElement {
   return span;
 }
 
-/** A row button that reports what it did by ticking until it is ready again; `hint` is shown on hovering. */
+/** A row button that ticks briefly when done; `hint` is shown on hover. */
 export function libraryAction(label: string, hint: string, run: () => Promise<void> | void): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
