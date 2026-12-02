@@ -18,8 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Mulliken charges and spin populations from an unrestricted Hartree-Fock calculation in a given basis set, for a
- * molecule with a chosen spin multiplicity.
+ * Mulliken charges and spin populations from unrestricted Hartree-Fock at a chosen multiplicity.
  */
 public final class UhfMullikenCharges implements PartialChargeModel
 {
@@ -28,8 +27,7 @@ public final class UhfMullikenCharges implements PartialChargeModel
     private final ScfSettings settings;
 
     /**
-     * @param library the basis sets and core potentials of the elements it supports
-     * @param multiplicity the spin multiplicity {@code 2S + 1}: 1 for a singlet, 2 for a doublet, 3 for a triplet
+     * @param multiplicity the spin multiplicity {@code 2S + 1}
      * @throws IllegalArgumentException if the multiplicity is below 1
      */
     public UhfMullikenCharges(BasisLibrary library, int multiplicity)
@@ -38,9 +36,7 @@ public final class UhfMullikenCharges implements PartialChargeModel
     }
 
     /**
-     * @param library the basis sets and core potentials of the elements it supports
-     * @param multiplicity the spin multiplicity {@code 2S + 1}: 1 for a singlet, 2 for a doublet, 3 for a triplet
-     * @param settings the convergence controls for the calculation
+     * @param multiplicity the spin multiplicity {@code 2S + 1}
      * @throws IllegalArgumentException if the multiplicity is below 1
      */
     public UhfMullikenCharges(BasisLibrary library, int multiplicity, ScfSettings settings)
@@ -67,14 +63,13 @@ public final class UhfMullikenCharges implements PartialChargeModel
     }
 
     /**
-     * Everything a calculation produced, for callers that want more than the charges.
+     * The basis, nuclei and unrestricted result of a calculation, with its charges.
      *
      * @param basis the basis functions placed on the molecule, in bohr
      * @param nuclei the effective point charges, in bohr
      * @param effectiveCharges the effective nuclear charge of every site
-     * @param result the converged unrestricted result
      * @param charges the Mulliken charge of every site
-     * @param spinPopulations the Mulliken spin population of every site: its spin-up electrons less its spin-down electrons
+     * @param spinPopulations the spin-up electrons less the spin-down electrons of every site
      */
     public record Calculation(BasisSet basis, List<PointCharge> nuclei, double[] effectiveCharges, UnrestrictedScfResult result, double[] charges, double[] spinPopulations)
     {
@@ -82,8 +77,6 @@ public final class UhfMullikenCharges implements PartialChargeModel
 
     /**
      * @param structure the molecule in three dimensions, with positions in ångström
-     * @param conformer the index of the shape to calculate
-     * @return the Mulliken charge of every site
      * @throws IllegalArgumentException if an element is not in the library, the conformer does not exist, or the
      *     multiplicity is not possible for the molecule's electron count
      * @throws IllegalStateException if the calculation does not converge
@@ -101,8 +94,6 @@ public final class UhfMullikenCharges implements PartialChargeModel
 
     /**
      * @param structure the molecule in three dimensions, with positions in ångström
-     * @param conformer the index of the shape to calculate
-     * @return the basis, nuclei, unrestricted result, Mulliken charges and spin populations
      * @throws IllegalArgumentException if an element is not in the library, the conformer does not exist, or the
      *     multiplicity is not possible for the molecule's electron count
      * @throws IllegalStateException if the calculation does not converge
@@ -114,7 +105,7 @@ public final class UhfMullikenCharges implements PartialChargeModel
         int alpha = electrons[0];
         int beta = electrons[1];
 
-        // the core-Hamiltonian guess can leave the iteration on an excited solution, so start from restricted open-shell orbitals when they converge
+        // the core-Hamiltonian guess can end on an excited solution, so start from restricted open-shell orbitals when they converge
         RestrictedOpenShellScfResult start = RestrictedOpenShellScf.run(setup.basis().functions(), setup.nuclei(), setup.cores(), alpha, beta, settings);
         Matrix guess = start.converged() ? start.coefficients() : null;
         UnrestrictedScfResult result = UnrestrictedScf.run(setup.basis().functions(), setup.nuclei(), setup.cores(), alpha, beta, settings, 0.0, guess);

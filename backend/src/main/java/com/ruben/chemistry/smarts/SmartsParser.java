@@ -23,11 +23,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * Parses a SMARTS string into a {@link Query}.
- * <p>
- * A parser consumes its source as it goes, so it cannot be reused: {@link #parseQuery()} throws if called a second time.
- */
+/** Parses a SMARTS string into a {@link Query}, once only. */
 public final class SmartsParser
 {
     /** Token types that can appear in a bond expression written outside a bracket atom. */
@@ -63,22 +59,12 @@ public final class SmartsParser
     private boolean pendingIsDoubleBond;
     private int pendingBondPosition;
 
-    /**
-     * Creates a parser for the given SMARTS source string.
-     *
-     * @param source the SMARTS string to parse
-     */
     public SmartsParser(String source)
     {
         this(new LexerCursor(new Lexer(source)), source);
     }
 
-    /**
-     * Creates a parser that consumes directly from an existing cursor.
-     *
-     * @param cursor the cursor to consume tokens from
-     * @param source the full source string {@code cursor}'s tokens were lexed from, used only to render error messages
-     */
+    /** Creates a parser that consumes from an existing cursor; {@code source} is only for error messages. */
     private SmartsParser(TokenCursor cursor, String source)
     {
         this.cursor = cursor;
@@ -86,9 +72,8 @@ public final class SmartsParser
     }
 
     /**
-     * Parses this parser's tokens into a query.
+     * Parses the tokens into a query.
      *
-     * @return the parsed query
      * @throws InvalidNotationException if the tokens do not form a valid SMARTS pattern
      * @throws IllegalStateException if called more than once
      */
@@ -98,13 +83,7 @@ public final class SmartsParser
         return parseUntil(TokenType.EOF);
     }
 
-    /**
-     * Parses tokens up to a terminator token type, consuming it too.
-     *
-     * @param terminator the token type that ends this parse
-     * @return the parsed query
-     * @throws InvalidNotationException if the tokens do not form a valid SMARTS pattern
-     */
+    /** Parses tokens up to and including the {@code terminator} token type. */
     private Query parseUntil(TokenType terminator)
     {
         if (peek().type() == terminator)
@@ -141,11 +120,7 @@ public final class SmartsParser
         return builder.build();
     }
 
-    /**
-     * Parses a single grammar element at the current token position.
-     *
-     * @throws InvalidNotationException if the current token cannot start a valid element here
-     */
+    /** Parses a single grammar element at the current token. */
     private void parseNext()
     {
         Token token = peek();
@@ -163,11 +138,7 @@ public final class SmartsParser
         }
     }
 
-    /**
-     * Parses an organic-subset atom token outside brackets.
-     *
-     * @return the added atom position
-     */
+    /** Parses an organic-subset atom token outside brackets. */
     private QueryAtom parseOrganicAtom()
     {
         Token token = next();
@@ -176,10 +147,6 @@ public final class SmartsParser
         return atom;
     }
 
-    /**
-     * @param rawSymbol an organic-subset atom symbol, e.g. {@code "c"}, {@code "Cl"}, {@code "*"}
-     * @return the predicate it denotes
-     */
     private AtomPredicate organicAtomPredicate(String rawSymbol)
     {
         if (rawSymbol.equals("*"))
@@ -193,7 +160,6 @@ public final class SmartsParser
     /**
      * Parses a {@code [...]} bracket atom.
      *
-     * @return the added atom position
      * @throws InvalidNotationException if the matching {@link TokenType#BRACKET_CLOSE} is never found
      */
     private QueryAtom parseBracketAtom()
@@ -214,14 +180,7 @@ public final class SmartsParser
         return atom;
     }
 
-    /**
-     * Converts a chirality marker, interpreted relative to the order this atom's neighbours are
-     * written in, into the fixed order {@link Query} stores chirality relative to.
-     *
-     * @param asWritten the chirality as denoted by the {@code @}/{@code @@} marker
-     * @param hasImplicitHydrogen whether this atom's expression counts an implicit hydrogen
-     * @return the chirality to store on this atom position
-     */
+    /** Converts chirality relative to the written neighbour order into the fixed order {@link Query} stores. */
     private Chirality normaliseForStorage(Chirality asWritten, boolean hasImplicitHydrogen)
     {
         return previousAtom != null && hasImplicitHydrogen ? asWritten.flip() : asWritten;
@@ -237,12 +196,7 @@ public final class SmartsParser
         }
     }
 
-    /**
-     * Resolves a recursive SMARTS primitive into the query it denotes.
-     *
-     * @param sharedCursor the cursor positioned at the recursive primitive's first token
-     * @return the pattern it denotes
-     */
+    /** Resolves a recursive SMARTS primitive into the query it denotes. */
     private Query resolveSubPattern(TokenCursor sharedCursor)
     {
         return new SmartsParser(sharedCursor, source).parseUntil(TokenType.EXPRESSION_END);
@@ -260,8 +214,7 @@ public final class SmartsParser
             throw new InvalidNotationException("Bond expression immediately follows another bond expression", source, peek().position());
         }
 
-        // double bond stereo is only meaningful for a bond that must be a double bond, so a bare
-        // '=' qualifies, while an expression such as '=,#' or '=&@' does not
+        // only a bare '=' must be a double bond; '=,#' or '=&@' cannot carry stereo
         Token first = peek();
         boolean isDoubleCandidate = first.type() == TokenType.BOND
                 && first.text().equals("=")
@@ -272,12 +225,7 @@ public final class SmartsParser
         pendingBondPosition = first.position();
     }
 
-    /**
-     * Consumes a branch-opening token, pushing the current atom as the branch point.
-     *
-     * @param token the peeked {@link TokenType#BRANCH_OPEN} token
-     * @throws InvalidNotationException if there is no preceding atom to branch from
-     */
+    /** Consumes a branch-opening token, pushing the current atom as the branch point. */
     private void parseBranchOpen(Token token)
     {
         if (previousAtom == null)
@@ -289,12 +237,7 @@ public final class SmartsParser
         branchStack.push(previousAtom);
     }
 
-    /**
-     * Consumes a branch-closing token, restoring the atom the branch was opened from.
-     *
-     * @param token the peeked {@link TokenType#BRANCH_CLOSE} token
-     * @throws InvalidNotationException if there is no open branch to close
-     */
+    /** Consumes a branch-closing token, restoring the atom the branch was opened from. */
     private void parseBranchClose(Token token)
     {
         if (branchStack.isEmpty())
@@ -306,11 +249,7 @@ public final class SmartsParser
         previousAtom = branchStack.pop();
     }
 
-    /**
-     * Consumes a disconnection dot.
-     *
-     * @throws InvalidNotationException if a bond expression is pending
-     */
+    /** Consumes a disconnection dot. */
     private void parseDot()
     {
         next();
@@ -322,13 +261,7 @@ public final class SmartsParser
         previousAtom = null;
     }
 
-    /**
-     * Consumes a ring-closure digit (or {@code %nn} number):
-     * either opens a new ring or closes an existing one.
-     *
-     * @param token the peeked {@link TokenType#RING_BOND} token
-     * @throws InvalidNotationException if there is no preceding atom, or the closure would bond an atom to itself
-     */
+    /** Consumes a ring-closure digit or {@code %nn} number, opening or closing a ring. */
     private void parseRingBond(Token token)
     {
         next();
@@ -364,13 +297,7 @@ public final class SmartsParser
         registerRingClosureDirectionalEdges(opened.atom(), previousAtom, opened.bondResult(), bondResultHere, token);
     }
 
-    /**
-     * Resolves a ring-closure bond's predicate from the bond expressions seen at its opening and closing.
-     *
-     * @param opening the opening occurrence's bond expression result, or {@code null}
-     * @param closing the closing occurrence's bond expression result, or {@code null}
-     * @return the resolved predicate
-     */
+    /** Resolves a ring-closure bond's predicate from the expressions at its opening and closing, either may be {@code null}. */
     private BondPredicate resolveRingBondPredicate(BondExpressionParser.Result opening, BondExpressionParser.Result closing)
     {
         if (opening == null && closing == null)
@@ -389,13 +316,8 @@ public final class SmartsParser
     }
 
     /**
-     * Hands any direction declared at either occurrence of a just-closed ring-closure bond to {@link #stereo}.
+     * Hands any direction declared at either end of a just-closed ring-closure bond to {@link #stereo}.
      *
-     * @param openingAtom the atom the ring closure was opened on
-     * @param closingAtom the atom the ring closure was closed on
-     * @param openingResult the opening occurrence's bond expression result, or {@code null}
-     * @param closingResult the closing occurrence's bond expression result, or {@code null}
-     * @param closingToken the closing digit's token, for error reporting
      * @throws InvalidNotationException if both occurrences declare the same direction
      */
     private void registerRingClosureDirectionalEdges(
@@ -411,7 +333,7 @@ public final class SmartsParser
         {
             return;
         }
-        // the two occurrences describe one bond from opposite ends, so declaring the same direction at both is a contradiction
+        // both ends describe one bond, so the same direction at both is a contradiction
         if (openingDirection.isPresent() && closingDirection.isPresent() && openingDirection.get() == closingDirection.get())
         {
             throw new InvalidNotationException(
@@ -431,13 +353,11 @@ public final class SmartsParser
     }
 
     /**
-     * An as-yet-unmatched ring-closure digit, recorded at the atom it was opened on.
+     * An unmatched ring-closure digit, recorded at the atom it was opened on.
      *
-     * @param atom the atom the ring closure was opened on
      * @param place the ring bond's position among the atom's bonds
-     * @param bondResult the bond expression result written immediately before the digit when it was opened, or {@code null}
-     * @param isDoubleBond {@code true} if {@code bondResult} denotes a literal double bond
-     * @param position the opening digit's source position, for error reporting if it's never closed
+     * @param bondResult the bond expression written just before the digit, or {@code null}
+     * @param position source position of the opening digit
      */
     private record PendingRingClosure(QueryAtom atom, int place, BondExpressionParser.Result bondResult, boolean isDoubleBond, int position)
     {
@@ -452,12 +372,7 @@ public final class SmartsParser
     {
     }
 
-    /**
-     * Bonds the given atom to the preceding atom, if any, consuming any pending bond expression.
-     *
-     * @param atom the atom position just parsed
-     * @throws InvalidNotationException if a bond expression is pending but there is no preceding atom to bond it to
-     */
+    /** Bonds the atom to the preceding atom, if any, consuming any pending bond expression. */
     private void attachAtom(QueryAtom atom)
     {
         if (previousAtom == null)
@@ -490,34 +405,22 @@ public final class SmartsParser
         previousAtom = atom;
     }
 
-    /**
-     * @return the predicate an unspecified bond denotes: single or aromatic
-     */
+    /** The predicate for an unwritten bond: single or aromatic. */
     private static BondPredicate defaultBondPredicate()
     {
         return BondPredicates.order(BondOrder.SINGLE).or(BondPredicates.order(BondOrder.AROMATIC));
     }
 
-    /**
-     * @return the next token, without consuming it
-     */
     private Token peek()
     {
         return cursor.peek();
     }
 
-    /**
-     * @param distance 0 for the next token, 1 for the one after it, and so on
-     * @return the token {@code distance} positions ahead, without consuming anything
-     */
     private Token peek(int distance)
     {
         return cursor.peek(distance);
     }
 
-    /**
-     * @return the next token, consuming it
-     */
     private Token next()
     {
         return cursor.next();

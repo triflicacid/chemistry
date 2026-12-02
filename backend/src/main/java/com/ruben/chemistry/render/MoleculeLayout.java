@@ -24,18 +24,16 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 
-/**
- * Lays a {@link Molecule} out into a {@link Structure2D}.
- */
+/** Lays a {@link Molecule} out into a {@link Structure2D}. */
 public final class MoleculeLayout
 {
-    /** The direction the first neighbour of a straight-chain layout's starting atom sits in. */
+    /** The direction of the first neighbour of a straight-chain layout's starting atom. */
     private static final double STRAIGHT_START = 0;
 
     /** How far a chain turns at an atom it passes straight through. */
     private static final double STRAIGHT_TURN = Math.PI;
 
-    /** The direction the first neighbour of a zig-zag layout's starting atom sits in */
+    /** The direction of the first neighbour of a zig-zag layout's starting atom. */
     private static final double ZIGZAG_START = -Math.PI / 6;
 
     /** How far a zig-zag chain turns at each atom. */
@@ -44,28 +42,28 @@ public final class MoleculeLayout
     /** The most neighbours an atom can have and still be drawn trigonal about a double bond. */
     private static final int TRIGONAL_NEIGHBOURS = 3;
 
-    /** How close together, in bond lengths, two atoms have to be drawn to count as colliding. */
+    /** The distance in bond lengths below which two atoms collide. */
     private static final double COLLISION_DISTANCE = 0.5;
 
-    /** How many directions a fan is tried in when spinning it clear of its surroundings. */
+    /** How many directions a fan is tried in when spinning it clear of collisions. */
     private static final int COLLISION_ROTATIONS = 24;
 
-    /** How much worse a drawing is for a substituent bond crossing a bond or lying across a ring, in bond lengths of clearance. */
+    /** The penalty, in bond lengths of clearance, for a substituent bond crossing a bond or lying across a ring. */
     private static final double CROSSING_PENALTY = 10;
 
-    /** How many times the whole drawing of a part is looked over for a branch to swing clear of a collision. */
+    /** How many passes are made over a part to swing branches clear of collisions. */
     private static final int REPAIR_ROUNDS = 8;
 
-    /** How close, in radians, a swung branch may come to another bond of the atom it swings about. */
+    /** The smallest angle in radians a swung branch may make with another bond of its atom. */
     private static final double MIN_BRANCH_ANGLE = Math.PI / 4.5;
 
-    /** How far off a bond a substituent has to be before it counts as being to one side of it. */
+    /** The offset from a bond below which a substituent counts as on the bond. */
     private static final double COLLINEAR = 1e-9;
 
-    /** Where a ring-atom's gap is probed to tell whether it faces into a ring, in bond lengths from the atom. */
+    /** The distance in bond lengths at which a ring atom's gap is probed to tell whether it faces into a ring. */
     private static final double RING_PROBE = 0.1;
 
-    /** Where a ligand sits when the options leave it off the page altogether. */
+    /** The position of a ligand the options leave off the page. */
     private static final int UNDRAWN = -1;
 
     private final Molecule molecule;
@@ -75,47 +73,41 @@ public final class MoleculeLayout
     private final List<Atom> atoms;
     private final Map<Atom, Integer> indices;
 
-    /** Each of the molecule's own bonds' index within {@link Molecule#bonds()}. */
+    /** Each molecule bond's index in {@link Molecule#bonds()}. */
     private final Map<Bond, Integer> bondIndices = new IdentityHashMap<>();
 
-    /** Where each of the molecule's own atoms ended up, by atom index. */
+    /** Where each atom ended up, by atom index. */
     private final Point[] positions;
 
-    /** Each of the molecule's own atoms' placement index, by atom index. */
+    /** Each atom's placement index, by atom index. */
     private final int[] placementOfAtom;
 
     /** The placements of the hydrogens made up for each atom, by atom index. */
     private final List<List<Integer>> hydrogensOfAtom;
 
-    /** Which of the molecule's own atoms have been placed, by atom index. */
+    /** Which atoms have been placed, by atom index. */
     private final boolean[] placed;
 
     private final List<AtomPlacement> placements = new ArrayList<>();
     private final List<BondPlacement> bonds = new ArrayList<>();
 
-    /** The rings drawn so far. */
     private final List<RingPlacement> ringPlacements = new ArrayList<>();
 
-    /** Every ring of the molecule, each as its atoms in the order they are joined around it, or {@code null} until needed. */
+    /** Every ring as its atoms in order around it, or {@code null} until needed. */
     private List<List<Atom>> ringOrders;
 
     /** Where each bond sits in {@link #bonds}, by the placement pair it joins. */
     private final Map<Long, Integer> bondsByPair = new HashMap<>();
 
-    /** Every declared double bond configuration, by the atom pair it is declared across. */
+    /** Every declared double bond configuration, by the atom pair it spans. */
     private final Map<Long, StereoDeclaration.DoubleBond> configurations = new HashMap<>();
 
-    /** The half-open range of placements belonging to each disconnected part of the molecule, then that part's fragment index. */
+    /** Per disconnected part, its half-open placement range then its fragment index. */
     private final List<int[]> parts = new ArrayList<>();
 
     /** Where the part being laid out starts in {@link #placements}. */
     private int partStart;
 
-    /**
-     * @param molecule the molecule to lay out
-     * @param options the choices to lay it out by
-     * @param ringDrawer what draws the molecule's ring systems
-     */
     private MoleculeLayout(Molecule molecule, DepictionOptions options, RingDrawer ringDrawer)
     {
         this.molecule = molecule;
@@ -140,13 +132,7 @@ public final class MoleculeLayout
         }
     }
 
-    /**
-     * Lays a molecule out as an ordinary structural diagram.
-     *
-     * @param molecule the molecule to lay out
-     * @return the layout
-     * @throws NullPointerException if {@code molecule} is {@code null}
-     */
+    /** Lays a molecule out as an ordinary structural diagram. */
     public static Structure2D layout(Molecule molecule)
     {
         return layout(molecule, DepictionOptions.defaults());
@@ -155,10 +141,6 @@ public final class MoleculeLayout
     /**
      * Lays a molecule out.
      *
-     * @param molecule the molecule to lay out
-     * @param options the choices to lay it out by
-     * @return the layout
-     * @throws NullPointerException if either argument is {@code null}
      * @throws IllegalArgumentException if {@code molecule} declares a parity at an atom whose hydrogen the options leave undrawn
      */
     public static Structure2D layout(Molecule molecule, DepictionOptions options)
@@ -167,15 +149,11 @@ public final class MoleculeLayout
     }
 
     /**
-     * Lays a molecule out several ways.
+     * Lays a molecule out several ways, ignoring the options' ring ranking.
      *
-     * @param molecule the molecule to lay out
-     * @param options the choices to lay it out by; its ring ranking is ignored
-     * @param alternatives how many different layouts to look for, at least 1
-     * @return the layouts, best first; never empty
-     * @throws NullPointerException if either of the first two arguments is {@code null}
-     * @throws IllegalArgumentException if {@code alternatives} is less than 1, or {@code molecule} declares a parity at
-     *     an atom whose hydrogen the options leave undrawn
+     * @param alternatives how many layouts to look for, at least 1
+     * @return the distinct layouts, best first
+     * @throws IllegalArgumentException if {@code alternatives} is less than 1 or a parity is declared at an atom whose hydrogen the options leave undrawn
      */
     public static List<Structure2D> layouts(Molecule molecule, DepictionOptions options, int alternatives)
     {
@@ -235,9 +213,7 @@ public final class MoleculeLayout
         return new Depiction(placements, bonds, ringPlacements, centreParts());
     }
 
-    /**
-     * Leaves every carbon a bare corner of a skeletal drawing, barring lone or non-standard carbons.
-     */
+    /** Marks every plain carbon as a bare corner in a skeletal drawing, unless it is lone. */
     private void markVertices()
     {
         if (options.style() != DepictionStyle.SKELETAL)
@@ -256,9 +232,7 @@ public final class MoleculeLayout
         }
     }
 
-    /**
-     * Collects the molecule's declared double bond configurations.
-     */
+    /** Collects the declared double bond configurations. */
     private void readConfigurations()
     {
         for (StereoDeclaration declaration : molecule.stereochemistry().declarations())
@@ -271,11 +245,7 @@ public final class MoleculeLayout
         }
     }
 
-    /**
-     * Walks one connected part of the molecule, placing every atom it reaches.
-     *
-     * @param root the atom to start from, which is placed at the origin
-     */
+    /** Places every atom of the connected part containing {@code root}, which goes at the origin. */
     private void layOutPart(Atom root)
     {
         int start = placements.size();
@@ -302,27 +272,20 @@ public final class MoleculeLayout
         parts.add(new int[] {start, placements.size(), snapshot.getFragmentIndexOf(indexOf(root))});
     }
 
-    /**
-     * @param atom one of the molecule's own atoms
-     * @return whether it is on a ring
-     */
     private boolean isRingAtom(Atom atom)
     {
         return molecule.ringCount(atom) > 0;
     }
 
     /**
-     * Places a whole ring system.
+     * Places the ring system containing {@code entry}, adding its atoms to the pending walk.
      *
-     * @param entry the system's atom the walk has reached
-     * @param position where {@code entry} goes
-     * @param backAngle the direction the atom the walk came from lies in, or {@link Double#NaN} if there was none
-     * @param pending the walk still to be done, which this adds every atom of the system to
+     * @param backAngle direction of the atom the walk came from, {@link Double#NaN} if none
      * @return {@code entry}'s placement index
      */
     private int placeRingSystem(Atom entry, Point position, double backAngle, Deque<Walk> pending)
     {
-        // the system is every atom reachable from the entry along ring bonds
+        // the system is every atom reachable along ring bonds
         List<Atom> system = new ArrayList<>();
         Map<Atom, Boolean> seen = new IdentityHashMap<>();
         Deque<Atom> queue = new ArrayDeque<>();
@@ -352,11 +315,11 @@ public final class MoleculeLayout
         }
 
         List<Map<Atom, Point>> drawings = ringDrawer.draw(systemRings);
-        // select the ring layout based on the requested ranking
+        // pick the ring layout by the requested ranking
         Map<Atom, Point> local = drawings.get(Math.min(options.ringRanking(), drawings.size() - 1));
         Point origin = local.get(entry);
 
-        // turn the system so that the entry atom's way out points back at the atom the walk came from
+        // turn the system so the entry atom's way out points at the atom the walk came from
         double turn = 0;
         if (!Double.isNaN(backAngle))
         {
@@ -395,7 +358,7 @@ public final class MoleculeLayout
             {
                 members.add(placementOfAtom[indexOf(atom)]);
             }
-            // a Kekulé ring draws its double bonds itself, so only a ring written aromatic needs a circle to stand for them
+            // only an aromatic-notation ring needs a circle, as a Kekulé ring draws its double bonds
             RingAnalysis analysis = RingAnalysis.of(molecule, ring);
             boolean aromatic = analysis.notation() == RingAnalysis.Notation.AROMATIC && analysis.isAromatic();
             ringPlacements.add(new RingPlacement(members, aromatic && options.style() == DepictionStyle.SKELETAL));
@@ -408,9 +371,7 @@ public final class MoleculeLayout
         return placementOfAtom[indexOf(entry)];
     }
 
-    /**
-     * @return every ring of the molecule, each as its atoms in the order they are joined around it
-     */
+    /** Every ring as its atoms in order around it. */
     private List<List<Atom>> ringsOfMolecule()
     {
         if (ringOrders == null)
@@ -441,7 +402,7 @@ public final class MoleculeLayout
                 while (current != first && current != null);
                 ringOrders.add(canonical(order));
             }
-            // the molecule lists its rings in no fixed order, so fix one to draw the same molecule the same way
+            // sort the rings so a molecule is always drawn the same way
             ringOrders.sort(Comparator.comparing(
                     (List<Atom> ring) -> ring.stream().map(this::indexOf).toList(),
                     (first, second) ->
@@ -460,10 +421,7 @@ public final class MoleculeLayout
         return ringOrders;
     }
 
-    /**
-     * @param ring a ring's atoms in the order they are joined
-     * @return the same ring starting at its lowest-numbered atom and heading for its lower-numbered neighbour
-     */
+    /** The ring starting at its lowest-numbered atom and heading for its lower-numbered neighbour. */
     private List<Atom> canonical(List<Atom> ring)
     {
         int size = ring.size();
@@ -484,12 +442,7 @@ public final class MoleculeLayout
         return ordered;
     }
 
-    /**
-     * Places everything hanging off one already-placed atom. Queues its neighbours to be expanded in turn.
-     *
-     * @param walk the atom to expand, and how the walk arrived at it
-     * @param pending the walk still to be done, which this adds to
-     */
+    /** Places everything hanging off a placed atom and queues its neighbours to be expanded. */
     private void expand(Walk walk, Deque<Walk> pending)
     {
         Atom atom = walk.atom();
@@ -537,14 +490,7 @@ public final class MoleculeLayout
         placeHydrogens(atom, index, centre, directions, children.size());
     }
 
-    /**
-     * Shares out the directions the substituents of a ring atom sit in, in whatever room the ring's own bonds leave.
-     *
-     * @param atom the ring atom
-     * @param centre where it sits
-     * @param slots how many neighbours there are to place
-     * @return one direction per neighbour
-     */
+    /** Shares the substituent directions of a ring atom out over the room its ring bonds leave. */
     private double[] ringDirections(Atom atom, Point centre, int slots)
     {
         List<Double> fixed = new ArrayList<>();
@@ -561,7 +507,7 @@ public final class MoleculeLayout
             return AngleFan.evenlyAround(0, slots);
         }
 
-        // only the gaps between bonds that face away from the rings are open to substituents
+        // only gaps facing away from the rings are open to substituents
         double[] edges = fixed.stream().mapToDouble(AngleFan::normalise).sorted().toArray();
         List<double[]> open = new ArrayList<>();
         for (int edge = 0; edge < edges.length; edge++)
@@ -579,7 +525,7 @@ public final class MoleculeLayout
             return AngleFan.fillGaps(fixed, slots).stream().mapToDouble(Double::doubleValue).toArray();
         }
 
-        // hand each substituent to whichever open gap is left roomiest by taking it
+        // each substituent goes to the gap left roomiest
         int[] taken = new int[open.size()];
         int[] chosen = new int[slots];
         for (int slot = 0; slot < slots; slot++)
@@ -607,11 +553,7 @@ public final class MoleculeLayout
         return directions;
     }
 
-    /**
-     * @param atom a ring atom
-     * @param point a point near it
-     * @return whether the point lies inside any ring the atom is in
-     */
+    /** Whether a point lies inside any ring the atom is in. */
     private boolean insideRingOf(Atom atom, Point point)
     {
         int placement = placementOfAtom[indexOf(atom)];
@@ -641,11 +583,7 @@ public final class MoleculeLayout
         return false;
     }
 
-    /**
-     * @param atom the atom being expanded
-     * @param parent the atom the walk arrived from, or {@code null} if it started here
-     * @return the bonds leading to atoms still to be placed
-     */
+    /** The bonds leading to atoms still to be placed. */
     private List<Bond> childBondsOf(Atom atom, Atom parent)
     {
         List<Bond> children = new ArrayList<>();
@@ -663,10 +601,7 @@ public final class MoleculeLayout
     /**
      * Shares out the directions an atom's neighbours sit in.
      *
-     * @param walk the atom being expanded, and how the walk arrived at it
-     * @param slots how many neighbours there are to place
-     * @param children the bonds to the neighbours still to be placed, the first of which the chain through this atom carries on along
-     * @return one direction per neighbour
+     * @param children bonds to the neighbours still to be placed, the first being where the chain carries on
      */
     private double[] directionsFor(Walk walk, int slots, List<Bond> children)
     {
@@ -696,23 +631,18 @@ public final class MoleculeLayout
         return directions;
     }
 
-    /**
-     * @param walk the atom being expanded and how the walk arrived at it
-     * @param onwards the order of the outgoing bond
-     * @param neighbours the number of bonded atoms, including the one arrived from
-     * @return the turn from the incoming bond to the outgoing bond
-     */
+    /** The turn from the incoming bond to the outgoing bond. */
     private double continuationTurn(Walk walk, BondOrder onwards, int neighbours)
     {
         BondOrder arrived = walk.parentBond().order();
 
-        // triple bonds or two consecutive trigonal bonds require a straight continuation
+        // triple bonds or two consecutive trigonal bonds continue straight
         if (arrived == BondOrder.TRIPLE || onwards == BondOrder.TRIPLE || (isTrigonal(arrived) && isTrigonal(onwards)))
         {
             return STRAIGHT_TURN;
         }
 
-        // three neighbours, or fewer with a trigonal bond, call for a zigzag
+        // three neighbours, or fewer with a trigonal bond, zigzag
         if (neighbours == TRIGONAL_NEIGHBOURS
                 || (neighbours < TRIGONAL_NEIGHBOURS && (isTrigonal(arrived) || isTrigonal(onwards))))
         {
@@ -727,27 +657,18 @@ public final class MoleculeLayout
         return STRAIGHT_TURN;
     }
 
-    /**
-     * @param order a bond order
-     * @return whether a bond of that order leaves the atoms it joins trigonal
-     */
+    /** Whether a bond of this order leaves its atoms trigonal. */
     private static boolean isTrigonal(BondOrder order)
     {
         return order == BondOrder.DOUBLE || order == BondOrder.AROMATIC;
     }
 
     /**
-     * Moves an atom's free neighbours if they would collide with something already placed.
+     * Moves an atom's free neighbours if they would collide with what is already placed.
      * <p>
-     * Every alternative is judged by the same measure as the first choice: bonds crossing bonds, and atoms and bonds
-     * crowding one another, count against it. Alternatives that would break a declared double bond configuration are not considered.
+     * Alternatives are scored like the first choice and never break a declared double bond configuration.
      *
-     * @param walk the atom being expanded, and how the walk arrived at it
-     * @param centre where the atom sits
-     * @param directions the directions its neighbours would sit in
-     * @param children the bonds to the neighbours still to be placed
-     * @param ring whether the atom is on a ring, which means its neighbours choose among the gaps between its ring bonds
-     * @return the directions to use
+     * @param ring whether the atom is on a ring, so its neighbours choose among the gaps between its ring bonds
      */
     private double[] avoidCollisions(Walk walk, Point centre, double[] directions, List<Bond> children, boolean ring)
     {
@@ -792,11 +713,7 @@ public final class MoleculeLayout
         return chosen;
     }
 
-    /**
-     * @param directions the directions neighbours would sit in
-     * @param free the first direction that can move
-     * @return those directions with the free ones turned together, every way {@link #COLLISION_ROTATIONS} allows, smallest turns first
-     */
+    /** The directions with the free ones turned together by each {@link #COLLISION_ROTATIONS} step, smallest turns first. */
     private static List<double[]> spinsOf(double[] directions, int free)
     {
         List<double[]> spins = new ArrayList<>();
@@ -816,12 +733,7 @@ public final class MoleculeLayout
         return spins;
     }
 
-    /**
-     * @param centre where a ring atom sits
-     * @param atom the ring atom
-     * @param slots how many neighbours there are to place
-     * @return each way of putting all of them evenly into one of the gaps between the atom's placed bonds
-     */
+    /** Each way of putting all neighbours evenly into one gap between the ring atom's placed bonds. */
     private List<double[]> gapsFor(Point centre, Atom atom, int slots)
     {
         List<Double> fixed = new ArrayList<>();
@@ -853,18 +765,14 @@ public final class MoleculeLayout
     }
 
     /**
-     * Scores a proposed fan of neighbours, higher being better: the clearance it keeps from what is drawn, less a heavy
-     * penalty for each bond that crosses another or runs through the inside of a ring.
+     * Scores a fan of neighbours, higher being better.
+     * <p>
+     * It is the clearance from what is drawn, less {@link #CROSSING_PENALTY} per bond that crosses another or runs through a ring.
      *
-     * @param atom the atom being expanded
-     * @param centre where it sits
-     * @param directions the directions of its neighbours
-     * @param radii how far along each of those directions its neighbours sit
+     * @param radii distance of each neighbour along its direction
      * @param free the first direction that can still move
      * @param occupied the atoms already drawn
      * @param drawn the bonds already drawn
-     * @param ring whether the atom is on a ring
-     * @return the score
      */
     private double quality(
         Atom atom,
@@ -896,24 +804,13 @@ public final class MoleculeLayout
         return quality;
     }
 
-    /**
-     * @param walk the atom being expanded, and how the walk arrived at it
-     * @param children the bonds to the neighbours still to be placed
-     * @return the first slot whose direction was shared out rather than fixed
-     */
+    /** The first slot whose direction was shared out rather than fixed. */
     private static int firstFreeSlot(Walk walk, List<Bond> children)
     {
         return walk.parent() != null && !children.isEmpty() ? 1 : 0;
     }
 
-    /**
-     * @param centre where the atom being expanded sits
-     * @param directions the directions its neighbours would sit in
-     * @param radii how far along each of those directions its neighbours sit
-     * @param free the first slot whose direction can still move
-     * @return every atom of this part of the molecule that is already drawn, the neighbours whose
-     *     directions are fixed included, but not the atom being expanded itself
-     */
+    /** Every atom of this part already drawn, including fixed neighbours but not the atom being expanded. */
     private List<Point> occupiedAround(Point centre, double[] directions, double[] radii, int free)
     {
         List<Point> occupied = new ArrayList<>();
@@ -932,13 +829,7 @@ public final class MoleculeLayout
         return occupied;
     }
 
-    /**
-     * @param centre where the atom being expanded sits
-     * @param directions the directions its neighbours would sit in
-     * @param radii how far along each of those directions its neighbours sit
-     * @param free the first slot whose direction can still move
-     * @return every bond of this part of the molecule that is already drawn
-     */
+    /** Every bond of this part already drawn, including those to fixed neighbours. */
     private List<Point[]> segmentsAround(Point centre, double[] directions, double[] radii, int free)
     {
         List<Point[]> drawn = new ArrayList<>();
@@ -957,17 +848,9 @@ public final class MoleculeLayout
     }
 
     /**
-     * Measures the minimum clearance of a proposed fan of neighbours from the geometry already drawn.
-     * A neighbour and its connecting bond must both avoid existing atoms and bonds
+     * Measures the least clearance of a fan of neighbours, and their bonds, from the atoms and bonds already drawn.
      *
-     * @param centre the atom being expanded
-     * @param directions the directions of its neighbours
-     * @param radii the distances to its neighbours
-     * @param free the first direction that can still move
-     * @param occupied the atoms already drawn
-     * @param drawn the bonds already drawn
-     * @param offset the rotation applied to the free directions
-     * @return the minimum clearance from existing geometry
+     * @param offset rotation applied to the free directions
      */
     private static double clearance(
         Point centre,
@@ -984,27 +867,22 @@ public final class MoleculeLayout
             Point point = centre.plus(Point.polar(directions[slot] + offset, radii[slot]));
             for (Point taken : occupied)
             {
-                // keep the neighbour clear of existing atoms
+                // keep the neighbour clear of atoms
                 closest = Math.min(closest, point.distanceTo(taken));
 
-                // keep its bond clear of existing atoms
+                // keep its bond clear of atoms
                 closest = Math.min(closest, distanceToSegment(taken, centre, point));
             }
             for (Point[] bond : drawn)
             {
-                // keep the neighbour clear of existing bonds
+                // keep the neighbour clear of bonds
                 closest = Math.min(closest, distanceToSegment(point, bond[0], bond[1]));
             }
         }
         return closest;
     }
 
-    /**
-     * @param point the point to measure from
-     * @param from one end of the line
-     * @param to the other end of the line
-     * @return how far {@code point} lies from the nearest point of the line between them
-     */
+    /** The distance from a point to the nearest point of a line segment. */
     private static double distanceToSegment(Point point, Point from, Point to)
     {
         Point along = to.minus(from);
@@ -1020,17 +898,7 @@ public final class MoleculeLayout
         return point.distanceTo(from.plus(along.scale(clamped)));
     }
 
-    /**
-     * Mirrors the unplaced neighbours of an atom when needed to honour a declared double-bond configuration.
-     * The incoming bond and chain continuation remain unchanged; only the side on which the other neighbours
-     * are placed is reversed
-     *
-     * @param walk the atom being expanded and how the walk arrived at it
-     * @param directions the proposed directions of its neighbours
-     * @param children the bonds to neighbours still to be placed
-     * @param hydrogens the number of hydrogens being drawn for this atom
-     * @return the original or mirrored directions
-     */
+    /** Mirrors the free neighbours of an atom across the incoming bond when a declared double bond configuration needs it. */
     private double[] honourConfiguration(Walk walk, double[] directions, List<Bond> children, int hydrogens)
     {
         if (configurationHolds(walk, directions, children, hydrogens))
@@ -1038,7 +906,7 @@ public final class MoleculeLayout
             return directions;
         }
 
-        // otherwise we must mirror the directions
+        // otherwise mirror the directions
         double mirror = positions[indexOf(walk.atom())].minus(positions[indexOf(walk.parent())]).angle();
         double[] mirrored = new double[directions.length];
         for (int slot = 0; slot < directions.length; slot++)
@@ -1048,14 +916,7 @@ public final class MoleculeLayout
         return mirrored;
     }
 
-    /**
-     * @param walk the atom being expanded and how the walk arrived at it
-     * @param directions the proposed directions of its neighbours
-     * @param children the bonds to neighbours still to be placed
-     * @param hydrogens the number of hydrogens being drawn for this atom
-     * @return whether those directions draw the declared configuration of the double bond the walk arrived along,
-     *     which they do where there is no such declaration or where nothing sits beside the bond to show it
-     */
+    /** Whether the directions draw the declared configuration of the double bond arrived along, true if there is none to show. */
     private boolean configurationHolds(Walk walk, double[] directions, List<Bond> children, int hydrogens)
     {
         Atom atom = walk.atom();
@@ -1076,7 +937,7 @@ public final class MoleculeLayout
         Point axis = positions[atomIndex].minus(positions[parentIndex]);
         Optional<Reference> near = referenceBeside(parent, atom, axis);
         Optional<Reference> far = prospectiveReferenceBeside(atom, children, hydrogens, directions, axis);
-        // with nothing to either side of one of its ends, the bond shows no configuration at all
+        // with nothing beside either end, the bond shows no configuration
         if (near.isEmpty() || far.isEmpty())
         {
             return true;
@@ -1091,14 +952,7 @@ public final class MoleculeLayout
         return sameSide == (wanted == DoubleBondStereo.SAME_SIDE);
     }
 
-    /**
-     * Picks a substituent of an already-placed end of a double bond to measure its configuration from
-     *
-     * @param atom the end of the double bond to measure at
-     * @param across the other end of the double bond
-     * @param axis the direction of the double bond
-     * @return the chosen substituent, or empty if nothing sits to either side
-     */
+    /** Picks a substituent of a placed double bond end to measure its configuration from, or empty if nothing sits beside the bond. */
     private Optional<Reference> referenceBeside(Atom atom, Atom across, Point axis)
     {
         int index = indexOf(atom);
@@ -1117,8 +971,7 @@ public final class MoleculeLayout
             }
         }
 
-        // a hydrogen can only be named as the substituent measured from where the atom has just
-        // the one, since a declaration says no more than that it is "the implicit hydrogen"
+        // a hydrogen is only a usable reference when there is just one, as a declaration only says "the implicit hydrogen"
         List<Integer> hydrogens = hydrogensOfAtom.get(index);
         if (hydrogens.size() == 1)
         {
@@ -1131,16 +984,7 @@ public final class MoleculeLayout
         return Optional.empty();
     }
 
-    /**
-     * Picks a substituent of the end of a double bond about to be expanded, from the directions its neighbours are going to sit in.
-     *
-     * @param atom the end of the double bond to measure at
-     * @param children the bonds to the neighbours still to be placed
-     * @param hydrogens how many hydrogens are being drawn for this atom
-     * @param directions the directions its neighbours would sit in
-     * @param axis the direction of the double bond
-     * @return the chosen substituent, or empty if nothing would sit to either side
-     */
+    /** Picks a substituent of a double bond end about to be expanded, from the directions its neighbours would sit in. */
     private Optional<Reference> prospectiveReferenceBeside(Atom atom, List<Bond> children, int hydrogens, double[] directions, Point axis)
     {
         for (int child = 0; child < children.size(); child++)
@@ -1162,11 +1006,7 @@ public final class MoleculeLayout
         return Optional.empty();
     }
 
-    /**
-     * @param axis the direction of the bond to measure against
-     * @param offset where the substituent sits, relative to its own end of the bond
-     * @return {@code 1} or {@code -1} for the side the substituent is on, or {@code 0} if it lies  along the bond and so is on neither
-     */
+    /** Returns 1 or -1 for the side of the axis the offset is on, or 0 if it lies along the axis. */
     private static int sideOf(Point axis, Point offset)
     {
         double side = axis.cross(offset);
@@ -1178,14 +1018,9 @@ public final class MoleculeLayout
     }
 
     /**
-     * Places an atom's hydrogens separately, with isotope labels where needed, instead of including
-     * them in the atom's own label
+     * Places an atom's hydrogens as separate atoms, labelled by isotope where needed.
      *
-     * @param atom the atom the hydrogens belong to
-     * @param index the atom's index
-     * @param centre the atom's position
-     * @param directions the directions available for its hydrogens
-     * @param from the first direction not occupied by a bonded neighbour
+     * @param from the first direction not taken by a bonded neighbour
      */
     private void placeHydrogens(Atom atom, int index, Point centre, double[] directions, int from)
     {
@@ -1198,7 +1033,7 @@ public final class MoleculeLayout
         for (Map.Entry<Integer, Integer> nuclide : molecule.hydrogenIsotopeCounts(atom).entrySet())
         {
             int massNumber = nuclide.getKey();
-            // protium is what an unlabelled hydrogen already means, so labelling it says nothing
+            // unlabelled hydrogen already means protium
             OptionalInt isotope = massNumber > 1 ? OptionalInt.of(massNumber) : OptionalInt.empty();
             for (int count = 0; count < nuclide.getValue(); count++)
             {
@@ -1211,10 +1046,9 @@ public final class MoleculeLayout
     }
 
     /**
-     * Swings whole branches about the atom they hang from, or flips them over, while that clears collisions in the part
-     * being laid out. A branch is everything beyond a non-ring bond, however much has been placed on it already.
+     * Swings or flips whole branches about the atom they hang from while that lowers the part's collision cost.
      * <p>
-     * A move is kept only if it lowers the part's collision cost without breaking a declared double bond configuration.
+     * A branch is everything beyond a non-ring bond, and a move never breaks a declared double bond configuration.
      */
     private void repairBranches()
     {
@@ -1239,21 +1073,12 @@ public final class MoleculeLayout
         }
     }
 
-    /**
-     * @param atom one of the molecule's own atoms
-     * @return whether it has been placed as part of the part currently being laid out
-     */
     private boolean placedInThisPart(Atom atom)
     {
         return placed[indexOf(atom)] && placementOfAtom[indexOf(atom)] >= partStart;
     }
 
-    /**
-     * Tries every way of moving the smaller side of a non-ring bond and keeps the best, if it is a gain.
-     *
-     * @param bond a non-ring bond
-     * @return whether anything moved
-     */
+    /** Tries every way of moving the smaller side of a non-ring bond and keeps the best, returning whether anything moved. */
     private boolean repairBranch(Bond bond)
     {
         List<Atom> far = sideBeyond(bond.second(), bond.first());
@@ -1331,11 +1156,7 @@ public final class MoleculeLayout
         return true;
     }
 
-    /**
-     * @param start the atom the side starts at
-     * @param across the atom at the other end of the bond that bounds the side, which the side does not include
-     * @return every atom reachable from {@code start} without passing {@code across}
-     */
+    /** Every atom reachable from {@code start} without passing {@code across}. */
     private List<Atom> sideBeyond(Atom start, Atom across)
     {
         List<Atom> side = new ArrayList<>();
@@ -1360,11 +1181,7 @@ public final class MoleculeLayout
         return side;
     }
 
-    /**
-     * @param pivot the atom a branch swings about
-     * @param bond the bond the branch hangs from
-     * @return whether the atom has to keep its bonds in a line, so cannot have one swung away from it
-     */
+    /** Whether the pivot has to keep its bonds in a line, so cannot have a branch swung away. */
     private boolean isLinearAbout(Atom pivot, Bond bond)
     {
         int doubles = 0;
@@ -1382,13 +1199,7 @@ public final class MoleculeLayout
         return doubles > 1 && bond.order() == BondOrder.DOUBLE;
     }
 
-    /**
-     * @param pivot the atom the branch swings about
-     * @param root the atom the branch hangs from
-     * @param moved the placements that move
-     * @param candidate where each of them would go
-     * @return whether the bond to the branch would still keep clear of the pivot's other bonds, and out of its rings
-     */
+    /** Whether the bond to the moved branch would still keep clear of the pivot's other bonds. */
     private boolean branchKeepsRoom(Atom pivot, Atom root, List<Integer> moved, Point[] candidate)
     {
         Point about = positions[indexOf(pivot)];
@@ -1429,12 +1240,7 @@ public final class MoleculeLayout
         return true;
     }
 
-    /**
-     * Puts placements at new positions.
-     *
-     * @param moved the placements to move
-     * @param points where each goes
-     */
+    /** Moves placements to new positions, one point per placement. */
     private void moveTo(List<Integer> moved, Point[] points)
     {
         for (int at = 0; at < points.length; at++)
@@ -1448,9 +1254,7 @@ public final class MoleculeLayout
         }
     }
 
-    /**
-     * @return how many placed double bonds do not show the configuration declared for them
-     */
+    /** How many placed double bonds do not show their declared configuration. */
     private int violatedConfigurations()
     {
         int violated = 0;
@@ -1479,10 +1283,7 @@ public final class MoleculeLayout
         return violated;
     }
 
-    /**
-     * @return how badly the part being laid out collides with itself: heavily for each pair of bonds that cross,
-     *     and by how much for each pair of atoms that are not bonded but sit too close
-     */
+    /** How badly the part collides with itself: heavily per crossing bond pair, and by overlap per close unbonded atom pair. */
     private double collisionCost()
     {
         int size = placements.size() - partStart;
@@ -1520,9 +1321,7 @@ public final class MoleculeLayout
         return cost;
     }
 
-    /**
-     * Gives every stereocentre a bond leaving the plane of the page
-     */
+    /** Gives every stereocentre a bond leaving the plane of the page. */
     private void applyParities()
     {
         int[] degrees = degreesOfPlacements();
@@ -1536,8 +1335,8 @@ public final class MoleculeLayout
     }
 
     /**
-     * @param declaration the parity to draw
-     * @param degrees how many bonds each placement has
+     * Draws a stereocentre's parity with a wedge or hash bond.
+     *
      * @throws IllegalArgumentException if a ligand is a hydrogen that cannot be made sense of
      * @throws IllegalStateException if no bond can be drawn out of the plane to show the parity
      */
@@ -1555,7 +1354,7 @@ public final class MoleculeLayout
             ligands[ligand] = placementOfLigand(centreAtom, declaration.ligands()[ligand]);
             if (ligands[ligand] == UNDRAWN)
             {
-                // an undrawn hydrogen is read as sitting behind the stereocentre itself
+                // an undrawn hydrogen sits behind the stereocentre
                 undrawn = ligand;
                 ligandPositions.add(position);
             }
@@ -1576,12 +1375,12 @@ public final class MoleculeLayout
             depths[candidate] = Parity.depthOf(BondStyle.WEDGE);
             if (undrawn >= 0)
             {
-                // the hydrogen nobody drew lies on the far side of the page from the bond that leaves it
+                // the undrawn hydrogen lies opposite the leaving bond
                 depths[undrawn] = -depths[candidate];
             }
 
             Optional<Chirality> drawn = Parity.read(position, ligandPositions, depths);
-            // a candidate whose arrangement reads flat says nothing either way, so try the next
+            // a flat arrangement says nothing, so try the next
             if (drawn.isEmpty())
             {
                 continue;
@@ -1595,9 +1394,9 @@ public final class MoleculeLayout
     }
 
     /**
-     * @param centreAtom the stereocentre's atom index
-     * @param ligand one of its ligands, as a {@link Molecule#atoms()} index or {@link StereoDeclaration#IMPLICIT_HYDROGEN}
-     * @return the placement of that ligand, or {@link #UNDRAWN} where it is a hydrogen the options gather into a label or leave out
+     * The placement of a ligand given as an atom index or {@link StereoDeclaration#IMPLICIT_HYDROGEN}.
+     *
+     * @return the placement, or {@link #UNDRAWN} for a hydrogen the options gather into a label or leave out
      * @throws IllegalArgumentException if the ligand is a hydrogen that cannot be made sense of
      */
     private int placementOfLigand(int centreAtom, int ligand)
@@ -1621,12 +1420,9 @@ public final class MoleculeLayout
     }
 
     /**
-     * Orders ligands by preference for the wedge bond: hydrogen first, then terminal atoms,
-     * then atoms carrying the rest of the structure
+     * Orders ligands by preference for the wedge bond: hydrogen, then terminal atoms, then the rest.
      *
-     * @param ligands the ligand placements, in declared order
-     * @param degrees the number of bonds at each placement
-     * @return indices into {@code ligands}, best wedge candidate first
+     * @return indices into {@code ligands}, best candidate first
      */
     private List<Integer> wedgeOrder(int[] ligands, int[] degrees)
     {
@@ -1639,16 +1435,12 @@ public final class MoleculeLayout
         return order;
     }
 
-    /**
-     * @param placement a ligand's placement
-     * @param degrees how many bonds each placement has
-     * @return how willingly the ligand takes the bond that leaves the plane, lowest first
-     */
+    /** How willingly a ligand takes the bond that leaves the plane, lowest first. */
     private int rankAsWedge(int placement, int[] degrees)
     {
         if (placement == UNDRAWN)
         {
-            // a ligand with no bond on the page cannot carry the one that leaves it
+            // a ligand with no bond on the page cannot carry the leaving bond
             return Integer.MAX_VALUE;
         }
         if (placements.get(placement).isGeneratedHydrogen())
@@ -1658,9 +1450,7 @@ public final class MoleculeLayout
         return degrees[placement] == 1 ? 1 : 2;
     }
 
-    /**
-     * @return how many bonds each placement has, by placement index
-     */
+    /** How many bonds each placement has, by placement index. */
     private int[] degreesOfPlacements()
     {
         int[] degrees = new int[placements.size()];
@@ -1672,13 +1462,7 @@ public final class MoleculeLayout
         return degrees;
     }
 
-    /**
-     * Restyles the bond between two placements, drawing it from the stereocentre outwards.
-     *
-     * @param centre the stereocentre's placement, which the narrow end sits on
-     * @param ligand the other end's placement
-     * @param style how the bond leaves the plane of the page
-     */
+    /** Restyles the bond between two placements, drawing it from the stereocentre outwards. */
     private void styleBond(int centre, int ligand, BondStyle style)
     {
         int at = bondsByPair.get(pairOf(centre, ligand));
@@ -1686,11 +1470,7 @@ public final class MoleculeLayout
         bonds.set(at, (bond.first() == centre ? bond : bond.reversed()).styled(style));
     }
 
-    /**
-     * Centres each disconnected part of the molecule on the origin, in a frame of its own.
-     *
-     * @return a frame for each part, in fragment order
-     */
+    /** Centres each disconnected part on the origin in a frame of its own, returned in fragment order. */
     private List<FragmentFrame> centreParts()
     {
         List<FragmentFrame> frames = new ArrayList<>(parts.size());
@@ -1716,11 +1496,6 @@ public final class MoleculeLayout
         return frames;
     }
 
-    /**
-     * @param atom one of the molecule's own atoms
-     * @param position where to put it
-     * @return its placement index
-     */
     private int place(Atom atom, Point position)
     {
         int index = indexOf(atom);
@@ -1732,16 +1507,6 @@ public final class MoleculeLayout
         return placementOfAtom[index];
     }
 
-    /**
-     * @param element the canonical element symbol
-     * @param isotope the mass number to label the atom with, or empty to leave it unlabelled
-     * @param charge the net formal charge
-     * @param hydrogens how many hydrogens are gathered into the atom's own label
-     * @param aromatic whether the atom is aromatic
-     * @param sourceAtom the molecule atom it came from, or empty for a made-up hydrogen
-     * @param position where to put it
-     * @return its placement index
-     */
     private int addPlacement(String element, OptionalInt isotope, int charge, int hydrogens, boolean aromatic, OptionalInt sourceAtom, Point position)
     {
         int index = placements.size();
@@ -1749,75 +1514,50 @@ public final class MoleculeLayout
         return index;
     }
 
-    /**
-     * @param first the placement the bond is drawn from
-     * @param second the placement it is drawn to
-     * @param order the bond order
-     */
     private void addBond(int first, int second, BondOrder order)
     {
         addBond(first, second, order, OptionalInt.empty());
     }
 
-    /**
-     * @param first the placement the bond is drawn from
-     * @param second the placement it is drawn to
-     * @param bond the molecule's own bond being drawn
-     */
     private void addBond(int first, int second, Bond bond)
     {
         addBond(first, second, bond.order(), OptionalInt.of(bondIndices.get(bond)));
     }
 
-    /**
-     * @param first the placement the bond is drawn from
-     * @param second the placement it is drawn to
-     * @param order the bond order
-     * @param sourceBond the index of the molecule bond it came from, or empty for a made-up hydrogen's
-     */
     private void addBond(int first, int second, BondOrder order, OptionalInt sourceBond)
     {
         bondsByPair.put(pairOf(first, second), bonds.size());
         bonds.add(new BondPlacement(first, second, order, BondStyle.PLAIN, sourceBond));
     }
 
-    /**
-     * @param first one placement index
-     * @param second the other placement index
-     * @return a key identifying the pair, whichever way round the two are given
-     */
+    /** A key for a pair of placements, the same whichever way round they are given. */
     private static long pairOf(int first, int second)
     {
         return ((long) Math.min(first, second) << Integer.SIZE) | Math.max(first, second);
     }
 
-    /**
-     * @param atom one of the molecule's own atoms, by reference identity
-     * @return its index within {@link Molecule#atoms()}
-     */
     private int indexOf(Atom atom)
     {
         return indices.get(atom);
     }
 
     /**
-     * One atom waiting to have everything hanging off it placed.
+     * An atom waiting to have its neighbours placed.
      *
-     * @param atom the atom to expand, which has already been placed
-     * @param parent the atom the walk arrived from, or {@code null} if the walk started here
-     * @param parentBond the bond the walk arrived on, or {@code null} if the walk started here
-     * @param backAngle the direction {@code parent} lies in, or {@link Double#NaN} if there is none
-     * @param zigzagSign which way a zig-zag chain turns at this atom, alternating along a chain
+     * @param parent the atom the walk arrived from, {@code null} at the start
+     * @param parentBond the bond the walk arrived on, {@code null} at the start
+     * @param backAngle direction of {@code parent}, {@link Double#NaN} if none
+     * @param zigzagSign which way a zig-zag chain turns here, alternating along the chain
      */
     private record Walk(Atom atom, Atom parent, Bond parentBond, double backAngle, int zigzagSign)
     {
     }
 
     /**
-     * A substituent one end of a double bond has its configuration measured from.
+     * A substituent at one end of a double bond that its configuration is measured from.
      *
-     * @param atom the substituent's atom index, or {@link StereoDeclaration#IMPLICIT_HYDROGEN} for an atom's own hydrogen
-     * @param side which side of the double bond it sits on, as {@code 1} or {@code -1}
+     * @param atom the substituent's atom index, or {@link StereoDeclaration#IMPLICIT_HYDROGEN}
+     * @param side {@code 1} or {@code -1} for the side of the double bond
      */
     private record Reference(int atom, int side)
     {

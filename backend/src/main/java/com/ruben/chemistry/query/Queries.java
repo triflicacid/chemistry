@@ -7,21 +7,14 @@ import com.ruben.chemistry.core.Molecule;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
-/**
- * Factory methods for building a {@link Query} from an existing structure rather than through predicates.
- */
+/** Builds a {@link Query} from an existing structure. */
 public final class Queries
 {
     private Queries()
     {
     }
 
-    /**
-     * Builds a query that matches {@code molecule} itself as a literal substructure.
-     *
-     * @param molecule the molecule to turn into a query
-     * @return a query matching {@code molecule} as a substructure of any molecule it's found in
-     */
+    /** Builds a query matching {@code molecule} as a literal substructure. */
     public static Query fromMolecule(Molecule molecule)
     {
         Map<Atom, QueryAtom> queryAtomOf = new IdentityHashMap<>();

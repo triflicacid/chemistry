@@ -9,9 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * Resolves the indices a {@link Depiction} carries back to the {@link Molecule} it was drawn from.
- */
+/** Resolves the indices a {@link Depiction} carries back to the {@link Molecule} it was drawn from. */
 public final class MoleculeSnapshot
 {
     private final Molecule origin;
@@ -19,15 +17,12 @@ public final class MoleculeSnapshot
     /** The origin's fragments, which share its atoms and bonds. */
     private final List<Molecule> fragments;
 
-    /** The fragment each of the origin's atoms is in, by atom index. */
+    /** The fragment of each atom, by atom index. */
     private final int[] fragmentOfAtom;
 
-    /** The origin's atoms' indices, by reference identity. */
+    /** The atom indices, by reference identity. */
     private final Map<Atom, Integer> atomIndices = new IdentityHashMap<>();
 
-    /**
-     * @param origin the molecule to take a snapshot of
-     */
     private MoleculeSnapshot(Molecule origin)
     {
         this.origin = origin;
@@ -39,7 +34,7 @@ public final class MoleculeSnapshot
             atomIndices.put(atoms.get(index), index);
         }
 
-        // fragments share the origin's atoms, so identity is enough to say which fragment an atom is in
+        // fragments share the origin's atoms, so identity says which fragment an atom is in
         this.fragmentOfAtom = new int[atoms.size()];
         for (int fragment = 0; fragment < fragments.size(); fragment++)
         {
@@ -50,27 +45,19 @@ public final class MoleculeSnapshot
         }
     }
 
-    /**
-     * @param origin the molecule to take a snapshot of
-     * @return a snapshot of it
-     * @throws NullPointerException if {@code origin} is {@code null}
-     */
     public static MoleculeSnapshot of(Molecule origin)
     {
         return new MoleculeSnapshot(Objects.requireNonNull(origin, "origin"));
     }
 
-    /**
-     * @return the molecule this is a snapshot of
-     */
     public Molecule getOrigin()
     {
         return origin;
     }
 
     /**
-     * @param atomIndex an index into {@link Molecule#atoms()}
-     * @return that atom
+     * The atom at an index into {@link Molecule#atoms()}.
+     *
      * @throws IndexOutOfBoundsException if there is no such atom
      */
     public Atom getAtom(int atomIndex)
@@ -79,8 +66,8 @@ public final class MoleculeSnapshot
     }
 
     /**
-     * @param bondIndex an index into {@link Molecule#bonds()}
-     * @return that bond
+     * The bond at an index into {@link Molecule#bonds()}.
+     *
      * @throws IndexOutOfBoundsException if there is no such bond
      */
     public Bond getBond(int bondIndex)
@@ -93,17 +80,14 @@ public final class MoleculeSnapshot
         return origin.bonds().get(bondIndex);
     }
 
-    /**
-     * @return how many connected fragments the molecule has
-     */
     public int getFragmentCount()
     {
         return fragments.size();
     }
 
     /**
-     * @param fragmentIndex a fragment's index
-     * @return that fragment, which is the origin itself if the molecule has only the one
+     * The fragment at an index, which is the origin itself if the molecule has only one.
+     *
      * @throws IndexOutOfBoundsException if there is no such fragment
      */
     public Molecule getFragment(int fragmentIndex)
@@ -116,8 +100,8 @@ public final class MoleculeSnapshot
     }
 
     /**
-     * @param atomIndex an index into {@link Molecule#atoms()}
-     * @return the index of the fragment that atom is in
+     * The index of the fragment an atom is in.
+     *
      * @throws IndexOutOfBoundsException if there is no such atom
      */
     public int getFragmentIndexOf(int atomIndex)
@@ -126,8 +110,8 @@ public final class MoleculeSnapshot
     }
 
     /**
-     * @param atomIndex an index into {@link Molecule#atoms()}
-     * @return the fragment that atom is in
+     * The fragment an atom is in.
+     *
      * @throws IndexOutOfBoundsException if there is no such atom
      */
     public Molecule getFragmentOf(int atomIndex)
@@ -136,19 +120,19 @@ public final class MoleculeSnapshot
     }
 
     /**
-     * @param bondIndex an index into {@link Molecule#bonds()}
-     * @return the index of the fragment that bond is in
+     * The index of the fragment a bond is in.
+     *
      * @throws IndexOutOfBoundsException if there is no such bond
      */
     public int getFragmentIndexOfBond(int bondIndex)
     {
-        // a bond joins its atoms, so either end says which fragment it is in
+        // either end of a bond says which fragment it is in
         return fragmentOfAtom[atomIndices.get(getBond(bondIndex).first())];
     }
 
     /**
-     * @param bondIndex an index into {@link Molecule#bonds()}
-     * @return the fragment that bond is in
+     * The fragment a bond is in.
+     *
      * @throws IndexOutOfBoundsException if there is no such bond
      */
     public Molecule getFragmentOfBond(int bondIndex)
@@ -156,11 +140,6 @@ public final class MoleculeSnapshot
         return fragments.get(getFragmentIndexOfBond(bondIndex));
     }
 
-    /**
-     * @param atomIndex an atom index to check
-     * @return {@code atomIndex}
-     * @throws IndexOutOfBoundsException if there is no such atom
-     */
     private int requireAtom(int atomIndex)
     {
         if (atomIndex < 0 || atomIndex >= fragmentOfAtom.length)

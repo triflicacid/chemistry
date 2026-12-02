@@ -35,18 +35,12 @@ class FormulaUnitTest
         assertThat(new FormulaUnit(hydrate, 1).matches(WATER)).isTrue();
     }
 
-    /**
-     * @param smarts the pattern to parse
-     * @return the query that pattern denotes
-     */
     private static Query query(String smarts)
     {
         return Query.fromSmarts(smarts);
     }
 
-    /**
-     * @return {@code CCO}
-     */
+    /** Returns {@code CCO}. */
     private static Molecule ethanol()
     {
         Atom methyl = Atom.organic("C");
@@ -59,9 +53,7 @@ class FormulaUnitTest
             .build();
     }
 
-    /**
-     * @return {@code O}
-     */
+    /** Returns {@code O}. */
     private static Molecule water()
     {
         return new Molecule.Builder().addAtom(Atom.organic("O")).build();

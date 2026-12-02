@@ -179,8 +179,8 @@ final class Render3d
     }
 
     /**
-     * @param arguments the SMILES string to draw, followed by any options
-     * @return the SVG document
+     * Draws the molecule the arguments name.
+     *
      * @throws IllegalArgumentException if the arguments name no one molecule, or an option is not understood
      */
     public static String render(List<String> arguments)
@@ -200,13 +200,7 @@ final class Render3d
     {
     }
 
-    /**
-     * Embeds a molecule and works out how it is seen, printing any debug report or camera readout to standard error.
-     *
-     * @param molecule the molecule to embed
-     * @param options the parsed options, which {@link #DEFINITIONS} understands
-     * @return what to draw, and how
-     */
+    /** Embeds a molecule and works out how it is seen, printing any debug report or camera readout to standard error. */
     static View prepare(Molecule molecule, CliOptions options)
     {
         Embedder.Options embedding = Embedder.Options.DEFAULT.withConformers(options.get(CONFORMERS));

@@ -99,8 +99,8 @@ final class MatchOptions
     }
 
     /**
-     * @param options the parsed options, whose subjects are a SMILES string and a SMARTS pattern
-     * @return the molecule, and the matches to draw, capped at {@code --max-matches}
+     * Returns the molecule and the matches to draw, capped at {@code --max-matches}.
+     *
      * @throws IllegalArgumentException if the subjects are not a SMILES string and a pattern, or the pattern matches nothing
      */
     static Found find(CliOptions options)
@@ -129,10 +129,7 @@ final class MatchOptions
         return new Found(molecule, matches);
     }
 
-    /**
-     * @param options the parsed options
-     * @return how the matches are highlighted
-     */
+    /** Returns how the matches are highlighted. */
     static MatchStyle style(CliOptions options)
     {
         MatchStyle style = MatchStyle.defaults()

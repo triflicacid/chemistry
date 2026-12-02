@@ -3,10 +3,9 @@ package com.ruben.chemistry.quantum.integrals;
 /**
  * The Hermite Coulomb integrals {@code R_tuv}.
  * <p>
- * For a Gaussian pair with total exponent {@code p} and a separation vector {@code (X, Y, Z)} between the
- * pair's centre and the other point, {@code R_tuv} is the result of differentiating
- * {@code F_0(p (X^2 + Y^2 + Z^2))} {@code t} times with respect to {@code X}, {@code u} times with respect to
- * {@code Y} and {@code v} times with respect to {@code Z}, where {@code F_0} is the Boys function.
+ * For a Gaussian pair with total exponent {@code p} and separation {@code (X, Y, Z)} from the pair's centre to the other point,
+ * {@code R_tuv} is {@code F_0(p (X^2 + Y^2 + Z^2))} differentiated {@code t}, {@code u} and {@code v} times with respect to
+ * {@code X}, {@code Y} and {@code Z}, where {@code F_0} is the Boys function.
  */
 public final class HermiteCoulomb
 {
@@ -15,13 +14,13 @@ public final class HermiteCoulomb
     }
 
     /**
-     * @param maxOrder the largest total order {@code t + u + v} wanted, at least 0
-     * @param exponent the total exponent {@code p} of the Gaussian pair, which must be positive
-     * @param x the x component of the separation, in bohr
-     * @param y the y component of the separation, in bohr
-     * @param z the z component of the separation, in bohr
-     * @return the array {@code r[t][u][v]} holding {@code R_tuv} for every {@code t + u + v <= maxOrder}, where each
-     *     dimension has length {@code maxOrder + 1}
+     * Returns {@code r[t][u][v]} holding {@code R_tuv} for every {@code t + u + v <= maxOrder}, each dimension of length {@code maxOrder + 1}.
+     *
+     * @param maxOrder at least 0
+     * @param exponent the total exponent {@code p}, must be positive
+     * @param x separation in bohr
+     * @param y separation in bohr
+     * @param z separation in bohr
      * @throws IllegalArgumentException if {@code maxOrder} is negative or {@code exponent} is not positive
      */
     public static double[][][] integrals(int maxOrder, double exponent, double x, double y, double z)
@@ -43,16 +42,15 @@ public final class HermiteCoulomb
     }
 
     /**
-     * The same integrals as {@link #integrals}, in one array, which is much cheaper to make for the many calls an
-     * electron-repulsion tensor needs.
+     * The same integrals as {@link #integrals} in one cheaper array.
      *
-     * @param maxOrder the largest total order {@code t + u + v} wanted, at least 0
-     * @param exponent the total exponent {@code p} of the Gaussian pair, which must be positive
-     * @param x the x component of the separation, in bohr
-     * @param y the y component of the separation, in bohr
-     * @param z the z component of the separation, in bohr
-     * @return an array whose first {@code (maxOrder + 1)^3} entries hold {@code R_tuv} at {@code (t * size + u) * size + v},
-     *     where {@code size} is {@code maxOrder + 1}, and whose remaining entries are workspace to be ignored
+     * @param maxOrder at least 0
+     * @param exponent the total exponent {@code p}, must be positive
+     * @param x separation in bohr
+     * @param y separation in bohr
+     * @param z separation in bohr
+     * @return {@code R_tuv} at {@code (t * size + u) * size + v} in the first {@code size^3} entries, {@code size = maxOrder + 1},
+     *     the rest being workspace
      * @throws IllegalArgumentException if {@code maxOrder} is negative or {@code exponent} is not positive
      */
     static double[] flat(int maxOrder, double exponent, double x, double y, double z)
@@ -69,8 +67,7 @@ public final class HermiteCoulomb
         int cube = size * size * size;
         double[] boys = BoysFunction.values(maxOrder, exponent * (x * x + y * y + z * z));
 
-        // r holds the auxiliary integral R^n_tuv at n * cube + (t * size + u) * size + v, which the recurrence lowers
-        // to n = 0 one order at a time; it starts from (-2p)^n F_n at order zero
+        // r holds R^n_tuv at n * cube + (t * size + u) * size + v, lowered to n = 0 one order at a time from (-2p)^n F_n at order zero
         double[] r = new double[size * cube];
         double factor = 1.0;
         for (int n = 0; n < size; n++)
@@ -97,9 +94,7 @@ public final class HermiteCoulomb
         return r;
     }
 
-    /**
-     * @return {@code R^n_tuv} from the entries one order lower at {@code n + 1}, which start at {@code lower} in {@code r}
-     */
+    /** Returns {@code R^n_tuv} from the entries one order lower at {@code n + 1}, which start at {@code lower} in {@code r}. */
     private static double raise(double[] r, int lower, int size, int t, int u, int v, double x, double y, double z)
     {
         // each step lowers one index by one and, for indices of 2 or more, also by two

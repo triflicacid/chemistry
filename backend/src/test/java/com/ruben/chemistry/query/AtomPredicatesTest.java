@@ -314,8 +314,7 @@ class AtomPredicatesTest
         @Test
         void matches_the_higher_real_total_for_a_two_connected_aromatic_sulfur()
         {
-            // thiophene: c1ccsc1 - sulfur's two aromatic bonds alone already exceed its
-            // only default valence, so its valence (3) is higher than that default (2)
+            // thiophene: sulfur's two aromatic bonds exceed its only default valence (2), so its valence is 3
             Molecule thiophene = Molecule.fromSmiles("c1ccsc1");
             Atom sulfur = fourthAtom(thiophene);
 
@@ -449,8 +448,7 @@ class AtomPredicatesTest
         @Test
         void matches_an_atom_that_is_itself_the_anchor_of_a_matching_sub_pattern()
         {
-            // $(C=O): a carbon double-bonded to oxygen - tests the carbon itself, without
-            // pulling the oxygen into whatever outer match uses this predicate
+            // $(C=O): tests the carbon itself, without pulling the oxygen into the outer match
             QueryAtom subCarbon = new QueryAtom(AtomPredicates.element("C"));
             QueryAtom subOxygen = new QueryAtom(AtomPredicates.element("O"));
             Query subPattern = new Query.Builder()

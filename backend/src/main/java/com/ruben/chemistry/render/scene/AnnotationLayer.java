@@ -5,18 +5,12 @@ import com.ruben.chemistry.render.annotate.AnnotationStyle;
 import com.ruben.chemistry.render.annotate.Badge;
 import com.ruben.chemistry.render.annotate.Halo;
 
-/**
- * Draws an {@link AnnotationStyle} onto a scene.
- */
+/** Draws an {@link AnnotationStyle} onto a scene. */
 public final class AnnotationLayer
 {
     private final SceneBuilder scene;
     private final AnnotationStyle style;
 
-    /**
-     * @param scene the scene to draw onto
-     * @param style how halos and badges look
-     */
     public AnnotationLayer(SceneBuilder scene, AnnotationStyle style)
     {
         this.scene = scene;
@@ -26,9 +20,7 @@ public final class AnnotationLayer
     /**
      * Draws a halo behind an atom.
      *
-     * @param centre where the atom is on the page
-     * @param radius how far the atom reaches from its centre; the halo is this scaled by the halo's own scale
-     * @param halo the halo to draw
+     * @param radius how far the atom reaches from its centre, which the halo's scale multiplies
      */
     public void atomHalo(Point centre, double radius, Halo halo)
     {
@@ -39,10 +31,7 @@ public final class AnnotationLayer
     /**
      * Draws a halo behind a bond.
      *
-     * @param from where the bond starts on the page
-     * @param to where it ends
-     * @param width how thick the bond is; the halo is this scaled by the halo's own scale
-     * @param halo the halo to draw
+     * @param width how thick the bond is, which the halo's scale multiplies
      */
     public void bondHalo(Point from, Point to, double width, Halo halo)
     {
@@ -50,12 +39,7 @@ public final class AnnotationLayer
             .stroke(halo.colour()).strokeWidth(width * halo.radiusScale()).roundCaps().opacity(style.haloOpacity());
     }
 
-    /**
-     * Draws a badge centred on a point.
-     *
-     * @param at where the middle of the text goes on the page
-     * @param badge the badge to draw
-     */
+    /** Draws a badge with the middle of its text at a point. */
     public void badge(Point at, Badge badge)
     {
         scene.text(at)

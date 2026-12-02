@@ -20,14 +20,14 @@ class ParityTest
     private static final double EXPECTED_VOLUME = -Math.sqrt(12);
     private static final double TOLERANCE = 1e-9;
 
-    /** Four ligands a quarter turn apart, with the first carrying the stereo bond */
+    /** Four ligands a quarter turn apart, with the first carrying the stereo bond. */
     private static final List<Point> CROSS = List.of(
             Point.polar(0, BOND_LENGTH),
             Point.polar(QUARTER_TURN, BOND_LENGTH),
             Point.polar(2 * QUARTER_TURN, BOND_LENGTH),
             Point.polar(3 * QUARTER_TURN, BOND_LENGTH));
 
-    /** A tetrahedron viewed from its first ligand, with the other three below the page */
+    /** A tetrahedron viewed from its first ligand, with the other three below the page. */
     private static final List<Point> TETRAHEDRON = List.of(
             Point.ORIGIN,
             Point.polar(0, BOND_LENGTH),
@@ -37,10 +37,7 @@ class ParityTest
     private static final double[] TETRAHEDRON_DEPTHS = {
             BOND_LENGTH, TETRAHEDRON_DEPTH, TETRAHEDRON_DEPTH, TETRAHEDRON_DEPTH};
 
-    /**
-     * @param style how the bond to the first ligand leaves the page
-     * @return the depths of the four ligands in {@link #CROSS}
-     */
+    /** The depths of the four ligands in {@link #CROSS}, given how the bond to the first leaves the page. */
     private static double[] depthsOf(BondStyle style)
     {
         return new double[] {Parity.depthOf(style), 0, 0, 0};

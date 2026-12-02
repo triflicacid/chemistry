@@ -8,8 +8,6 @@ import static com.ruben.chemistry.forcefield.Validation.finite;
 /**
  * A molecule and its atom-centred density expansion.
  *
- * @param name the molecule's name
- * @param atoms the atoms
  * @param nuclearCharges the effective nuclear charge of each atom
  * @param density the Gaussian components of the electron density
  * @param totalElectronPopulation the number of electrons the density holds

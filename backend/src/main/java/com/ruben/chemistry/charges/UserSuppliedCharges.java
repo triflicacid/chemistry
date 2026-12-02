@@ -7,16 +7,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * CA {@link PartialChargeModel} where the user supplies values.
- */
+/** A {@link PartialChargeModel} where the user supplies the values. */
 public final class UserSuppliedCharges implements PartialChargeModel
 {
     private final ChargeConvention convention;
     private final Map<Integer, Double> bySite;
 
     /**
-     * @param convention what the charges mean
      * @param bySite the charge of each listed site, by site index
      * @throws IllegalArgumentException if an index is negative
      */

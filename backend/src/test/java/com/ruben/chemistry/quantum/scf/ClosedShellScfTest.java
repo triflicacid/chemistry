@@ -145,9 +145,7 @@ class ClosedShellScfTest
         assertThat(moved.totalEnergy()).isCloseTo(water().totalEnergy(), within(1e-8));
     }
 
-    /**
-     * @return the point turned a quarter of a turn about the z axis, then moved by {@code shift}
-     */
+    /** Returns the point turned a quarter turn about the z axis, then moved by {@code shift}. */
     private static Vec3 turnAndShift(Vec3 point, Vec3 shift)
     {
         return new Vec3(-point.y() + shift.x(), point.x() + shift.y(), point.z() + shift.z());

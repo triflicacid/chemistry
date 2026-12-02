@@ -15,9 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Mulliken charges and spin populations from a restricted open-shell Hartree-Fock calculation in a given basis set,
- * for a molecule with a chosen spin multiplicity, with each atom's core electrons replaced by its effective core
- * potential where the basis set has one.
+ * Mulliken charges and spin populations from restricted open-shell Hartree-Fock at a chosen multiplicity, with core electrons replaced by an effective core potential where the basis set has one.
  */
 public final class RohfMullikenCharges implements PartialChargeModel
 {
@@ -26,8 +24,7 @@ public final class RohfMullikenCharges implements PartialChargeModel
     private final ScfSettings settings;
 
     /**
-     * @param library the basis sets and core potentials of the elements it supports
-     * @param multiplicity the spin multiplicity {@code 2S + 1}: 1 for a singlet, 2 for a doublet, 3 for a triplet
+     * @param multiplicity the spin multiplicity {@code 2S + 1}
      * @throws IllegalArgumentException if the multiplicity is below 1
      */
     public RohfMullikenCharges(BasisLibrary library, int multiplicity)
@@ -36,9 +33,7 @@ public final class RohfMullikenCharges implements PartialChargeModel
     }
 
     /**
-     * @param library the basis sets and core potentials of the elements it supports
-     * @param multiplicity the spin multiplicity {@code 2S + 1}: 1 for a singlet, 2 for a doublet, 3 for a triplet
-     * @param settings the convergence controls for the calculation
+     * @param multiplicity the spin multiplicity {@code 2S + 1}
      * @throws IllegalArgumentException if the multiplicity is below 1
      */
     public RohfMullikenCharges(BasisLibrary library, int multiplicity, ScfSettings settings)
@@ -65,14 +60,13 @@ public final class RohfMullikenCharges implements PartialChargeModel
     }
 
     /**
-     * Everything a calculation produced, for callers that want more than the charges.
+     * The basis, nuclei and restricted open-shell result of a calculation, with its charges.
      *
      * @param basis the basis functions placed on the molecule, in bohr
      * @param nuclei the effective point charges, in bohr
      * @param effectiveCharges the effective nuclear charge of every site
-     * @param result the converged restricted open-shell result
      * @param charges the Mulliken charge of every site
-     * @param spinPopulations the Mulliken spin population of every site: its spin-up electrons less its spin-down electrons
+     * @param spinPopulations the spin-up electrons less the spin-down electrons of every site
      */
     public record Calculation(BasisSet basis, List<PointCharge> nuclei, double[] effectiveCharges, RestrictedOpenShellScfResult result, double[] charges, double[] spinPopulations)
     {
@@ -80,8 +74,6 @@ public final class RohfMullikenCharges implements PartialChargeModel
 
     /**
      * @param structure the molecule in three dimensions, with positions in ångström
-     * @param conformer the index of the shape to calculate
-     * @return the Mulliken charge of every site
      * @throws IllegalArgumentException if an element is not in the library, the conformer does not exist, or the
      *     multiplicity is not possible for the molecule's electron count
      * @throws IllegalStateException if the calculation does not converge
@@ -99,8 +91,6 @@ public final class RohfMullikenCharges implements PartialChargeModel
 
     /**
      * @param structure the molecule in three dimensions, with positions in ångström
-     * @param conformer the index of the shape to calculate
-     * @return the basis, nuclei, restricted open-shell result, Mulliken charges and spin populations
      * @throws IllegalArgumentException if an element is not in the library, the conformer does not exist, or the
      *     multiplicity is not possible for the molecule's electron count
      * @throws IllegalStateException if the calculation does not converge

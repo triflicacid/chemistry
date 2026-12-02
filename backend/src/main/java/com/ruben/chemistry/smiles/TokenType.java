@@ -1,8 +1,6 @@
 package com.ruben.chemistry.smiles;
 
-/**
- * The lexical categories of a SMILES {@link Token}.
- */
+/** The lexical categories of a SMILES {@link Token}. */
 public enum TokenType
 {
     /** An organic-subset atom symbol written outside brackets, e.g. {@code C}, {@code Cl}, {@code c}, {@code *}. */
@@ -14,7 +12,7 @@ public enum TokenType
     /** The bracket-atom closing character {@code ]}. */
     BRACKET_CLOSE,
 
-    /** An element symbol inside a bracket atom, e.g. {@code C}, {@code Fe}, {@code se}, {@code *}. Not restricted to the organic subset. */
+    /** An element symbol inside a bracket atom, not restricted to the organic subset, e.g. {@code Fe}, {@code se}, {@code *}. */
     ELEMENT,
 
     /** A run of digits inside a bracket atom, e.g. an isotope, hydrogen count or atom class. */

@@ -10,11 +10,11 @@ import java.util.Optional;
  * How {@link MatchAnnotator} highlights a match.
  *
  * @param halo whether matched atoms and the bonds between them get a halo
- * @param recolour whether matched atoms are also filled with their match's colour
- * @param dimRest how much everything outside the matches is faded, from 0 (not at all) to 1 (invisible)
- * @param labels whether matched atoms and bonds are labelled with {@link com.ruben.chemistry.query.MatchLabels}
- * @param palette the colours given to successive matches, cycling if there are more matches than colours
- * @param colourOverride a colour to give every match instead of the palette
+ * @param recolour whether matched atoms are filled with their match's colour
+ * @param dimRest the fade of everything outside the matches, from 0 (none) to 1 (invisible)
+ * @param labels whether matches are labelled with {@link com.ruben.chemistry.query.MatchLabels}
+ * @param palette colours for successive matches, cycling if there are more matches than colours
+ * @param colourOverride a colour for every match instead of the palette
  */
 public record MatchStyle(
     boolean halo,
@@ -36,9 +36,7 @@ public record MatchStyle(
         }
     }
 
-    /**
-     * @return a halo on matches, nothing dimmed, no automatic labels
-     */
+    /** A halo on matches, nothing dimmed, no automatic labels. */
     public static MatchStyle defaults()
     {
         return new MatchStyle(
@@ -50,64 +48,37 @@ public record MatchStyle(
             Optional.empty());
     }
 
-    /**
-     * @param halo whether matches get a halo
-     * @return this style, with that set
-     */
     public MatchStyle withHalo(boolean halo)
     {
         return new MatchStyle(halo, recolour, dimRest, labels, palette, colourOverride);
     }
 
-    /**
-     * @param recolour whether matched atoms are filled with their match's colour
-     * @return this style, with that set
-     */
     public MatchStyle withRecolour(boolean recolour)
     {
         return new MatchStyle(halo, recolour, dimRest, labels, palette, colourOverride);
     }
 
-    /**
-     * @param dimRest how much everything outside the matches is faded, from 0 to 1
-     * @return this style, with that set
-     */
     public MatchStyle withDimRest(double dimRest)
     {
         return new MatchStyle(halo, recolour, dimRest, labels, palette, colourOverride);
     }
 
-    /**
-     * @param labels whether matches are labelled automatically
-     * @return this style, with that set
-     */
     public MatchStyle withLabels(boolean labels)
     {
         return new MatchStyle(halo, recolour, dimRest, labels, palette, colourOverride);
     }
 
-    /**
-     * @param palette the colours given to successive matches
-     * @return this style, with that set
-     */
     public MatchStyle withPalette(List<Colour> palette)
     {
         return new MatchStyle(halo, recolour, dimRest, labels, palette, colourOverride);
     }
 
-    /**
-     * @param colour a colour to give every match instead of the palette
-     * @return this style, with that set
-     */
     public MatchStyle withColour(Colour colour)
     {
         return new MatchStyle(halo, recolour, dimRest, labels, palette, Optional.of(colour));
     }
 
-    /**
-     * @param index which match, counting from 0
-     * @return the colour of that match
-     */
+    /** The colour of the match at an index, counting from 0. */
     public Colour colourOfMatch(int index)
     {
         return colourOverride.orElseGet(() -> palette.get(index % palette.size()));

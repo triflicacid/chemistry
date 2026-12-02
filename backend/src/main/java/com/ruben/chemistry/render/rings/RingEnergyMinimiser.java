@@ -18,49 +18,46 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
-/**
- * Redraws a ring system whose first drawing collides with itself, keeping every bond one bond length long, or hands a
- * cage to {@link StructureProjector} to be drawn as a view of its shape in space.
- */
+/** Redraws a ring system whose first drawing collides with itself, or hands a cage to {@link StructureProjector}. */
 final class RingEnergyMinimiser
 {
-    /** How far, in bond lengths, atoms have to be from each other for the drawing not to count as colliding. */
+    /** The distance, in bond lengths, atoms must keep for the drawing not to count as colliding. */
     static final double CLEAR_DISTANCE = 0.5;
 
-    /** How far a bond's length may be from one bond length and still count as exactly that. */
+    /** The slack a bond's length may have and still count as one bond length. */
     private static final double LENGTH_TOLERANCE = 1e-7;
 
-    /** How many degrees an angle may fall short of its ring's own angle before no atom could hold it. */
+    /** The degrees an angle may fall short of its ring's angle before no atom could hold it. */
     private static final double PINCH_TOLERANCE = 30;
 
-    /** How many degrees two drawings' worst angles have to differ by for one to count as the less pinched. */
+    /** The degrees two drawings' worst angles must differ by for one to count as less pinched. */
     private static final double PINCH_RESOLUTION = 1;
 
-    /** How much two drawings' closest atoms have to differ by for one to count as clearer. */
+    /** The amount two drawings' closest atoms must differ by for one to count as clearer. */
     private static final double DISTANCE_RESOLUTION = 1e-3;
 
-    /** Non-bonded atoms pushed apart when closer than this. */
+    /** Non-bonded atoms closer than this are pushed apart. */
     private static final double REPULSION_RADIUS = 1.0;
 
-    /** How much harder atoms are pushed apart than rings are pulled regular, as a drawing where atoms touch is worse than any ring being irregular. */
+    /** How hard atoms are pushed apart against rings being pulled regular, as touching atoms are worse than an irregular ring. */
     private static final double REPULSION_WEIGHT = 12;
 
-    /** How much a four-ring is also drawn square, which is only to settle between parallelograms. */
+    /** How much a four-ring is also drawn square, only to settle between parallelograms. */
     private static final double SQUARE_WEIGHT = 0.1;
 
-    /** Atoms pushed away from bonds that they are not on when closer than this. */
+    /** Atoms closer than this to a bond they are not on are pushed away. */
     private static final double BOND_CLEARANCE = 0.3;
 
-    /** How much a bond is penalised for being off one bond length, when bonds are let give. */
+    /** The penalty on a bond being off one bond length, when bonds may give. */
     private static final double LENGTH_WEIGHT = 30;
 
-    /** How strongly equivalent atoms are drawn alike, which is only to settle between otherwise equal drawings. */
+    /** How strongly equivalent atoms are drawn alike, only to settle between equal drawings. */
     private static final double SYMMETRY_WEIGHT = 0.02;
 
-    /** How many drawings the search starts from, for the smallest systems. */
+    /** The drawings the search starts from, for the smallest systems. */
     private static final int STARTS = 40;
 
-    /** Larger systems cost more to draw, so are started from fewer drawings. */
+    /** Larger systems cost more to draw, so start from fewer drawings. */
     private static final int STARTS_BUDGET = 4000;
 
     private static final int MAX_DESCENT_STEPS = 400;
@@ -125,12 +122,7 @@ final class RingEnergyMinimiser
         symmetryClasses = findSymmetryClasses();
     }
 
-    /**
-     * Whether the system is a cage: two of its rings run together along a bridge of more than one bond, rather than
-     * meeting at a single bond as fused rings do or at a single atom as spiro rings do.
-     *
-     * @return whether it is a cage
-     */
+    /** Whether two rings run together along a bridge of more than one bond, rather than meeting at a bond or an atom. */
     private boolean isCage()
     {
         for (int first = 0; first < rings.length; first++)
@@ -146,11 +138,7 @@ final class RingEnergyMinimiser
         return false;
     }
 
-    /**
-     * @param first one ring, as its atoms in the order they are joined around it
-     * @param second another such ring
-     * @return how many bonds the two rings have in common
-     */
+    /** How many bonds two rings have in common. */
     private static int sharedBonds(int[] first, int[] second)
     {
         Set<Long> edges = new LinkedHashSet<>();
@@ -177,11 +165,9 @@ final class RingEnergyMinimiser
     /**
      * Redraws a ring system if its drawing collides with itself.
      *
-     * @param rings the system's rings, each as its atoms in the order they are joined around it
-     * @param drawing the system's first drawing
-     * @param settings what to try and how hard; {@link RingRefinement#NONE} returns {@code drawing} untouched
-     * @return the drawings found, best first, never worse than {@code drawing}; just {@code drawing} if it keeps clear of itself,
-     *     and views of the system's shape in space if it is a cage
+     * @param rings each ring as its atoms in the order they are joined around it
+     * @param settings {@link RingRefinement#NONE} returns {@code drawing} untouched
+     * @return the drawings found, best first and never worse than {@code drawing}, or views of the system in space if it is a cage
      */
     static List<Map<Atom, Point>> improve(List<List<Atom>> rings, Map<Atom, Point> drawing, RingEffort settings)
     {
@@ -192,8 +178,7 @@ final class RingEnergyMinimiser
         RingEnergyMinimiser solver = new RingEnergyMinimiser(rings);
         solver.effort = settings.refinement().effort();
 
-        // a cage has no flat drawing that a molecule could have, whatever this minimiser makes of it, so it is drawn
-        // only as a view of its shape in space, and the flat search below is not even run
+        // a cage has no flat drawing, so it is only drawn as a view of its shape in space
         if (settings.projectCages() && solver.isCage())
         {
             List<double[]> views = new StructureProjector(solver.count, solver.bonds, solver.effort)
@@ -232,7 +217,7 @@ final class RingEnergyMinimiser
         {
             double[] projected = views.get(0);
             Score score = solver.score(projected);
-            // a view of the real structure is preferred to any flat drawing that happens to be as clear
+            // a view of the real structure beats a flat drawing that is just as clear
             boolean keepsApart = score.clearance() >= StructureProjector.VIEW_CLEARANCE - 1e-3;
             if (keepsApart ? score.crossings() <= best.crossings() || !best.isClear() : !best.isClear() && score.betterThan(best))
             {
@@ -243,7 +228,7 @@ final class RingEnergyMinimiser
         }
         if (!best.isClear() && !isView)
         {
-            // no drawing with bonds of one length keeps atoms apart, so let the bonds give a little
+            // no drawing with exact bonds keeps atoms apart, so let bonds give
             for (double[] start : solver.starts(chosen))
             {
                 double[] result = solver.relax(start);
@@ -271,10 +256,8 @@ final class RingEnergyMinimiser
     /**
      * How good a drawing is, in order of importance.
      *
-     * @param exact whether every bond is one bond length long
-     * @param clearance how close the closest atoms that are not bonded are, no more than {@link #CLEAR_DISTANCE}
-     * @param crossings how many pairs of bonds cross
-     * @param energy the penalty for the drawing's shape
+     * @param clearance the distance between the closest non-bonded atoms, capped at {@link #CLEAR_DISTANCE}
+     * @param pinch the degrees the most pinched angle falls short of its ring's angle
      */
     private record Score(boolean exact, double clearance, int crossings, double pinch, double energy)
     {
@@ -288,9 +271,7 @@ final class RingEnergyMinimiser
             return clearance >= CLEAR_DISTANCE - DISTANCE_RESOLUTION;
         }
 
-        /**
-         * @return whether every angle a ring turns through is one its atoms could hold
-         */
+        /** Whether every angle a ring turns through is one its atoms could hold. */
         boolean holdsAngles()
         {
             return pinch <= PINCH_TOLERANCE;
@@ -338,10 +319,7 @@ final class RingEnergyMinimiser
         return new Score(exact, clearance, LayoutQuality.crossings(points, bonds), pinch(points), energy(x, null));
     }
 
-    /**
-     * @param points where each atom is drawn
-     * @return how many degrees the most pinched angle falls short of its own ring's angle, or zero if none falls short
-     */
+    /** The degrees the most pinched angle falls short of its ring's angle, or zero if none does. */
     private double pinch(Point[] points)
     {
         double pinch = 0;
@@ -364,18 +342,13 @@ final class RingEnergyMinimiser
     /**
      * A pair of bonds at an atom that a ring turns through.
      *
-     * @param centre the atom the two bonds meet at
-     * @param first the atom at the far end of one bond
-     * @param second the atom at the far end of the other
-     * @param regular the angle to hold them to
+     * @param regular the angle to hold them to, in degrees
      */
     private record RingAngle(int centre, int first, int second, double regular)
     {
     }
 
-    /**
-     * @return every pair of bonds at an atom that a ring turns through, each with the angle to hold it to
-     */
+    /** Every pair of bonds at an atom that a ring turns through, each with the angle to hold it to. */
     private List<RingAngle> findRingAngles()
     {
         Map<List<Integer>, RingAngle> found = new LinkedHashMap<>();
@@ -389,8 +362,7 @@ final class RingEnergyMinimiser
                 int after = ring[(at + 1) % ring.length];
                 List<Integer> key = List.of(centre, Math.min(before, after), Math.max(before, after));
                 RingAngle kept = found.get(key);
-                // the smallest ring through the pair wins, so a three-ring is held to its own sixty degrees rather
-                // than to a six-ring's hundred and twenty
+                // the smallest ring wins, so a three-ring is held to sixty degrees, not a six-ring's hundred and twenty
                 if (kept == null || regular < kept.regular())
                 {
                     found.put(key, new RingAngle(centre, before, after, regular));
@@ -400,11 +372,7 @@ final class RingEnergyMinimiser
         return List.copyOf(found.values());
     }
 
-    /**
-     * @param seed the drawing already made
-     * @return the drawings to search from: the given one, a spring drawing, flat views of the spectral embedding, and
-     *     scattered drawings
-     */
+    /** The drawings to search from: the given one, a spring drawing, flat views of the spectral embedding, and scattered drawings. */
     private List<double[]> starts(double[] seed)
     {
         List<double[]> starts = new ArrayList<>();
@@ -418,7 +386,7 @@ final class RingEnergyMinimiser
         {
             double[] direction = unit(random);
             double[] across = unit(random);
-            // two directions at right angles to each other and to nothing else in particular make the page
+            // two right-angled directions otherwise arbitrary make the page
             double along = Vectors.dot(direction, across);
             for (int axis = 0; axis < 3; axis++)
             {
@@ -474,11 +442,11 @@ final class RingEnergyMinimiser
     /**
      * Puts every atom in space so that how far apart atoms are tracks how many bonds apart they are.
      *
-     * @return each atom's three coordinates, scaled so that bonds are about one bond length long
+     * @return each atom's three coordinates, scaled so bonds are about one bond length
      */
     private double[][] spectralEmbedding()
     {
-        // how many bonds apart every pair of atoms is, breadth first from each one in turn
+        // bond counts between every pair, breadth first from each atom
         double[][] squared = new double[count][count];
         for (int from = 0; from < count; from++)
         {
@@ -525,7 +493,7 @@ final class RingEnergyMinimiser
             }
         }
 
-        // the directions those dot products spread furthest along are the ones to lay the atoms out on
+        // the directions those dot products spread furthest along are the ones to lay atoms on
         double[][] vectors = new double[count][count];
         double[] values = eigen(products, vectors);
         Integer[] order = new Integer[count];
@@ -535,7 +503,7 @@ final class RingEnergyMinimiser
         }
         Arrays.sort(order, (first, second) -> Double.compare(values[second], values[first]));
 
-        // the three widest, which put the atoms as near their bond-count distances as three dimensions allow
+        // the three widest put atoms nearest their bond-count distances
         double[][] embedding = new double[count][3];
         for (int axis = 0; axis < 3 && axis < count; axis++)
         {
@@ -546,7 +514,7 @@ final class RingEnergyMinimiser
             }
         }
 
-        // bond counts come out at whatever size, so bring the typical bond back to one bond length
+        // bond counts come out at any size, so rescale the typical bond to one bond length
         double bondLength = 0;
         for (int[] bond : bonds)
         {
@@ -571,13 +539,13 @@ final class RingEnergyMinimiser
      * Finds the directions a symmetric matrix spreads along, and how far it spreads along each.
      *
      * @param matrix the matrix, which is destroyed
-     * @param vectors where to put the directions, one per column
-     * @return how far it spreads along each direction, in the order of the columns
+     * @param vectors receives the directions, one per column
+     * @return how far it spreads along each direction, in column order
      */
     private static double[] eigen(double[][] matrix, double[][] vectors)
     {
-        // turn the matrix two axes at a time until only its diagonal is left, keeping every turn made: the diagonal
-        // is then how far it spreads, and the turns together are the directions it spreads along
+        // turn the matrix two axes at a time until only its diagonal is left, keeping every turn: the diagonal
+        // is how far it spreads and the turns together are the directions
         int size = matrix.length;
         for (int row = 0; row < size; row++)
         {
@@ -607,8 +575,7 @@ final class RingEnergyMinimiser
                     {
                         continue;
                     }
-                    // the one turn of these two axes that leaves nothing off the diagonal between them, taking the
-                    // smaller of its two roots, as the larger turns much further for the same result
+                    // the turn that zeroes the pair's off-diagonal, taking the smaller root as the larger turns further
                     double theta = (matrix[q][q] - matrix[p][p]) / (2 * matrix[p][q]);
                     double tangent = Math.signum(theta == 0 ? 1 : theta) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
                     double cosine = 1 / Math.sqrt(tangent * tangent + 1);
@@ -628,7 +595,7 @@ final class RingEnergyMinimiser
                         matrix[p][k] = cosine * pk - sine * qk;
                         matrix[q][k] = sine * pk + cosine * qk;
                     }
-                    // the same turn onto the running total, which ends up holding every turn made
+                    // the same turn onto the running total of every turn made
                     for (int k = 0; k < size; k++)
                     {
                         double kp = vectors[k][p];
@@ -648,9 +615,7 @@ final class RingEnergyMinimiser
         return values;
     }
 
-    /**
-     * @return the largest ring drawn as a regular polygon, with everything else pulled to the middle of its neighbours
-     */
+    /** The largest ring drawn as a regular polygon, with everything else pulled to the middle of its neighbours. */
     private double[] springDrawing()
     {
         int outer = 0;
@@ -702,11 +667,7 @@ final class RingEnergyMinimiser
     }
 
     /**
-     * Walks downhill on the drawing's penalty plus a penalty for each bond's length being off one bond length, so bonds
-     * may stretch or shrink where that is the only way to keep atoms apart.
-     *
-     * @param start where to start from
-     * @return the drawing reached
+     * Walks downhill on the drawing's penalty plus one for each bond being off one bond length, so bonds may stretch to keep atoms apart.
      */
     private double[] relax(double[] start)
     {
@@ -776,8 +737,7 @@ final class RingEnergyMinimiser
     /**
      * Holds every bond at one bond length, then walks downhill without leaving that.
      *
-     * @param start where to start from
-     * @return the drawing reached, or {@code null} if the bonds could not all be made one bond length long
+     * @return the drawing reached, or {@code null} if the bonds could not all be made one bond length
      */
     private double[] solve(double[] start)
     {
@@ -830,10 +790,10 @@ final class RingEnergyMinimiser
         return x;
     }
 
-        /**
-     * @param x the drawing
-     * @param gradient where to put which way the penalty rises, or {@code null} to skip that
-     * @return the penalty for the drawing's shape
+    /**
+     * The penalty for the drawing's shape.
+     *
+     * @param gradient receives which way the penalty rises, or {@code null} to skip it
      */
     private double energy(double[] x, double[] gradient)
     {
@@ -843,7 +803,7 @@ final class RingEnergyMinimiser
         }
         double energy = 0;
 
-        // each ring wants its atoms two apart as far as a regular polygon would have them
+        // each ring wants its atoms two apart as far as a regular polygon has them
         for (int[] ring : rings)
         {
             int size = ring.length;
@@ -853,7 +813,7 @@ final class RingEnergyMinimiser
             }
             if (size == 4)
             {
-                // a four-ring is happy as any parallelogram, which is what a face of a cage looks like from the side
+                // a four-ring may be any parallelogram, as a cage face looks from the side
                 energy += parallelogram(x, gradient, ring);
                 for (int member = 0; member < 2; member++)
                 {
@@ -911,10 +871,9 @@ final class RingEnergyMinimiser
     }
 
     /**
-     * @param x the drawing
-     * @param gradient where to add which way the penalty rises, or {@code null} to skip that
-     * @param ring a four-ring's atoms in order
-     * @return how far the ring is from a parallelogram, which is how far its diagonals are from sharing a middle
+     * How far the ring is from a parallelogram, which is how far its diagonals are from sharing a middle.
+     *
+     * @param gradient accumulates which way the penalty rises, or {@code null} to skip it
      */
     private static double parallelogram(double[] x, double[] gradient, int[] ring)
     {
@@ -945,7 +904,7 @@ final class RingEnergyMinimiser
         double cubed = overlap * overlap * overlap;
         if (gradient != null)
         {
-            // atoms on top of one another have no direction to part in, so are parted along a fixed one
+            // coincident atoms have no direction to part in, so part them along a fixed one
             double ux = distance > 1e-12 ? dx / distance : 1;
             double uy = distance > 1e-12 ? dy / distance : 0;
             gradient[first * 2] -= 4 * REPULSION_WEIGHT * cubed * ux;
@@ -988,9 +947,9 @@ final class RingEnergyMinimiser
     }
 
     /**
-     * @param x the drawing
-     * @param gradient where to add which way the penalty rises, or {@code null} to skip that
-     * @return how unevenly atoms that are equivalent by symmetry sit from the middle of the drawing
+     * How unevenly atoms that are equivalent by symmetry sit from the middle of the drawing.
+     *
+     * @param gradient accumulates which way the penalty rises, or {@code null} to skip it
      */
     private double symmetry(double[] x, double[] gradient)
     {
@@ -1048,9 +1007,7 @@ final class RingEnergyMinimiser
         return energy;
     }
 
-    /**
-     * @return the atoms grouped by what they are and what their neighbours are, refined until nothing more tells them apart
-     */
+    /** The atoms grouped by what they are and what their neighbours are, refined until nothing more tells them apart. */
     private int[][] findSymmetryClasses()
     {
         int[] colours = new int[count];

@@ -14,8 +14,6 @@ public final class Matrix
     /**
      * Creates a matrix of zeros.
      *
-     * @param rows the number of rows
-     * @param columns the number of columns
      * @throws IllegalArgumentException if either dimension is negative
      */
     public Matrix(int rows, int columns)
@@ -29,10 +27,6 @@ public final class Matrix
         this.data = new double[rows * columns];
     }
 
-    /**
-     * @param size the number of rows and of columns
-     * @return the identity matrix
-     */
     public static Matrix identity(int size)
     {
         Matrix result = new Matrix(size, size);
@@ -44,8 +38,8 @@ public final class Matrix
     }
 
     /**
-     * @param values the rows, all of the same length
-     * @return a matrix holding a copy of {@code values}
+     * Returns a copy of {@code values} as a matrix.
+     *
      * @throws IllegalArgumentException if the rows differ in length
      */
     public static Matrix of(double[][] values)
@@ -63,26 +57,17 @@ public final class Matrix
         return result;
     }
 
-    /**
-     * @return the number of rows
-     */
     public int rows()
     {
         return rows;
     }
 
-    /**
-     * @return the number of columns
-     */
     public int columns()
     {
         return columns;
     }
 
     /**
-     * @param row the row index
-     * @param column the column index
-     * @return the entry
      * @throws IndexOutOfBoundsException if the position is outside the matrix
      */
     public double get(int row, int column)
@@ -91,9 +76,6 @@ public final class Matrix
     }
 
     /**
-     * @param row the row index
-     * @param column the column index
-     * @param value the new entry
      * @throws IndexOutOfBoundsException if the position is outside the matrix
      */
     public void set(int row, int column, double value)
@@ -101,9 +83,6 @@ public final class Matrix
         data[index(row, column)] = value;
     }
 
-    /**
-     * @return an independent copy
-     */
     public Matrix copy()
     {
         Matrix result = new Matrix(rows, columns);
@@ -111,9 +90,6 @@ public final class Matrix
         return result;
     }
 
-    /**
-     * @return the transpose
-     */
     public Matrix transpose()
     {
         Matrix result = new Matrix(columns, rows);
@@ -128,8 +104,6 @@ public final class Matrix
     }
 
     /**
-     * @param other a matrix of the same shape
-     * @return the entrywise sum
      * @throws IllegalArgumentException if the shapes differ
      */
     public Matrix plus(Matrix other)
@@ -144,8 +118,6 @@ public final class Matrix
     }
 
     /**
-     * @param other a matrix of the same shape
-     * @return this less {@code other}, entry by entry
      * @throws IllegalArgumentException if the shapes differ
      */
     public Matrix minus(Matrix other)
@@ -159,10 +131,6 @@ public final class Matrix
         return result;
     }
 
-    /**
-     * @param factor a number
-     * @return every entry multiplied by {@code factor}
-     */
     public Matrix times(double factor)
     {
         Matrix result = new Matrix(rows, columns);
@@ -174,8 +142,6 @@ public final class Matrix
     }
 
     /**
-     * @param other a matrix with as many rows as this has columns
-     * @return the matrix product of this and {@code other}
      * @throws IllegalArgumentException if the inner dimensions differ
      */
     public Matrix times(Matrix other)
@@ -204,7 +170,8 @@ public final class Matrix
     }
 
     /**
-     * @return the sum of the diagonal
+     * Returns the sum of the diagonal.
+     *
      * @throws IllegalStateException if the matrix is not square
      */
     public double trace()
@@ -219,9 +186,8 @@ public final class Matrix
     }
 
     /**
-     * @param other a matrix of the same shape
-     * @return the sum over every position of the product of the two entries, which is the trace of this times
-     *     the transpose of {@code other}
+     * Returns the sum of the entrywise products, which is the trace of this times the transpose of {@code other}.
+     *
      * @throws IllegalArgumentException if the shapes differ
      */
     public double dot(Matrix other)
@@ -235,18 +201,13 @@ public final class Matrix
         return sum;
     }
 
-    /**
-     * @return the square root of the sum of the squared entries
-     */
     public double frobeniusNorm()
     {
         return Math.sqrt(dot(this));
     }
 
     /**
-     * @param tolerance the largest difference allowed between an entry and its mirror, relative to the
-     *     largest entry
-     * @return whether the matrix is square and equal to its transpose within {@code tolerance}
+     * Returns whether the matrix is square and equal to its transpose within {@code tolerance}, relative to the largest entry.
      */
     public boolean isSymmetric(double tolerance)
     {
@@ -272,10 +233,6 @@ public final class Matrix
         return true;
     }
 
-    /**
-     * @param column the column index
-     * @return a copy of that column
-     */
     public double[] column(int column)
     {
         double[] result = new double[rows];

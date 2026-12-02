@@ -9,24 +9,19 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Places the rings of one ring system, each as a regular polygon.
- */
+/** Places the rings of one ring system, each as a regular polygon. */
 final class PolygonRingPlacer
 {
-    /** How close to zero a length has to be to count as nothing. */
+    /** The length below which a length counts as nothing. */
     private static final double EPSILON = 1e-9;
 
-    /** How many halvings the search for the right arc takes, which is far finer than any screen. */
+    /** The halvings of the arc search, which is far finer than any screen. */
     private static final int BISECTIONS = 60;
 
     private final List<List<Atom>> rings;
     private final Map<Atom, Point> positions = new IdentityHashMap<>();
     private final Point[] centres;
 
-    /**
-     * @param rings the system's rings, each as its atoms in the order they are joined around it
-     */
     private PolygonRingPlacer(List<List<Atom>> rings)
     {
         this.rings = rings;
@@ -34,8 +29,9 @@ final class PolygonRingPlacer
     }
 
     /**
-     * @param rings the system's rings, each as its atoms in the order they are joined around it; they must form one connected system
-     * @return where every atom of the system sits, with bonds a bond length long, though rings of a bridged or caged system may overlap
+     * Places every atom of one connected system with bonds a bond length long, though bridged or caged rings may overlap.
+     *
+     * @param rings each ring as its atoms in the order they are joined around it
      */
     static Map<Atom, Point> place(List<List<Atom>> rings)
     {
@@ -44,16 +40,13 @@ final class PolygonRingPlacer
         return placer.positions;
     }
 
-    /**
-     * Places every ring, most-anchored first.
-     */
+    /** Places every ring, most-anchored first. */
     private void build()
     {
         placeFirst(0);
         while (true)
         {
-            // take whichever ring is left that shares the most atoms with those already drawn, so that each one is
-            // built on as much as possible of what is settled rather than on a single atom
+            // take the ring sharing most atoms with what is drawn, so it builds on as much as possible
             int next = -1;
             int most = 0;
             for (int ring = 0; ring < rings.size(); ring++)
@@ -76,10 +69,7 @@ final class PolygonRingPlacer
         }
     }
 
-    /**
-     * @param ring a ring
-     * @return how many of its atoms are already placed
-     */
+    /** How many of a ring's atoms are already placed. */
     private int sharedWithPlaced(int ring)
     {
         int shared = 0;
@@ -93,21 +83,12 @@ final class PolygonRingPlacer
         return shared;
     }
 
-    /**
-     * Draws a ring as a regular polygon around the origin.
-     *
-     * @param ring the ring
-     */
     private void placeFirst(int ring)
     {
         placePolygon(ring, Point.ORIGIN, 0);
     }
 
-    /**
-     * @param ring the ring
-     * @param centre where its middle is
-     * @param start the direction from the middle to its first atom
-     */
+    /** Draws a ring as a regular polygon, where {@code start} is the direction from its middle to its first atom. */
     private void placePolygon(int ring, Point centre, double start)
     {
         List<Atom> atoms = rings.get(ring);
@@ -120,11 +101,7 @@ final class PolygonRingPlacer
         centres[ring] = centre;
     }
 
-    /**
-     * Draws a ring that shares at least one atom with what is already drawn.
-     *
-     * @param ring the ring
-     */
+    /** Draws a ring that shares at least one atom with what is already drawn. */
     private void placeAttached(int ring)
     {
         List<Atom> atoms = rings.get(ring);
@@ -152,7 +129,7 @@ final class PolygonRingPlacer
             {
                 continue;
             }
-            // from is the last drawn atom before a run of undrawn ones, which ends at the next drawn atom
+            // from is the last drawn atom before a run of undrawn ones ending at the next drawn atom
             int to = (from + 1) % size;
             int missing = 0;
             while (!fixed[to])
@@ -165,12 +142,7 @@ final class PolygonRingPlacer
         centres[ring] = centroid(atoms);
     }
 
-    /**
-     * Draws a ring that touches what is drawn at a single atom, as a regular polygon pointing away from it.
-     *
-     * @param ring the ring
-     * @param fixed which of its atoms are already drawn, which is just the one
-     */
+    /** Draws a ring touching what is drawn at the single {@code fixed} atom, as a polygon pointing away from it. */
     private void placeSpiro(int ring, boolean[] fixed)
     {
         List<Atom> atoms = rings.get(ring);
@@ -182,7 +154,7 @@ final class PolygonRingPlacer
         }
         Point joint = positions.get(atoms.get(anchor));
 
-        // the new ring points into the roomiest gap among the bonds already leaving the joint, however many rings meet there
+        // point into the roomiest gap among the bonds already leaving the joint, however many rings meet there
         List<Double> taken = new ArrayList<>();
         for (List<Atom> other : rings)
         {
@@ -207,11 +179,7 @@ final class PolygonRingPlacer
         placePolygon(ring, centre, start);
     }
 
-    /**
-     * @param ring a ring's atoms
-     * @param atom an atom
-     * @return where the very atom sits in the ring, or {@code -1} if it is not in it
-     */
+    /** Where the very atom sits in the ring, or {@code -1} if it is not in it. */
     private static int indexIn(List<Atom> ring, Atom atom)
     {
         for (int index = 0; index < ring.size(); index++)
@@ -225,12 +193,10 @@ final class PolygonRingPlacer
     }
 
     /**
-     * Draws the undrawn atoms between two drawn ones on a circular arc, bulging away from what is already drawn.
+     * Draws the {@code missing} undrawn atoms between two drawn ones on an arc bulging away from what is drawn.
      *
-     * @param ring the ring
-     * @param from the position within the ring of the drawn atom the run starts after
-     * @param to the position within the ring of the drawn atom the run ends before
-     * @param missing how many atoms there are to draw between them
+     * @param from the ring position of the drawn atom the run starts after
+     * @param to the ring position of the drawn atom the run ends before
      */
     private void placeArc(int ring, int from, int to, int missing)
     {
@@ -252,7 +218,7 @@ final class PolygonRingPlacer
         int segments = missing + 1;
         if (length >= segments - EPSILON)
         {
-            // already as stretched as the bonds allow, so the run is a straight line
+            // already as stretched as the bonds allow, so the run is straight
             for (int step = 1; step <= missing; step++)
             {
                 positions.put(atoms.get((from + step) % atoms.size()), start.plus(chord.scale((double) step / segments)));
@@ -287,12 +253,9 @@ final class PolygonRingPlacer
     }
 
     /**
-     * Finds the angle each unit-length chord of an arc turns through, where {@code segments} of them
-     * span a straight-line distance of {@code span}.
+     * The angle each unit chord of an arc subtends at its centre, where {@code segments} of them span {@code span}.
      *
-     * @param segments how many chords there are
-     * @param span how far apart the arc's ends are, which is less than {@code segments}
-     * @return the angle each chord subtends at the arc's centre
+     * @param span the distance between the arc's ends, which is less than {@code segments}
      */
     private static double angleFor(int segments, double span)
     {
@@ -316,13 +279,11 @@ final class PolygonRingPlacer
     }
 
     /**
-     * Finds a point on the side of an attachment that a new ring should bulge away from.
+     * The point on the side of an attachment that a new ring should bulge away from.
      *
      * @param near the point being built out from
-     * @param first an atom of the attachment
      * @param second the attachment's other end, or {@code null} if it is a single atom
-     * @param except the ring being drawn, which is not a reference for itself
-     * @return the point to bulge away from
+     * @param except the ring being drawn, which is no reference for itself
      */
     private Point referenceFor(Point near, Atom first, Atom second, int except)
     {
@@ -349,11 +310,7 @@ final class PolygonRingPlacer
         return centroid(placed);
     }
 
-    /**
-     * @param ring a ring
-     * @param atom an atom
-     * @return whether the ring contains that very atom, as atoms are only equal to themselves here
-     */
+    /** Whether the ring contains that very atom, as atoms are only equal to themselves here. */
     private boolean holds(int ring, Atom atom)
     {
         for (Atom member : rings.get(ring))
@@ -366,10 +323,7 @@ final class PolygonRingPlacer
         return false;
     }
 
-    /**
-     * @param atoms drawn atoms
-     * @return the middle of them
-     */
+    /** The middle of the drawn atoms. */
     private Point centroid(Iterable<Atom> atoms)
     {
         double x = 0;

@@ -8,20 +8,18 @@ import java.util.NoSuchElementException;
 import java.util.OptionalInt;
 
 /**
- * A depiction of a molecule, together with the information needed to map its placements back to the molecule
+ * A depiction of a molecule with the snapshot that maps its placements back to the molecule.
  *
- * @param depiction the data describing what to draw, suitable for sending to a client
+ * @param depiction what to draw, suitable for sending to a client
  * @param snapshot the server-side molecule data used to resolve source indices
  */
 public record Structure2D(Depiction depiction, MoleculeSnapshot snapshot)
 {
     /**
-     * Gathers drawings of one molecule into one, each as a set of fragments of their own so that they are arranged
-     * as the parts of a disconnected molecule are.
+     * Gathers drawings of one molecule into one, each as its own fragments.
+     * <p>
+     * A single layout is returned as is, and atoms and bonds resolve as the first layout's do.
      *
-     * @param layouts the drawings, each of the same molecule
-     * @return the combined layout, which is {@code layouts}'s only element if there is just the one, and which resolves atoms
-     *     and bonds as the first does
      * @throws IllegalArgumentException if there are no layouts
      */
     public static Structure2D sideBySide(List<Structure2D> layouts)
@@ -65,10 +63,8 @@ public record Structure2D(Depiction depiction, MoleculeSnapshot snapshot)
     }
 
     /**
-     * Finds the atom placement created from the given molecule atom
+     * The placement created from a molecule atom, by index into {@link Molecule#atoms()}.
      *
-     * @param atomIndex an index into {@link Molecule#atoms()}
-     * @return the placement whose source atom has the given index
      * @throws NoSuchElementException if no placement refers to that atom
      */
     public AtomPlacement placementOfAtom(int atomIndex)
@@ -80,10 +76,8 @@ public record Structure2D(Depiction depiction, MoleculeSnapshot snapshot)
     }
 
     /**
-     * Finds the bond placement created from the given molecule bond
+     * The placement created from a molecule bond, by index into {@link Molecule#bonds()}.
      *
-     * @param bondIndex an index into {@link Molecule#bonds()}
-     * @return the placement whose source bond has the given index
      * @throws NoSuchElementException if no placement refers to that bond
      */
     public BondPlacement placementOfBond(int bondIndex)

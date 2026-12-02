@@ -11,8 +11,8 @@ import java.util.stream.IntStream;
 /**
  * The reduced density gradient and signed density used for non-covalent interaction plots.
  *
- * <p>{@code s = |∇ρ| / (2 (3π²)^(1/3) ρ^(4/3))} is small at bond critical points and where molecules touch; the sign of the Hessian's middle
- * eigenvalue separates attractive contacts (negative, e.g. hydrogen bonds) from repulsive ones (positive, e.g. clashes, ring interiors).
+ * <p>{@code s = |∇ρ| / (2 (3π²)^(1/3) ρ^(4/3))} is small at bond critical points and where molecules touch. The sign of the Hessian's middle
+ * eigenvalue separates attractive contacts (negative, e.g. hydrogen bonds) from repulsive ones (positive, e.g. clashes).
  */
 public final class NonCovalent
 {
@@ -43,7 +43,7 @@ public final class NonCovalent
      * Evaluates both fields at each grid point.
      *
      * @param grid points in ångström
-     * @param check called once per grid slice; may abort by throwing
+     * @param check called once per grid slice, may abort by throwing
      */
     public static Fields evaluate(MolecularOrbitals orbitals, FieldGrid grid, Runnable check)
     {
@@ -83,7 +83,7 @@ public final class NonCovalent
                         }
                     }
 
-                    // density matrix times the values and the three slopes; enough for the density's second derivatives
+                    // density matrix times the values and the three slopes, for the density's second derivatives
                     for (int part = 0; part < 4; part++)
                     {
                         for (int mu = 0; mu < n; mu++)
@@ -146,7 +146,7 @@ public final class NonCovalent
         return new double[]{reduced, rho * Math.signum(middle)};
     }
 
-    /** The middle eigenvalue of the symmetric matrix with the given second and mixed derivatives. */
+    /** Returns the middle eigenvalue of the symmetric matrix with the given second and mixed derivatives. */
     static double middleEigenvalue(double xx, double yy, double zz, double xy, double xz, double yz)
     {
         double offDiagonal = xy * xy + xz * xz + yz * yz;

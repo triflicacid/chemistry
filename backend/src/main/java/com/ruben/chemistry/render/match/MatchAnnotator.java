@@ -16,32 +16,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Turns {@link Match}es into {@link Annotations}.
- */
+/** Turns {@link Match}es into {@link Annotations}. */
 public final class MatchAnnotator
 {
     private MatchAnnotator()
     {
     }
 
-    /**
-     * @param match a match against {@code molecule}
-     * @param molecule the molecule {@code match} was found in
-     * @param style how to highlight it
-     * @return annotations highlighting the match
-     */
     public static Annotations annotate(Match match, Molecule molecule, MatchStyle style)
     {
         return annotate(List.of(match), molecule, style);
     }
 
-    /**
-     * @param matches matches against {@code molecule}, each given its own palette colour
-     * @param molecule the molecule the matches were found in
-     * @param style how to highlight them
-     * @return the highlights of every match
-     */
+    /** Highlights every match, each in its own palette colour. */
     public static Annotations annotate(List<Match> matches, Molecule molecule, MatchStyle style)
     {
         Annotations.Builder base = new Annotations.Builder();

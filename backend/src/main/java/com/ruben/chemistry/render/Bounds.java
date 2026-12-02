@@ -2,17 +2,10 @@ package com.ruben.chemistry.render;
 
 import java.util.Collection;
 
-/**
- * An axis-aligned rectangle in depiction space.
- *
- * @param minX the smallest {@code x} coordinate
- * @param minY the smallest {@code y} coordinate
- * @param maxX the largest {@code x} coordinate
- * @param maxY the largest {@code y} coordinate
- */
+/** An axis-aligned rectangle in depiction space. */
 public record Bounds(double minX, double minY, double maxX, double maxY)
 {
-    /** The rectangle of zero size at the origin. */
+    /** The zero-size rectangle at the origin. */
     public static final Bounds EMPTY = new Bounds(0, 0, 0, 0);
 
     public Bounds
@@ -23,10 +16,7 @@ public record Bounds(double minX, double minY, double maxX, double maxY)
         }
     }
 
-    /**
-     * @param points the points to enclose
-     * @return the smallest rectangle containing every point, or {@link #EMPTY} if there are none
-     */
+    /** The smallest rectangle containing every point, or {@link #EMPTY} if there are none. */
     public static Bounds around(Collection<Point> points)
     {
         if (points.isEmpty())
@@ -48,25 +38,16 @@ public record Bounds(double minX, double minY, double maxX, double maxY)
         return new Bounds(minX, minY, maxX, maxY);
     }
 
-    /**
-     * @return how far this rectangle spans along {@code x}
-     */
     public double width()
     {
         return maxX - minX;
     }
 
-    /**
-     * @return how far this rectangle spans along {@code y}
-     */
     public double height()
     {
         return maxY - minY;
     }
 
-    /**
-     * @return the point at the middle of this rectangle
-     */
     public Point centre()
     {
         return new Point((minX + maxX) / 2, (minY + maxY) / 2);

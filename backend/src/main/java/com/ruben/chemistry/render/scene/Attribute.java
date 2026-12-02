@@ -33,31 +33,16 @@ public record Attribute(String name, Object value)
         }
     }
 
-    /**
-     * @param name the attribute's name
-     * @param value its value
-     * @return the attribute
-     */
     public static Attribute of(String name, String value)
     {
         return new Attribute(name, value);
     }
 
-    /**
-     * @param name the attribute's name
-     * @param value its value
-     * @return the attribute
-     */
     public static Attribute of(String name, double value)
     {
         return new Attribute(name, value);
     }
 
-    /**
-     * @param name the attribute's name
-     * @param values its values, in order
-     * @return the attribute
-     */
     public static Attribute of(String name, double... values)
     {
         List<Double> numbers = new ArrayList<>(values.length);

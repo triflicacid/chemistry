@@ -1,21 +1,15 @@
 package com.ruben.chemistry.quantum.integrals;
 
 /**
- * Every electron-repulsion integral {@code (ij|kl)} over a basis: the repulsion between
- * the charge density {@code i(1) j(1)} and the density {@code k(2) l(2)}.
+ * Every electron-repulsion integral {@code (ij|kl)} over a basis, between the density {@code i(1) j(1)} and {@code k(2) l(2)}.
  * <p>
- * The integral is the same when {@code i} and {@code j} swap, when {@code k} and {@code l} swap, and when the two
- * densities swap, so only one of each eight is kept.
+ * The integral is unchanged by swapping {@code i} and {@code j}, {@code k} and {@code l}, or the two densities, so one of each eight is kept.
  */
 public final class ElectronRepulsionTensor
 {
     private final int size;
     private final double[] values;
 
-    /**
-     * @param size the number of basis functions
-     * @param values the integrals that differ by symmetry, laid out as {@link #length(int)} and {@link #slot} say
-     */
     ElectronRepulsionTensor(int size, double[] values)
     {
         this.size = size;
@@ -23,8 +17,8 @@ public final class ElectronRepulsionTensor
     }
 
     /**
-     * @param size the number of basis functions
-     * @return how many values a tensor over that many functions keeps
+     * Returns how many values a tensor over {@code size} functions keeps.
+     *
      * @throws IllegalArgumentException if there are too many to hold
      */
     static int length(int size)
@@ -39,31 +33,22 @@ public final class ElectronRepulsionTensor
     }
 
     /**
-     * @param first the position of the first density's pair of functions among the pairs, where the pair {@code (i, j)}
-     *     with {@code i >= j} is at {@code i (i + 1) / 2 + j}
-     * @param second the position of the second density's pair, which is no greater than {@code first}
-     * @return where the integral between the two densities is kept
+     * Returns where the integral between two density pairs is kept.
+     *
+     * @param first the pair index of the first density, where pair {@code (i, j)} with {@code i >= j} is {@code i (i + 1) / 2 + j}
+     * @param second the pair index of the second density, no greater than {@code first}
      */
     static int slot(int first, int second)
     {
         return first * (first + 1) / 2 + second;
     }
 
-    /**
-     * @return the number of basis functions
-     */
     public int size()
     {
         return size;
     }
 
-    /**
-     * @param i the first function of the first density
-     * @param j the second function of the first density
-     * @param k the first function of the second density
-     * @param l the second function of the second density
-     * @return the repulsion {@code (ij|kl)}, in hartree
-     */
+    /** Returns the repulsion {@code (ij|kl)} in hartree. */
     public double get(int i, int j, int k, int l)
     {
         int first = i >= j ? i * (i + 1) / 2 + j : j * (j + 1) / 2 + i;

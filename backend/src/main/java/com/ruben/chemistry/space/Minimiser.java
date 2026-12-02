@@ -9,11 +9,7 @@ final class Minimiser
     @FunctionalInterface
     interface Objective
     {
-        /**
-         * @param x the coordinates
-         * @param gradient receives the slope with respect to each coordinate, if not {@code null}
-         * @return the value
-         */
+        /** Returns the value, filling the slope with respect to each coordinate if {@code gradient} is not {@code null}. */
         double evaluate(double[] x, double[] gradient);
     }
 
@@ -21,11 +17,7 @@ final class Minimiser
     @FunctionalInterface
     interface Progress
     {
-        /**
-         * @param iteration how many steps have been taken so far
-         * @param energy the value at the current coordinates
-         * @return {@code true} to carry on, {@code false} to stop with the coordinates reached so far
-         */
+        /** Returns {@code true} to carry on, or {@code false} to stop with the coordinates reached so far. */
         boolean continues(int iteration, double energy);
     }
 
@@ -39,9 +31,9 @@ final class Minimiser
     }
 
     /**
-     * @param strain what to minimise
+     * Minimises a strain from a starting point.
+     *
      * @param x the starting coordinates, replaced by the result
-     * @param iterations the most steps to take
      * @return the strain at the result
      */
     static double minimise(Objective strain, double[] x, int iterations)
@@ -50,10 +42,10 @@ final class Minimiser
     }
 
     /**
-     * @param strain what to minimise
+     * Minimises a strain from a starting point, telling a listener the energy before every step.
+     *
      * @param x the starting coordinates, replaced by the result
-     * @param iterations the most steps to take
-     * @param progress told the energy before every step, and able to stop the minimisation
+     * @param progress able to stop the minimisation
      * @return the strain at the result
      */
     static double minimise(Objective strain, double[] x, int iterations, Progress progress)
@@ -124,7 +116,7 @@ final class Minimiser
             double slope = dot(direction, gradient);
             if (slope >= 0)
             {
-                // not a descent direction, so forget the history and go downhill
+                // not a descent direction, so drop the history and go downhill
                 stored = 0;
                 for (int at = 0; at < size; at++)
                 {

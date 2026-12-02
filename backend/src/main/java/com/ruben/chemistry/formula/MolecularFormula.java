@@ -11,9 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * A {@link Molecule}'s molecular formula, e.g., {@code C2H6} for ethane.
- */
+/** A {@link Molecule}'s molecular formula, e.g. {@code C2H6} for ethane. */
 public final class MolecularFormula
 {
     private static final String WILDCARD = "*";
@@ -21,24 +19,13 @@ public final class MolecularFormula
     private final Map<String, Integer> counts;
     private final int charge;
 
-    /**
-     * @param counts each element's count, iterating in the order they are to be written
-     * @param charge the net formal charge
-     */
     private MolecularFormula(Map<String, Integer> counts, int charge)
     {
         this.counts = counts;
         this.charge = charge;
     }
 
-    /**
-     * Counts a molecule's elements, implicit hydrogens included.
-     * <p>
-     * The formulae can be rendered via {@link #toString} or {@link #render}, which allows for configuration.
-     *
-     * @param molecule the molecule to count
-     * @return the molecule's formula
-     */
+    /** Counts a molecule's elements, implicit hydrogens included. */
     public static MolecularFormula of(Molecule molecule)
     {
         Map<String, Integer> totals = new HashMap<>();
@@ -53,32 +40,23 @@ public final class MolecularFormula
         return new MolecularFormula(inWrittenOrder(totals, ElementOrder.CONVENTIONAL), charge);
     }
 
-    /**
-     * @return each nuclide's count, iterating in {@link ElementOrder#CONVENTIONAL} order, unmodifiable
-     */
+    /** Returns each nuclide's count in {@link ElementOrder#CONVENTIONAL} order, unmodifiable. */
     public Map<String, Integer> counts()
     {
         return counts;
     }
 
     /**
-     * Counts one nuclide exactly. A labelled nuclide is counted apart from its element, so
-     * {@code countOf("H")} excludes any deuterium; use {@link #countOfElement} to include it.
+     * Counts one nuclide exactly, so {@code countOf("H")} excludes deuterium; see {@link #countOfElement}.
      *
      * @param nuclide a nuclide symbol, e.g. {@code "C"} or {@code "2H"}
-     * @return the number of {@code nuclide} atoms counted, or {@code 0} if the molecule has none
      */
     public int countOf(String nuclide)
     {
         return counts.getOrDefault(nuclide, 0);
     }
 
-    /**
-     * Counts an element across every one of its nuclides, labelled or not.
-     *
-     * @param element an element symbol, e.g. {@code "H"}
-     * @return the number of {@code element} atoms counted, whatever their mass number
-     */
+    /** Counts an element across all its nuclides, labelled or not. */
     public int countOfElement(String element)
     {
         return counts.entrySet().stream()
@@ -87,36 +65,24 @@ public final class MolecularFormula
             .sum();
     }
 
-    /**
-     * @return the number of distinct nuclides present
-     */
     public int elementCount()
     {
         return counts.size();
     }
 
-    /**
-     * @return the total number of atoms counted, implicit hydrogens included
-     */
+    /** Returns the total number of atoms, implicit hydrogens included. */
     public int atomCount()
     {
         return counts.values().stream().mapToInt(Integer::intValue).sum();
     }
 
-    /**
-     * @return the sum of the molecule's atoms' formal charges
-     */
+    /** Returns the net formal charge. */
     public int charge()
     {
         return charge;
     }
 
-    /**
-     * Combines this formula with another.
-     *
-     * @param other the formula to add to this one
-     * @return the combined formula
-     */
+    /** Combines this formula with another. */
     public MolecularFormula plus(MolecularFormula other)
     {
         Map<String, Integer> totals = new HashMap<>(counts);
@@ -127,8 +93,7 @@ public final class MolecularFormula
     /**
      * Multiplies every count, and the net charge, by a factor.
      *
-     * @param factor how many times over to count this formula, zero or above
-     * @return the multiplied formula, or an empty formula if {@code factor} is zero
+     * @param factor zero or above, zero giving an empty formula
      * @throws IllegalArgumentException if {@code factor} is negative
      */
     public MolecularFormula times(int factor)
@@ -146,17 +111,16 @@ public final class MolecularFormula
             return new MolecularFormula(Map.of(), 0);
         }
 
-        // multiplying every count leaves the elements in the order they already sort in
+        // multiplying keeps the existing element order
         Map<String, Integer> multiplied = new LinkedHashMap<>();
         counts.forEach((nuclide, count) -> multiplied.put(nuclide, count * factor));
         return new MolecularFormula(Collections.unmodifiableMap(multiplied), charge * factor);
     }
 
     /**
-     * Reduces this formula to the simplest whole-number ratio of its elements, e.g., {@code CH2O}
-     * from {@code C6H12O6}, or {@code CH} from benzene's {@code C6H6}.
+     * Reduces the formula to the simplest whole-number ratio, e.g. {@code CH2O} from {@code C6H12O6}.
      *
-     * @return the reduced formula, or this formula if it is charged, empty, or already reduced
+     * @return the reduced formula, or this one if it is charged, empty or already reduced
      */
     public MolecularFormula empirical()
     {
@@ -166,17 +130,12 @@ public final class MolecularFormula
             return this;
         }
 
-        // dividing every count leaves the elements in the order they already sort in
+        // dividing keeps the existing element order
         Map<String, Integer> reduced = new LinkedHashMap<>();
         counts.forEach((element, count) -> reduced.put(element, count / divisor));
         return new MolecularFormula(Collections.unmodifiableMap(reduced), charge);
     }
 
-    /**
-     * @param first one count
-     * @param second the other count
-     * @return the largest number dividing both {@code first} and {@code second}
-     */
     private static int greatestCommonDivisor(int first, int second)
     {
         while (second != 0)
@@ -188,13 +147,7 @@ public final class MolecularFormula
         return first;
     }
 
-    /**
-     * Sorts nuclide counts into the order they are written in.
-     *
-     * @param counts each nuclide's count
-     * @param order the order to write the elements in
-     * @return the same counts, iterating in written order
-     */
+    /** Sorts nuclide counts into written order. */
     private static Map<String, Integer> inWrittenOrder(Map<String, Integer> counts, ElementOrder order)
     {
         Comparator<String> comparator = comparatorFor(counts, order);
@@ -206,11 +159,6 @@ public final class MolecularFormula
         return Collections.unmodifiableMap(ordered);
     }
 
-    /**
-     * @param counts each nuclide's count
-     * @param order the order to write the elements in
-     * @return the comparator to sort the nuclide symbols with
-     */
     private static Comparator<String> comparatorFor(Map<String, Integer> counts, ElementOrder order)
     {
         if (counts.keySet().stream().anyMatch(nuclide -> Nuclide.elementOf(nuclide).equals("C")))
@@ -220,9 +168,6 @@ public final class MolecularFormula
         return order == ElementOrder.HILL ? alphabeticalOrder() : sequenceOrder();
     }
 
-    /**
-     * @return a comparator placing one nuclide symbol against another, in Hill order
-     */
     private static Comparator<String> hillOrder()
     {
         return Comparator.comparingInt(MolecularFormula::hillBand)
@@ -230,10 +175,7 @@ public final class MolecularFormula
             .thenComparingInt(Nuclide::massNumberOf);
     }
 
-    /**
-     * @param nuclide the nuclide symbol to place
-     * @return the nuclide's band under Hill ordering, a lower band being written first
-     */
+    /** Returns the nuclide's band under Hill ordering, a lower band being written first. */
     private static int hillBand(String nuclide)
     {
         return switch (Nuclide.elementOf(nuclide))
@@ -245,52 +187,35 @@ public final class MolecularFormula
         };
     }
 
-    /**
-     * @return a comparator placing one nuclide symbol against another alphabetically
-     */
     private static Comparator<String> alphabeticalOrder()
     {
-        // '*' sorts below 'A', so the wildcard needs lifting out of the alphabet to stay last
+        // '*' sorts below 'A', so lift the wildcard out of the alphabet to keep it last
         return Comparator.comparingInt((String nuclide) -> Nuclide.isWildcard(nuclide) ? 1 : 0)
             .thenComparing(Nuclide::elementOf)
             .thenComparingInt(Nuclide::massNumberOf);
     }
 
-    /**
-     * @return a comparator placing one nuclide symbol against another, in IUPAC sequence order
-     */
     private static Comparator<String> sequenceOrder()
     {
-        // a wildcard stands for no element, so it has no place in the sequence and goes last
+        // a wildcard stands for no element, so it goes last
         return Comparator
             .comparingInt((String nuclide) ->
                 Nuclide.isWildcard(nuclide) ? Integer.MAX_VALUE : Elements.iupacOrderOf(Nuclide.elementOf(nuclide)))
             .thenComparingInt(Nuclide::massNumberOf);
     }
 
-    /**
-     * @return the formula, with any net charge appended, e.g., {@code C2H6}, {@code NH4+}, or {@code C6H5[2H]}
-     */
     @Override
     public String toString()
     {
         return render(FormulaStyle.PLAIN);
     }
 
-    /**
-     * @return the formula in Unicode, with any net charge appended, e.g., {@code C₂H₆} or {@code NH₄⁺}
-     */
     public String toUnicode()
     {
         return render(FormulaStyle.UNICODE);
     }
 
-    /**
-     * Writes the formula, with any net charge appended.
-     *
-     * @param style how to write it
-     * @return the formula as text
-     */
+    /** Writes the formula in the given style, with any net charge appended. */
     public String render(FormulaStyle style)
     {
         boolean unicode = style.unicode();
@@ -309,7 +234,7 @@ public final class MolecularFormula
             return text.toString();
         }
 
-        // written magnitude-first, i.e., 2- rather than -2
+        // written magnitude-first, as 2- rather than -2
         int magnitude = Math.abs(charge);
         if (magnitude > 1)
         {

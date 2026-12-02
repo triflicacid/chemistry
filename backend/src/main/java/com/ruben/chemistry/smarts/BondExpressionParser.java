@@ -9,40 +9,21 @@ import com.ruben.chemistry.query.BondPredicates;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * Parses one bond's primitive-expression tokens.
- *
- * <p>Examples:
- * <ul>
- *     <li>{@code -,=} - single or double</li>
- *     <li>{@code -@} - single, and a ring bond (implicit and)</li>
- *     <li>{@code !@} - not a ring bond (a chain bond)</li>
- *     <li>{@code /} - a directional single bond</li>
- * </ul>
- */
+/** Parses one bond's primitive-expression tokens, e.g. {@code -,=}, {@code -@}, {@code !@}, {@code /}. */
 final class BondExpressionParser
 {
-    /**
-     * The result of parsing one bond.
-     *
-     * @param predicate the predicate its primitives denote
-     * @param direction its declared direction, if any
-     */
+    /** The result of parsing one bond. */
     public record Result(BondPredicate predicate, Optional<BondDirection> direction)
     {
     }
 
-    /** Token types that keep an {@code &}-chain going: the operator itself, or anything that can start a primitive (implicit and). */
+    /** Token types that continue an {@code &}-chain: the operator or a primitive start (implicit and). */
     private static final Set<TokenType> CONTINUES_AND_CHAIN = Set.of(TokenType.AND, TokenType.BOND, TokenType.NOT);
 
     private final TokenCursor cursor;
     private final String source;
     private BondDirection direction;
 
-    /**
-     * @param cursor a cursor positioned at this bond expression's first token
-     * @param source the full source string {@code cursor}'s tokens were lexed from, used only to render error messages
-     */
     public BondExpressionParser(TokenCursor cursor, String source)
     {
         this.cursor = cursor;
@@ -50,7 +31,8 @@ final class BondExpressionParser
     }
 
     /**
-     * @return the predicate and direction denoted by this parser's tokens
+     * Parses the bond expression tokens.
+     *
      * @throws InvalidNotationException if the tokens don't form a valid bond expression
      */
     public Result parse()
@@ -64,12 +46,7 @@ final class BondExpressionParser
         return new Result(predicate, Optional.ofNullable(direction));
     }
 
-    /**
-     * Lowest precedence: {@code ;} is logical AND.
-     * E.g. {@code -,=;@} is "(single or double) and a ring bond".
-     *
-     * @return the predicate the expression denotes
-     */
+    /** Lowest precedence: {@code ;} is logical AND, so {@code -,=;@} is "(single or double) and a ring bond". */
     private BondPredicate parseSemiExpression()
     {
         BondPredicate result = parseOrExpression();
@@ -81,12 +58,7 @@ final class BondExpressionParser
         return result;
     }
 
-    /**
-     * {@code ,} is logical OR, binding tighter than {@code ;} but looser than {@code &}.
-     * E.g. {@code -,=} is "single or double".
-     *
-     * @return the predicate the expression denotes
-     */
+    /** {@code ,} is logical OR, binding tighter than {@code ;} but looser than {@code &}. */
     private BondPredicate parseOrExpression()
     {
         BondPredicate result = parseAndExpression();
@@ -98,18 +70,13 @@ final class BondExpressionParser
         return result;
     }
 
-    /**
-     * {@code &} is logical AND, same as two primitives written with no operator between them.
-     * E.g. {@code -&@} and {@code -@} both mean "single and a ring bond".
-     *
-     * @return the predicate the expression denotes
-     */
+    /** {@code &} is logical AND, implied between adjacent primitives, so {@code -&@} equals {@code -@}. */
     private BondPredicate parseAndExpression()
     {
         BondPredicate result = parseUnary();
         while (hasMore() && CONTINUES_AND_CHAIN.contains(peek().type()))
         {
-            // the operator is optional: anything that could start a primitive continues the chain
+            // the operator is optional
             if (peek().type() == TokenType.AND)
             {
                 consume();
@@ -119,13 +86,7 @@ final class BondExpressionParser
         return result;
     }
 
-    /**
-     * Highest precedence: {@code !} is logical NOT, negating a single primitive.
-     * E.g. {@code !@} is "not a ring bond" (a chain bond).
-     *
-     * @return the predicate the primitive denotes, negated once per {@code !}
-     * @throws InvalidNotationException if a primitive was expected but the tokens ran out
-     */
+    /** Highest precedence: {@code !} negates a single primitive, so {@code !@} is a chain bond. */
     private BondPredicate parseUnary()
     {
         if (!hasMore())
@@ -140,10 +101,6 @@ final class BondExpressionParser
         return parsePrimitive();
     }
 
-    /**
-     * @return the predicate denoted by the single primitive at the current position
-     * @throws InvalidNotationException if the current token isn't a recognised primitive
-     */
     private BondPredicate parsePrimitive()
     {
         Token token = consume();
@@ -169,25 +126,16 @@ final class BondExpressionParser
         return BondPredicates.order(BondOrder.fromSymbol(symbol));
     }
 
-    /**
-     * @return {@code true} if this bond expression has any token left
-     */
     private boolean hasMore()
     {
         return !cursor.isAtEnd();
     }
 
-    /**
-     * @return the next token, without consuming it
-     */
     private Token peek()
     {
         return cursor.peek();
     }
 
-    /**
-     * @return the next token, consuming it
-     */
     private Token consume()
     {
         return cursor.next();

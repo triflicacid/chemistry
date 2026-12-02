@@ -10,23 +10,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * A {@link MoleculeQuery} that can also report every way it matched.
- * The operations defined here are set operations on the matches, not the query patterns themselves.
- */
+/** A {@link MoleculeQuery} that can also report every way it matched; operators act on the matches. */
 public interface MatchingQuery extends MoleculeQuery
 {
-    /**
-     * @param molecule the molecule to search
-     * @return every way this query matched {@code molecule}, empty if it didn't match at all
-     */
+    /** Every way this query matched {@code molecule}, empty if it didn't. */
     List<Match> findMatches(Molecule molecule);
 
-    /**
-     * @param other another query
-     * @return a query whose matches are the occurrences found by both this query and
-     *     {@code other} - the same real atoms satisfying both patterns at once
-     */
+    /** Keeps the matches covering the same real atoms in both queries. */
     default MatchingQuery and(MatchingQuery other)
     {
         MatchingQuery self = this;
@@ -70,17 +60,13 @@ public interface MatchingQuery extends MoleculeQuery
             @Override
             public boolean matches(Molecule molecule)
             {
-                // cheap pre-check: either side matching nothing at all makes the intersection empty
+                // either side matching nothing makes the intersection empty
                 return self.matches(molecule) && other.matches(molecule) && !findMatches(molecule).isEmpty();
             }
         };
     }
 
-    /**
-     * @param other another query
-     * @return a query whose matches are the occurrences found by either this query or
-     *     {@code other} (or both, reported once)
-     */
+    /** Keeps the matches found by either query, reporting shared ones once. */
     default MatchingQuery or(MatchingQuery other)
     {
         MatchingQuery self = this;
@@ -116,11 +102,7 @@ public interface MatchingQuery extends MoleculeQuery
         };
     }
 
-    /**
-     * @param other another query
-     * @return a query whose matches are the occurrences found by exactly one of this query and
-     *     {@code other} - one found by both is excluded, even though each side matched it
-     */
+    /** Keeps the matches found by exactly one of the two queries. */
     default MatchingQuery exclusiveOr(MatchingQuery other)
     {
         MatchingQuery self = this;
@@ -163,23 +145,23 @@ public interface MatchingQuery extends MoleculeQuery
                 boolean right = other.matches(molecule);
                 if (left != right)
                 {
-                    // one side matched nothing at all, so whatever the other side found is exclusive
+                    // the other side matched nothing, so everything found is exclusive
                     return true;
                 }
                 if (!left)
                 {
                     return false;
                 }
-                // both sides matched something: only exclusive if their occurrences actually differ
+                // exclusive only if the occurrences actually differ
                 return !findMatches(molecule).isEmpty();
             }
         };
     }
 
     /**
-     * @return a query matching a molecule that does not satisfy this query
-     * @throws UnsupportedOperationException if {@link #findMatches(Molecule)} is called on the
-     *     result, since a negated query has no matches to report
+     * Matches molecules this query doesn't match.
+     *
+     * @throws UnsupportedOperationException from {@link #findMatches(Molecule)} on the result
      */
     @Override
     default MatchingQuery negate()
@@ -201,10 +183,6 @@ public interface MatchingQuery extends MoleculeQuery
         };
     }
 
-    /**
-     * @param matches a list of matches
-     * @return the distinct atom sets {@code matches} covers, as {@link Match#atoms()} would report for each
-     */
     private static Set<Set<Atom>> atomSetsOf(List<Match> matches)
     {
         Set<Set<Atom>> atomSets = new HashSet<>();

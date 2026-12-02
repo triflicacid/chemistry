@@ -8,19 +8,16 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Draws a connected set of atoms as a flat view of the shape {@link StructureEmbedder} builds for it in space. Atoms
- * are never moved within a drawing, so a drawing is always a true view of the structure and never a reshaped one.
- */
+/** A flat view of the shape {@link StructureEmbedder} builds in space for a set of atoms, which never moves atoms within a drawing. */
 public final class StructureProjector
 {
-    /** how many of the least strained structures are looked at */
+    /** How many of the least strained structures are looked at. */
     private static final int KEPT_STRUCTURES = 2;
 
-    /** how many directions each structure is looked at from, times the effort, spread evenly over a sphere */
+    /** How many directions each structure is looked at from, times the effort, spread evenly over a sphere. */
     private static final int VIEWS = 600;
 
-    /** how many of the best views of each structure are kept to begin with */
+    /** How many of the best views of each structure are kept to begin with. */
     private static final int SHORTLIST_VIEWS = 6;
 
     /** How far apart atoms have to be, in bond lengths, for a view of a structure to count as keeping them apart. */
@@ -32,7 +29,7 @@ public final class StructureProjector
     /** How much two views' evenness has to differ by for one of them to count as the more even. */
     private static final double EVENNESS_RESOLUTION = 0.05;
 
-    /** how much two clearances have to differ by to count as different */
+    /** How much two clearances have to differ by to count as different. */
     private static final double CLEARANCE_RESOLUTION = 1e-3;
 
     /** How far, in bond lengths, the sorted distances between atoms of two drawings may differ for them to count as one drawing. */
@@ -44,7 +41,8 @@ public final class StructureProjector
     private StructureEmbedder embedder;
 
     /**
-     * @param count how many atoms there are
+     * Sets up the system to draw.
+     *
      * @param bonds the bonds, as pairs of atom indices
      * @param effort how many times the usual number of structures and views to search
      */
@@ -56,9 +54,10 @@ public final class StructureProjector
     }
 
     /**
-     * @param structure a system already in space, as x, y and z of each atom in turn
-     * @return the best flat view of it, as x and y of each atom in turn, scaled so that the middling bond is one bond length
-     *     and turned so that it is longest from left to right
+     * Returns the best flat view of a system in space, as x and y of each atom in turn.
+     *
+     * @param structure the system as x, y and z of each atom in turn
+     * @return the view scaled so the middling bond is one bond length and turned so it is longest left to right
      */
     public double[] bestViewOf(double[] structure)
     {
@@ -66,9 +65,9 @@ public final class StructureProjector
     }
 
     /**
-     * @param structure a system already in space, as x, y and z of each atom in turn
-     * @return the same view as {@link #bestViewOf}, as x, y and depth of each atom in turn, the depth being how far
-     *     the atom is from the viewer at the same scale as x and y
+     * Returns the {@link #bestViewOf} view as x, y and depth of each atom in turn, with depth at the scale of x and y.
+     *
+     * @param structure the system as x, y and z of each atom in turn
      */
     public double[] bestViewWithDepthOf(double[] structure)
     {
@@ -84,9 +83,7 @@ public final class StructureProjector
         return result;
     }
 
-    /**
-     * @return the best drawing, as x and y of each atom in turn, or {@code null} if the system could not be built in space
-     */
+    /** Returns the best drawing as x and y of each atom in turn, or {@code null} if the system could not be built in space. */
     public double[] draw()
     {
         List<double[]> drawings = draws(1);
@@ -94,10 +91,9 @@ public final class StructureProjector
     }
 
     /**
-     * Takes the usual shortlist of views, and widens it only while that leaves fewer different drawings than wanted.
+     * Takes the usual shortlist of views and widens it only while that leaves fewer different drawings than wanted.
      *
-     * @param wanted how many different drawings are wanted
-     * @return the different drawings found, best first, as x and y of each atom in turn; empty if the system could not be built in space
+     * @return the different drawings, best first, as x and y of each atom in turn, or empty if the system could not be built in space
      */
     public List<double[]> draws(int wanted)
     {
@@ -135,10 +131,7 @@ public final class StructureProjector
         return distinct.stream().map(View::drawing).toList();
     }
 
-    /**
-     * @param views views of the system
-     * @return the views that look different from each other, best first
-     */
+    /** Returns the views that look different from each other, best first. */
     private List<View> distinctViews(List<View> views)
     {
         List<View> found = new ArrayList<>(views);
@@ -168,12 +161,7 @@ public final class StructureProjector
         return distinct;
     }
 
-    /**
-     * @param first one drawing
-     * @param second another drawing
-     * @return whether they differ by no more than a turn, a reflection or a relabelling of equivalent atoms,
-     *     judged by comparing the sorted distances between every pair of atoms
-     */
+    /** Returns whether two drawings differ by no more than a turn, reflection or relabelling, judged by their sorted pair distances. */
     private boolean looksTheSame(double[] first, double[] second)
     {
         double[] firstDistances = sortedDistances(first);
@@ -221,19 +209,15 @@ public final class StructureProjector
             return clearance >= VIEW_CLEARANCE - CLEARANCE_RESOLUTION;
         }
 
-        /**
-         * @return how evenly the view foreshortens: 1 when every bond is drawn the same length, falling towards 0 as
-         *     one bond is drawn far shorter than another
-         */
+        /** Returns how evenly the view foreshortens, from 1 when every bond is the same length towards 0. */
         double evenness()
         {
-            // a ratio, so that it says the same thing whatever size the view is drawn at
+            // a ratio, so it is the same whatever size the view is drawn at
             return longest < 1e-12 ? 0 : shortest / longest;
         }
     }
 
-    // crossings come second to evenness, because a bridge drawn across a ring is how a cage is read, whereas a bond
-    // drawn far shorter than the bonds around it is never read as a bond at all
+    // crossings rank below evenness, as a bridge across a ring reads as a cage but a far shorter bond reads as no bond
     private static final Comparator<View> ORDER = Comparator
         .comparingInt((View view) -> view.isClear() ? 0 : 1)
         .thenComparingLong(view -> view.isClear() ? 0 : -Math.round(view.clearance / CLEARANCE_RESOLUTION))
@@ -249,7 +233,7 @@ public final class StructureProjector
 
     private View measure(double[] drawing, double[] depth)
     {
-        // measured at the size it will be drawn, so that views of the same structure are judged against each other
+        // measured at the drawn size, so views of one structure are judged against each other
         double[] scaled = toMedianBond(drawing);
         double[] scaledDepth = depth;
         double median = medianBond(drawing);
@@ -274,17 +258,14 @@ public final class StructureProjector
             shortest = Math.min(shortest, length);
             longest = Math.max(longest, length);
         }
-        // a very short bond is as bad as atoms that collide, as it looks like one atom
+        // a very short bond is as bad as colliding atoms, as it looks like one atom
         double clearance = Math.min(VIEW_CLEARANCE, LayoutQuality.minimumAtomDistance(points, bonds));
         clearance = Math.min(clearance, shortest * VIEW_CLEARANCE / MIN_BOND);
         return new View(scaled, scaledDepth, clearance, LayoutQuality.crossings(points, bonds),
             LayoutQuality.hiddenBends(points, bonds), shortest, longest);
     }
 
-    /**
-     * @param drawing x and y of each atom in turn
-     * @return how long the middling bond is drawn
-     */
+    /** Returns how long the middling bond is drawn. */
     private double medianBond(double[] drawing)
     {
         double[] lengths = new double[bonds.length];
@@ -294,16 +275,15 @@ public final class StructureProjector
                 drawing[bonds[bond][0] * 2] - drawing[bonds[bond][1] * 2],
                 drawing[bonds[bond][0] * 2 + 1] - drawing[bonds[bond][1] * 2 + 1]);
         }
-        // the middling bond, rather than the longest, so that a view is not shrunk by one bond lying square to the page
+        // the middling bond, so one bond square to the page does not shrink the view
         Arrays.sort(lengths);
         int middle = lengths.length / 2;
         return lengths.length % 2 == 1 ? lengths[middle] : (lengths[middle - 1] + lengths[middle]) / 2;
     }
 
     /**
-     * Scales a drawing about the origin until its middling bond is one bond length, which leaves its shape untouched.
+     * Scales a drawing about the origin until its middling bond is one bond length, leaving its shape untouched.
      *
-     * @param drawing x and y of each atom in turn
      * @return the scaled drawing, or the drawing itself if it has collapsed to a point
      */
     private double[] toMedianBond(double[] drawing)
@@ -321,11 +301,7 @@ public final class StructureProjector
         return scaled;
     }
 
-    /**
-     * @param structure the system in space
-     * @param limit how many of the best views to return
-     * @return the best few flat views of it
-     */
+    /** Returns the best few flat views of a system in space. */
     private List<double[]> bestViews(double[] structure, int limit)
     {
         return rankedViews(structure, limit).stream().map(View::drawing).toList();
@@ -335,14 +311,14 @@ public final class StructureProjector
     {
         List<View> found = new ArrayList<>();
         int views = VIEWS * effort;
-        // view directions run along a fibonacci spiral, which spreads them evenly over a sphere
+        // view directions run along a fibonacci spiral, spreading them evenly over a sphere
         double golden = Math.PI * (3 - Math.sqrt(5));
         for (int view = 0; view < views; view++)
         {
             double z = 1 - 2 * (view + 0.5) / views;
             double radius = Math.sqrt(1 - z * z);
             double[] direction = {radius * Math.cos(view * golden), radius * Math.sin(view * golden), z};
-            // right and up span the plane looked at; the helper is any direction that is not along the view
+            // right and up span the viewed plane, and the helper is any direction not along the view
             double[] helper = Math.abs(z) > 0.9 ? new double[] {1, 0, 0} : new double[] {0, 0, 1};
             double[] right = Vectors.normalised(Vectors.cross(direction, helper));
             double[] up = Vectors.cross(direction, right);
@@ -363,10 +339,7 @@ public final class StructureProjector
         return new ArrayList<>(found.subList(0, Math.min(limit, found.size())));
     }
 
-    /**
-     * @param drawing x and y of each atom in turn
-     * @return the drawing, turned about its middle so that its longest direction runs left to right
-     */
+    /** Returns the drawing turned about its middle so its longest direction runs left to right. */
     private double[] orient(double[] drawing)
     {
         double meanX = 0;

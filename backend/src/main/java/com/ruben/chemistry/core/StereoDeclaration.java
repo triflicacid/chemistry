@@ -5,14 +5,8 @@ import java.util.Optional;
 /**
  * A molecule's stereochemical declarations, expressed using atom indices.
  * <p>
- * A stereochemical descriptor is meaningful only relative to a particular
- * ordering of the atoms/substituents it describes. Each declaration
- * therefore records both the stereochemical descriptor and the ordering
- * against which it was specified.
- * <p>
- * When a declaration needs to be compared using a different ordering, its
- * descriptor must be re-expressed against that ordering. These conversions
- * are provided by {@link Tetrahedral#parityAgainst} and{@link DoubleBond#configurationAgainst}.
+ * A descriptor only means something against an ordering, so each declaration records both,
+ * and {@link Tetrahedral#parityAgainst} and {@link DoubleBond#configurationAgainst} re-express it against another.
  */
 public sealed interface StereoDeclaration
 {
@@ -21,15 +15,9 @@ public sealed interface StereoDeclaration
 
     /**
      * A tetrahedral stereochemical declaration.
-     * <p>
-     * The parity describes the arrangement of the centre's four ligands
-     * relative to the order in which they appear in {@code ligands}.
      *
-     * @param centre the atom index of the stereocentre
-     * @param parity the stereochemical parity relative to {@code ligands}
-     * @param ligands the four ligand atom indices, in the order against which
-     *     {@code parity} is defined; an implicit hydrogen is represented by
-     *     {@link #IMPLICIT_HYDROGEN}
+     * @param parity relative to the order of {@code ligands}
+     * @param ligands the four ligand atom indices, with an implicit hydrogen as {@link #IMPLICIT_HYDROGEN}
      */
     record Tetrahedral(int centre, Chirality parity, int... ligands) implements StereoDeclaration
     {
@@ -39,18 +27,10 @@ public sealed interface StereoDeclaration
         }
 
         /**
-         * Expresses this declaration's parity relative to the ligands ordered by ascending colour.
-         * <p>
-         * The parity is flipped when the change from the declared ligand order
-         * to ascending colour order requires an odd number of transpositions.
-         * An implicit hydrogen is ordered before every other ligand.
-         * <p>
-         * If two ligands have the same colour, their relative order cannot be
-         * established, so the resulting parity is undefined.
+         * Expresses the parity relative to the ligands ordered by ascending colour, with an implicit hydrogen first.
          *
-         * @param colourOf the colour assigned to each atom, indexed by atom index
-         * @return the parity relative to ascending colour order, or empty if two
-         *     ligands have the same colour
+         * @param colourOf the colour of each atom, by atom index
+         * @return empty if two ligands share a colour, as their order is then undecided
          */
         public Optional<Chirality> parityAgainst(int[] colourOf)
         {
@@ -75,12 +55,7 @@ public sealed interface StereoDeclaration
             return Optional.of(inversions % 2 == 0 ? parity : parity.flip());
         }
 
-        /**
-         * @param ligand one of a centre's ligands
-         * @param colourOf each atom's colour, by atom index
-         * @return where the ligand falls in its centre's ordering: its colour, or, for an implicit
-         *     hydrogen, ahead of every colour
-         */
+        /** Returns where the ligand falls in its centre's ordering, an implicit hydrogen coming ahead of every colour. */
         private static int colourAt(int ligand, int[] colourOf)
         {
             return ligand == IMPLICIT_HYDROGEN ? IMPLICIT_HYDROGEN : colourOf[ligand];
@@ -90,11 +65,7 @@ public sealed interface StereoDeclaration
     /**
      * A stereochemical declaration for a double bond.
      *
-     * @param firstAtom the atom index of one end of the double bond
-     * @param secondAtom the atom index of the other end of the double bond
-     * @param configuration the configuration relative to the two reference substituents
-     * @param firstReference the reference substituent atom index at {@code firstAtom}
-     * @param secondReference the reference substituent atom index at {@code secondAtom}
+     * @param configuration relative to the two reference substituents
      */
     record DoubleBond(
         int firstAtom,
@@ -103,16 +74,7 @@ public sealed interface StereoDeclaration
         int firstReference,
         int secondReference) implements StereoDeclaration
     {
-        /**
-         * Expresses this configuration relative to another pair of reference substituents.
-         * <p>
-         * Changing the reference at one end reverses the configuration.
-         * Changing the references at both ends, or neither, preserves it.
-         *
-         * @param first the reference substituent at {@link #firstAtom}
-         * @param second the reference substituent at {@link #secondAtom}
-         * @return the configuration relative to the supplied references
-         */
+        /** Expresses the configuration relative to another pair of reference substituents, which flips if exactly one end changes. */
         public DoubleBondStereo configurationAgainst(int first, int second)
         {
             // measuring from the other substituent at one end swaps the sides, and doing so at both swaps them back
@@ -120,11 +82,7 @@ public sealed interface StereoDeclaration
             return flipped ? configuration.flip() : configuration;
         }
 
-        /**
-         * @param atom one atom's index
-         * @param neighbour the other atom's index
-         * @return a key identifying the pair, whichever way round the two are given
-         */
+        /** Returns a key identifying the pair of atoms, whichever way round they are given. */
         public static long pairKey(int atom, int neighbour)
         {
             return ((long) Math.min(atom, neighbour) << Integer.SIZE) | Math.max(atom, neighbour);

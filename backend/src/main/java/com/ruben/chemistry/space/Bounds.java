@@ -9,14 +9,12 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * The distances every pair of nodes may be apart, drawn from the molecule's bonding.
+ * The distance range of every pair of nodes, drawn from the molecule's bonding.
  * <p>
- * Bonded pairs get a length from the covalent radii and the bond order. Pairs two bonds apart get a
- * distance range from the ideal angle at the node between them, which accounts for lone pairs and
- * small rings. Pairs three bonds apart get a range from the torsion about the bond between them,
- * pinned where the bond is planar and its sides are known, which is where E/Z configuration enters.
- * All other pairs only keep out of each other's van der Waals contact. The bounds are then smoothed
- * so each respects the triangle inequality.
+ * Bonded pairs get a length from covalent radii and bond order. Pairs two bonds apart get a range from the ideal
+ * angle between them, which allows for lone pairs and small rings. Pairs three bonds apart get a range from the
+ * torsion about the middle bond, pinned where it is planar and its sides are known, which is where E/Z enters.
+ * Other pairs only keep out of van der Waals contact. The bounds are smoothed to respect the triangle inequality.
  */
 final class Bounds
 {
@@ -65,9 +63,9 @@ final class Bounds
     }
 
     /**
-     * @param topology the molecule
-     * @param random where unspecified choices (such as the shape of an unconfigured double bond) are made
-     * @return the smoothed bounds
+     * Returns the smoothed bounds of a molecule.
+     *
+     * @param random where unspecified choices, such as the shape of an unconfigured double bond, are made
      */
     static Bounds of(Topology topology, Random random)
     {
@@ -78,10 +76,7 @@ final class Bounds
         return bounds;
     }
 
-    /**
-     * @param link a bond
-     * @return its length in angstroms
-     */
+    /** Returns a bond's length in angstroms. */
     static double length(Topology topology, Topology.Link link)
     {
         double sum = ElementData.covalentRadius(topology.atomicNumber[link.first()])
@@ -97,12 +92,7 @@ final class Bounds
         return sum - shortening;
     }
 
-    /**
-     * @param a the length of one side
-     * @param b the length of the other
-     * @param degrees the angle between them
-     * @return the length of the side opposite the angle
-     */
+    /** Returns the length of the side opposite the angle between sides {@code a} and {@code b}, given in degrees. */
     static double across(double a, double b, double degrees)
     {
         return Math.sqrt(Math.max(0, a * a + b * b - 2 * a * b * Math.cos(Math.toRadians(degrees))));
@@ -168,9 +158,7 @@ final class Bounds
         weight[first][second] = weight[second][first] = stiffness;
     }
 
-    /**
-     * Narrows a pair's bounds to the overlap with new ones, or takes the new ones if they do not overlap.
-     */
+    /** Narrows a pair's bounds to the overlap with new ones, or takes the new ones if they do not overlap. */
     private void narrow(int first, int second, double low, double high, double stiffness)
     {
         if (weight[first][second] >= BOND_WEIGHT)
@@ -190,9 +178,7 @@ final class Bounds
         set(first, second, low, high, stiffness);
     }
 
-    /**
-     * @return the smallest ring holding every given node, or {@code null}
-     */
+    /** Returns the smallest ring holding every given node, or {@code null}. */
     private Topology.Ring ringHolding(int... nodes)
     {
         Topology.Ring best = null;
@@ -211,10 +197,7 @@ final class Bounds
         return best;
     }
 
-    /**
-     * @return the smallest and largest angle, in degrees, the bonds from {@code middle} to
-     *     {@code first} and {@code second} may make
-     */
+    /** Returns the smallest and largest angle, in degrees, the bonds from {@code middle} to {@code first} and {@code second} may make. */
     private double[] angleRange(int first, int middle, int second)
     {
         if (topology.flexible[middle])
@@ -266,7 +249,7 @@ final class Bounds
         {
             return;
         }
-        // a pair of ends sharing a bond is in a 3-ring, which has no torsion to speak of
+        // ends sharing a bond are in a 3-ring, which has no torsion to speak of
         if (topology.link(i, k) != null || topology.link(j, l) != null)
         {
             return;
@@ -310,10 +293,7 @@ final class Bounds
         narrow(i, l, Math.max(0, near), far, stiffness);
     }
 
-    /**
-     * @return the distance between the ends of a chain of three bonds of lengths {@code a}, {@code b},
-     *     {@code c}, with the given bond angles and torsion about the middle bond
-     */
+    /** Returns the distance between the ends of a chain of three bonds of lengths {@code a}, {@code b} and {@code c}, given the bond angles and the torsion about the middle bond. */
     static double torsionDistance(double a, double b, double c, double theta1, double theta2, double torsion)
     {
         double t1 = Math.toRadians(theta1);
@@ -325,10 +305,7 @@ final class Bounds
         return Math.sqrt(x * x + y * y + z * z);
     }
 
-    /**
-     * @return 0 or 180 if the bond from {@code j} to {@code k} holds {@code i} and {@code l} cis or trans
-     *     by planarity, or -1 if their relation is free
-     */
+    /** Returns 0 or 180 if planarity holds {@code i} and {@code l} cis or trans about bond {@code j-k}, or -1 if their relation is free. */
     private int forcedTorsion(int i, int j, int k, int l)
     {
         Integer sideI = sides.get(sideKey(j, i));
@@ -343,7 +320,7 @@ final class Bounds
         {
             return -1;
         }
-        // a flat ring keeps its own atoms cis to one another and everything outside it trans to the ring
+        // a flat ring keeps its own atoms cis and everything outside it trans to the ring
         boolean flatTogether = false;
         boolean iInRing = false;
         boolean lInRing = false;
@@ -405,9 +382,7 @@ final class Bounds
         }
     }
 
-    /**
-     * @return the side, as {@code +1} or {@code -1}, of {@code second[0]}, given that {@code first[0]} is on {@code +1}
-     */
+    /** Returns the side, {@code +1} or {@code -1}, of {@code second[0]} given that {@code first[0]} is on {@code +1}. */
     private int declaredOrRing(Topology.Link link, int j, int k, int[] first, int[] second, Random random)
     {
         for (Topology.Configured declared : topology.configured)
@@ -455,9 +430,7 @@ final class Bounds
         return result;
     }
 
-    /**
-     * Tightens every bound by the triangle inequality, using the bounds of the other two sides.
-     */
+    /** Tightens every bound by the triangle inequality using the bounds of the other two sides. */
     private void smooth()
     {
         for (int via = 0; via < count; via++)
@@ -487,7 +460,7 @@ final class Bounds
                 }
             }
         }
-        // a contradiction between bounds is resolved in favour of the upper one
+        // a contradiction between bounds favours the upper one
         for (int first = 0; first < count; first++)
         {
             for (int second = first + 1; second < count; second++)

@@ -80,10 +80,7 @@ class RestrictedOpenShellScfTest
         return List.of(hydrogen(CHAIN[0]), hydrogen(CHAIN[1]), hydrogen(CHAIN[2]));
     }
 
-    /**
-     * The energy of the determinant with the given orbitals, evaluated from the integrals alone, with the first
-     * {@code closed} orbitals doubly occupied and the next {@code open} orbitals occupied by a spin-up electron.
-     */
+    /** Returns the energy of the determinant with the given orbitals, from the integrals alone, with the first {@code closed} orbitals doubly occupied and the next {@code open} singly occupied by spin up. */
     private static double energy(Matrix orbitals, int closed, int open, List<ContractedGaussian> basis, List<PointCharge> nuclei)
     {
         Matrix core = OneElectronIntegrals.coreHamiltonian(basis, nuclei);
@@ -234,7 +231,7 @@ class RestrictedOpenShellScfTest
         {
             double forward = energy(rotated(orbitals, pair[0], pair[1], step), 1, 1, basis, nuclei);
             double backward = energy(rotated(orbitals, pair[0], pair[1], -step), 1, 1, basis, nuclei);
-            // a vanishing first derivative makes the two energies equal; at a stationary point they differ at the order of the step cubed
+            // a vanishing first derivative makes the two energies equal, and at a stationary point they differ at the order of the step cubed
             assertThat(forward - backward).as("rotation of orbitals %d and %d", pair[0], pair[1]).isCloseTo(0.0, within(1e-7));
         }
     }

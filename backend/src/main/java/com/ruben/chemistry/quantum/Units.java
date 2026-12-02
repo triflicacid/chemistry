@@ -12,19 +12,13 @@ public final class Units
     {
     }
 
-    /**
-     * @param angstrom a length in ångström
-     * @return the same length in bohr
-     */
+    /** Converts ångström to bohr. */
     public static double toBohr(double angstrom)
     {
         return angstrom * BOHR_PER_ANGSTROM;
     }
 
-    /**
-     * @param bohr a length in bohr
-     * @return the same length in ångström
-     */
+    /** Converts bohr to ångström. */
     public static double toAngstrom(double bohr)
     {
         return bohr * ANGSTROM_PER_BOHR;

@@ -1,18 +1,18 @@
 package com.ruben.chemistry.render;
 
 /**
- * A colour, in RGB.
+ * An RGB colour.
  *
- * @param red how much red the colour has, from 0 to 255
- * @param green how much green the colour has, from 0 to 255
- * @param blue how much blue the colour has, from 0 to 255
+ * @param red 0 to 255
+ * @param green 0 to 255
+ * @param blue 0 to 255
  */
 public record Colour(int red, int green, int blue)
 {
-    /** The largest value any one channel can take. */
+    /** The largest value of a channel. */
     private static final int FULL = 255;
 
-    /** How many characters a hex colour has, not counting its leading hash. */
+    /** Length of a hex colour without its leading hash. */
     private static final int HEX_DIGITS = 6;
 
     /** Black. */
@@ -28,11 +28,7 @@ public record Colour(int red, int green, int blue)
         requireChannel(blue, "blue");
     }
 
-    /**
-     * @param hex a colour as six hex digits, with or without a leading {@code #}, e.g. {@code "#FF0D0D"}
-     * @return the colour it names
-     * @throws IllegalArgumentException if {@code hex} is not six hex digits
-     */
+    /** Parses six hex digits, with or without a leading {@code #}. */
     public static Colour of(String hex)
     {
         String digits = hex.startsWith("#") ? hex.substring(1) : hex;
@@ -55,12 +51,7 @@ public record Colour(int red, int green, int blue)
     /**
      * Mixes this colour with another, channel by channel.
      *
-     * @param other the colour to mix in
-     * @param fraction how much of {@code other} to take, from 0 for all of this colour to 1 for
-     *     all of the other
-     * @return the colour that far between the two
-     * @throws NullPointerException if {@code other} is {@code null}
-     * @throws IllegalArgumentException if {@code fraction} falls outside 0 to 1
+     * @param fraction 0 for all of this colour to 1 for all of the other
      */
     public Colour mix(Colour other, double fraction)
     {
@@ -74,9 +65,7 @@ public record Colour(int red, int green, int blue)
             channelBetween(blue, other.blue, fraction));
     }
 
-    /**
-     * @return this colour as six hex digits behind a hash, e.g. {@code "#ff0d0d"}
-     */
+    /** This colour as a lower-case {@code #rrggbb} string. */
     public String hex()
     {
         return String.format("#%02x%02x%02x", red, green, blue);
@@ -88,22 +77,11 @@ public record Colour(int red, int green, int blue)
         return hex();
     }
 
-    /**
-     * @param from one colour's channel
-     * @param to the other colour's channel
-     * @param fraction how much of {@code to} to take
-     * @return the channel that far between the two
-     */
     private static int channelBetween(int from, int to, double fraction)
     {
         return (int) Math.round(from + (to - from) * fraction);
     }
 
-    /**
-     * @param value a channel's value
-     * @param name the channel's name, for the error message
-     * @throws IllegalArgumentException if {@code value} falls outside 0 to 255
-     */
     private static void requireChannel(int value, String name)
     {
         if (value < 0 || value > FULL)

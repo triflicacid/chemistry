@@ -17,27 +17,18 @@ import java.util.OptionalInt;
 import java.util.Set;
 
 /**
- * One conjugated π system of a {@link Molecule}: a ring, or a set of rings fused into a single
- * plane, with a Kékule assignment of its bonds if one exists.
+ * One conjugated π system of a {@link Molecule}: a ring, or rings fused into a single plane, with a Kékule assignment of its bonds if one exists.
  * <p>
- * A system is aromatic as written when its bonds can be assigned: every atom of it is planar, and
- * every atom needing a π bond has one.
- * Hückel's 4n+2 governs a single ring, so it cannot be asked of a fused system:
- * pyrene holds 16 π electrons, perylene 20 and coronene 24, and all three are aromatic.
- * 4n tells us a single ring is aromatic, but cannot be applied to the above.
+ * Rings join one system when they share a bond; rings sharing only an atom do not, as that atom holds four σ bonds.
  * <p>
- * Rings join into one system when they share a bond, which is what puts their atoms in one plane.
- * Rings sharing a single atom do not: that atom holds four σ bonds, so no π system runs around either of them.
+ * Hückel's 4n+2 governs a single ring, so a fused system is judged by its rim instead: pyrene holds 16 π electrons and is still aromatic.
  *
- * @param atoms the system's atoms, by reference identity, in the molecule's own order
- * @param bonds the bonds between them, by reference identity, in the molecule's own order
+ * @param atoms in the molecule's own order, compared by reference identity
+ * @param bonds the bonds between them, in the molecule's own order
  * @param rings how many of the molecule's rings fused into the system
  * @param piElectrons the π electrons counted over {@link #atoms}
- * @param rimElectrons the π electrons counted around the system's rim, which is the circuit 4n+2
- *     and 4n are counts of, or empty if its rim is not a single circuit
- * @param kekule the bonds a Kékule assignment makes double, or empty if the system has no such
- *     assignment, which is what makes it unreadable as an aromatic structure
- * @param aromaticity what the system amounts to as written
+ * @param rimElectrons the π electrons around the rim, the circuit 4n+2 counts, or empty if the rim is not a single circuit
+ * @param kekule the bonds a Kékule assignment makes double, or empty if there is none
  */
 public record PiSystem(List<Atom> atoms, List<Bond> bonds, int rings, int piElectrons, OptionalInt rimElectrons, Optional<List<Bond>> kekule, Aromaticity aromaticity)
 {
@@ -57,10 +48,7 @@ public record PiSystem(List<Atom> atoms, List<Bond> bonds, int rings, int piElec
     /** Elements whose lone pair joins a π system when the atom has no π bond of its own, e.g. pyrrole's nitrogen. */
     private static final Set<String> LONE_PAIR_DONORS = Set.of("N", "O", "P", "S", "Se", "Te");
 
-    /**
-     * Elements that take a ring atom's π electrons out of the system through a double bond,
-     * leaving it trigonal but lending nothing, e.g. the carbonyl of 2H-pyran-2-one.
-     */
+    /** Elements that take a ring atom's π electrons out of the system through a double bond, e.g. the carbonyl of 2H-pyran-2-one. */
     private static final Set<String> WITHDRAWING = Set.of("N", "O", "S", "Se", "Te");
 
     /** Elements with an empty p orbital to offer a π system, e.g. borole's boron. */
@@ -90,12 +78,7 @@ public record PiSystem(List<Atom> atoms, List<Bond> bonds, int rings, int piElec
     /** Stands in for a rim electron count where there is no single rim to count. */
     private static final int NO_RIM = -1;
 
-    /**
-     * Finds every π system of a molecule.
-     *
-     * @param molecule the molecule to find them in
-     * @return its π systems, unmodifiable, each with at least one ring and empty if it has none
-     */
+    /** Finds every π system of a molecule, each with at least one ring. */
     public static List<PiSystem> of(Molecule molecule)
     {
         Map<Atom, Integer> lentBy = new IdentityHashMap<>();
@@ -130,38 +113,28 @@ public record PiSystem(List<Atom> atoms, List<Bond> bonds, int rings, int piElec
         return List.copyOf(systems);
     }
 
-    /**
-     * @return whether this system's bonds can be assigned, which is what makes it readable as an aromatic system
-     */
+    /** Returns whether the bonds can be assigned, which makes the system readable as aromatic. */
     public boolean isKekulisable()
     {
         return kekule.isPresent();
     }
 
-    /**
-     * @return whether this system stands as an aromatic system as written
-     */
+    /** Returns whether the system stands as aromatic as written. */
     public boolean isAromatic()
     {
         return aromaticity == Aromaticity.AROMATIC;
     }
 
-    /**
-     * @param atom an atom, by reference identity
-     * @return whether it belongs to this system
-     */
+    /** Returns whether the atom, compared by reference identity, belongs to this system. */
     public boolean contains(Atom atom)
     {
         return atoms.stream().anyMatch(member -> member == atom);
     }
 
     /**
-     * Finds the cyclic biconnected components of the subgraph of atoms that can join a π system.
-     * <p>
-     * A biconnected component is a maximal set of bonds any two of which lie on a common cycle.
+     * Finds the cyclic biconnected components, the maximal bond sets any two of which lie on a common cycle,
+     * of the subgraph of atoms that can join a π system.
      *
-     * @param molecule the molecule to search
-     * @param conjugated the atoms that can join a π system, in the molecule's own order
      * @return one bond list per component that holds a cycle, each in the molecule's own order
      */
     private static List<List<Bond>> cyclicComponentsOf(Molecule molecule, List<Atom> conjugated)
@@ -184,11 +157,6 @@ public record PiSystem(List<Atom> atoms, List<Bond> bonds, int rings, int piElec
             .toList();
     }
 
-    /**
-     * @param molecule the molecule the bonds belong to
-     * @param component a component's bonds
-     * @return the same bonds in the molecule's own order
-     */
     private static List<Bond> orderedLike(Molecule molecule, List<Bond> component)
     {
         Set<Bond> members = IdentitySet.copyOf(component);
@@ -196,16 +164,11 @@ public record PiSystem(List<Atom> atoms, List<Bond> bonds, int rings, int piElec
     }
 
     /**
-     * Walks the subgraph from one atom, cutting a component off the bond stack at every atom none
-     * of whose descendants reach back past it.
+     * Walks the subgraph from one atom, cutting a component off the bond stack at every atom none of whose descendants reach back past it.
      *
-     * @param molecule the molecule being searched
-     * @param root the atom to walk from
-     * @param candidates the atoms that can join a π system
      * @param depthOf how deep each atom was first reached, which this fills in
      * @param lowOf the shallowest depth each atom's descendants reach back to, which this fills in
      * @param stacked the bonds walked but not yet cut off into a component
-     * @param components collects the components found
      */
     private static void walk(Molecule molecule, Atom root, Set<Atom> candidates, Map<Atom, Integer> depthOf,
         Map<Atom, Integer> lowOf, Deque<Bond> stacked, List<List<Bond>> components)
@@ -252,16 +215,7 @@ public record PiSystem(List<Atom> atoms, List<Bond> bonds, int rings, int piElec
         }
     }
 
-    /**
-     * Cuts a finished atom's component off the bond stack, if its descendants reach back no further than its parent.
-     *
-     * @param step the finished atom's step
-     * @param parent its parent's step
-     * @param depthOf how deep each atom was first reached
-     * @param lowOf the shallowest depth each atom's descendants reach back to
-     * @param stacked the bonds walked but not yet cut off
-     * @param components collects the components found
-     */
+    /** Cuts a finished atom's component off the bond stack, if its descendants reach back no further than its parent. */
     private static void cutOff(Step step, Step parent, Map<Atom, Integer> depthOf, Map<Atom, Integer> lowOf, Deque<Bond> stacked, List<List<Bond>> components)
     {
         lowOf.merge(parent.atom(), lowOf.get(step.atom()), Math::min);
@@ -282,12 +236,6 @@ public record PiSystem(List<Atom> atoms, List<Bond> bonds, int rings, int piElec
         components.add(component);
     }
 
-    /**
-     * @param molecule the molecule the atom belongs to
-     * @param atom an atom of it
-     * @param candidates the atoms that can join a π system
-     * @return the atom's ring bonds that lead to another candidate
-     */
     private static List<Bond> ringBondsOf(Molecule molecule, Atom atom, Set<Atom> candidates)
     {
         Set<Bond> ringBonds = molecule.ringBonds();
@@ -302,37 +250,22 @@ public record PiSystem(List<Atom> atoms, List<Bond> bonds, int rings, int piElec
     {
     }
 
-    /**
-     * @param kekule the system's assignment, if it has one
-     * @param rimElectrons the π electrons around its rim, if its rim is a single circuit
-     * @return what the system amounts to as written
-     */
     private static Aromaticity verdictOf(Optional<List<Bond>> kekule, OptionalInt rimElectrons)
     {
         if (kekule.isEmpty())
         {
             return Aromaticity.NONAROMATIC;
         }
-        // 4n is a count of one circuit, and the circuit a fused system's electrons run around is
-        // its rim: pyrene's rim holds fourteen of its sixteen, which is why it is aromatic though
-        // sixteen is 4n. Where there is no single rim to count, nothing sound is left to take away
-        // the aromaticity the assignment earned
+        // 4n counts one circuit, the rim, so pyrene's 16 electrons are aromatic as only 14 lie on the rim, and with no single rim nothing removes the aromaticity the assignment earned
         int rim = rimElectrons.orElse(NO_RIM);
         return rim >= 4 && rim % 4 == 0 ? Aromaticity.ANTIAROMATIC : Aromaticity.AROMATIC;
     }
 
     /**
-     * Counts the π electrons around a system's rim.
-     * <p>
-     * A bond of the rim lies in one ring of the system, while one shared between two rings lies
-     * inside it, so the rim is what is left once the shared bonds are taken away. That is the
-     * circuit Hückel's rule counts: the whole system's electrons are a count of no circuit at all
-     * once any of its atoms lies inside the rim rather than on it.
+     * Counts the π electrons around a system's rim, the bonds lying in one ring rather than shared between two.
      *
-     * @param molecule the molecule the system belongs to
-     * @param bonds the system's bonds
      * @param lentBy what each atom lends
-     * @return the electrons around the rim, or empty if the rim is not a single circuit
+     * @return empty if the rim is not a single circuit
      */
     private static OptionalInt rimElectronsOf(Molecule molecule, List<Bond> bonds, Map<Atom, Integer> lentBy)
     {
@@ -344,8 +277,7 @@ public record PiSystem(List<Atom> atoms, List<Bond> bonds, int rings, int piElec
             atoms.add(bond.second());
         });
 
-        // a circuit passes through each of its atoms once, so it holds two of their bonds apiece
-        // and has as many bonds as atoms
+        // a circuit holds two bonds per atom and has as many bonds as atoms
         if (rim.isEmpty() || rim.size() != atoms.size())
         {
             return OptionalInt.empty();
@@ -357,15 +289,11 @@ public record PiSystem(List<Atom> atoms, List<Bond> bonds, int rings, int piElec
                 return OptionalInt.empty();
             }
         }
-        // every atom having two leaves one circuit or several, and only one of them is a rim
+        // two bonds per atom leaves one circuit or several, and only one of them is a rim
         return isOneCircuit(rim, atoms) ? OptionalInt.of(atoms.stream().mapToInt(lentBy::get).sum()) : OptionalInt.empty();
     }
 
-    /**
-     * @param rim the rim's bonds, each atom of which holds two of them
-     * @param atoms the atoms they join
-     * @return whether they make one circuit rather than several
-     */
+    /** Returns whether the rim bonds, each atom holding two, make one circuit rather than several. */
     private static boolean isOneCircuit(List<Bond> rim, Set<Atom> atoms)
     {
         Set<Atom> reached = IdentitySet.of();
@@ -392,11 +320,6 @@ public record PiSystem(List<Atom> atoms, List<Bond> bonds, int rings, int piElec
         return reached.size() == atoms.size();
     }
 
-    /**
-     * @param molecule the molecule the bond belongs to
-     * @param bond a bond of it
-     * @return how many of the molecule's rings hold the bond
-     */
     private static int ringsHolding(Molecule molecule, Bond bond)
     {
         return (int) molecule.rings().stream().filter(ring -> ring.bonds().stream()
@@ -404,24 +327,13 @@ public record PiSystem(List<Atom> atoms, List<Bond> bonds, int rings, int piElec
     }
 
     /**
-     * Assigns the system's bonds, by matching every atom that needs a π bond with a neighbour that
-     * needs one too. Each matched pair is a double bond, so an assignment is a perfect matching over
-     * those atoms: benzene's six carbons each need one, and the three ring bonds that match them
-     * alternately are its {@code C1=CC=CC=C1}. There are two such matchings, which are its two
-     * Kekulé structures.
+     * Assigns the system's bonds as a perfect matching over the atoms needing a π bond, each matched pair being a double bond.
      * <p>
-     * Matching each atom once is what the chemistry asks for from either end: a double bond belongs
-     * to exactly the two atoms it joins, and an atom cannot hold two of them in the one plane.
-     * <p>
-     * An atom lending a lone pair or lending nothing needs no π bond and is no part of the matching
-     * at all, so pyrrole's is two bonds over its four carbons, its nitrogen taking no part. An odd
-     * number of atoms needing one cannot be paired: the matching strands exactly one, and that atom
-     * is where the unpaired electron sits, as it does among phenalenyl's thirteen carbons.
+     * An atom lending a lone pair or nothing needs none and takes no part, as pyrrole's nitrogen. An odd number
+     * strands one atom, where the unpaired electron sits, as among phenalenyl's thirteen carbons.
      *
-     * @param molecule the molecule the system belongs to
-     * @param members the system's atoms
      * @param lentBy what each atom lends
-     * @return the bonds the assignment makes double, or empty if there is no assignment
+     * @return the bonds the assignment makes double, or empty if there is none
      */
     private static Optional<List<Bond>> kekuliseOf(Molecule molecule, Set<Atom> members, Map<Atom, Integer> lentBy)
     {
@@ -459,18 +371,12 @@ public record PiSystem(List<Atom> atoms, List<Bond> bonds, int rings, int piElec
     }
 
     /**
-     * Counts what one atom lends to a π system running through it: two for a lone pair, one for a
-     * p electron, and none for an atom that is planar but has nothing to give.
+     * Counts what one atom lends to a π system running through it: two for a lone pair, one for a p electron, none for a planar atom with nothing to give.
      * <p>
-     * A double bond counts towards the system when it is itself a ring bond, which is what makes a
-     * Kekulé fusion bond part of the system it lies in rather than something hanging off it.
-     * <p>
-     * What this counts is what the atom would lend; the atom need not be in a ring, nor in a system.
-     * Summed over a system's own atoms, it is that system's {@link #piElectrons()}.
+     * A ring double bond counts towards the system, which keeps a Kekulé fusion bond part of it.
+     * The atom need not be in a ring or a system, so summed over a system's atoms this is its {@link #piElectrons()}.
      *
-     * @param molecule the molecule the atom belongs to
-     * @param atom an atom of it, by reference identity
-     * @return the number of π electrons it lends, or empty if it cannot join a π system at all
+     * @return empty if the atom cannot join a π system at all
      */
     public static OptionalInt piElectronsOf(Molecule molecule, Atom atom)
     {
@@ -531,15 +437,9 @@ public record PiSystem(List<Atom> atoms, List<Bond> bonds, int rings, int piElec
     }
 
     /**
-     * Counts what a ring atom written as aromatic lends to a π system.
-     * <p>
-     * Aromatic notation asserts the atom is planar, so what it lends follows from its group and how
-     * many σ bonds it holds: an atom whose σ bonds leave a lone pair spare lends the pair, and one
-     * with a p electron free lends that.
+     * Counts what a ring atom written as aromatic lends, which follows from its group and σ bond count as aromatic notation asserts it is planar.
      *
-     * @param molecule the molecule the atom belongs to
-     * @param atom a ring atom with at least one aromatic ring bond
-     * @return the number of π electrons it lends, or empty if its element is not one a π system is known for
+     * @return empty if its element is not one a π system is known for
      */
     private static OptionalInt lentWhenPlanar(Molecule molecule, Atom atom)
     {
@@ -553,11 +453,7 @@ public record PiSystem(List<Atom> atoms, List<Bond> bonds, int rings, int piElec
         return OptionalInt.of(Math.max(0, neutral.getAsInt() - atom.charge()));
     }
 
-    /**
-     * @param element a planar ring atom's element symbol
-     * @param sigmaBonds how many σ bonds it holds, its hydrogens counted
-     * @return the number of π electrons an uncharged atom of that element lends
-     */
+    /** Returns the π electrons an uncharged planar ring atom of the element lends, its hydrogens counted among the σ bonds. */
     private static OptionalInt lentWhenNeutralAndPlanar(String element, int sigmaBonds)
     {
         if (GROUP_13.contains(element))
@@ -576,10 +472,9 @@ public record PiSystem(List<Atom> atoms, List<Bond> bonds, int rings, int piElec
     }
 
     /**
-     * Counts what a ring atom with no π bond of its own lends to a π system.
+     * Counts what a ring atom with only single bonds lends.
      *
-     * @param atom a ring atom with only single bonds
-     * @return the number of π electrons it lends, or empty if it cannot join the system
+     * @return empty if it cannot join the system
      */
     private static OptionalInt lentWithoutPiBond(Atom atom)
     {

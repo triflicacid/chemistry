@@ -22,7 +22,7 @@ public final class ElectronFields
      * The electron density at each grid point, in electrons per cubic bohr (x fastest, then y, then z).
      *
      * @param grid points in ångström
-     * @param check called once per grid slice; may abort by throwing
+     * @param check called once per grid slice, may abort by throwing
      */
     public static float[] evaluate(MolecularOrbitals orbitals, FieldGrid grid, Runnable check)
     {
@@ -33,7 +33,7 @@ public final class ElectronFields
      * The spin density (spin up minus spin down) at each grid point, in electrons per cubic bohr (x fastest, then y, then z).
      *
      * @param grid points in ångström
-     * @param check called once per grid slice; may abort by throwing
+     * @param check called once per grid slice, may abort by throwing
      */
     public static float[] spin(MolecularOrbitals orbitals, FieldGrid grid, Runnable check)
     {
@@ -91,7 +91,7 @@ public final class ElectronFields
      *
      * @param centres atom positions in ångström, in the order of {@code atoms}
      * @param grid points in ångström
-     * @param check called once per grid slice; may abort by throwing
+     * @param check called once per grid slice, may abort by throwing
      * @throws IllegalArgumentException if {@code atoms} and {@code centres} differ in size
      */
     public static float[] deformation(MolecularOrbitals orbitals, List<Vec3> centres, List<AtomicDensity> atoms, FieldGrid grid, Runnable check)
@@ -132,7 +132,7 @@ public final class ElectronFields
      * Minus the Laplacian of the density (positive where charge is concentrated), in electrons per bohr^5.
      *
      * @param grid points in ångström
-     * @param check called once per grid slice; may abort by throwing
+     * @param check called once per grid slice, may abort by throwing
      */
     public static float[] negativeLaplacian(MolecularOrbitals orbitals, FieldGrid grid, Runnable check)
     {
@@ -170,7 +170,7 @@ public final class ElectronFields
                         }
                     }
 
-                    // the Laplacian of the density is 2 (the sum over x, y and z of slope · P slope, plus (P value) · the Laplacian of each function)
+                    // Laplacian = 2 (sum over x, y, z of slope · P slope, plus (P value) · Laplacian of each function)
                     double laplacian = 0.0;
                     for (int mu = 0; mu < n; mu++)
                     {
@@ -198,8 +198,8 @@ public final class ElectronFields
      * and uniform-gas value {@code D0}, both summed over spins.
      *
      * @param grid points in ångström
-     * @param least density (electrons per cubic bohr) below which the result is set to zero, as the function tends to one in density tails
-     * @param check called once per grid slice; may abort by throwing
+     * @param least density (electrons per cubic bohr) below which the result is zero, as the function tends to one in tails
+     * @param check called once per grid slice, may abort by throwing
      */
     public static float[] localisation(MolecularOrbitals orbitals, FieldGrid grid, double least, Runnable check)
     {
@@ -302,7 +302,7 @@ public final class ElectronFields
      * @param origin plane corner in ångström
      * @param stepU step along the first axis in ångström
      * @param stepV step along the second axis in ångström
-     * @param check called once per row; may abort by throwing
+     * @param check called once per row, may abort by throwing
      */
     public static float[] potentialOnPlane(MolecularOrbitals orbitals, Vec3 origin, Vec3 stepU, Vec3 stepV, int width, int height, Runnable check)
     {
@@ -323,11 +323,11 @@ public final class ElectronFields
     }
 
     /**
-     * The electrostatic potential, in hartree per elementary charge, at grid points whose density lies in [least, most]; NaN elsewhere.
+     * The electrostatic potential, in hartree per elementary charge, where the density lies in [least, most], NaN elsewhere.
      *
      * @param grid points in ångström
      * @param density density per point as from {@link #evaluate}, in electrons per cubic bohr
-     * @param check called once per grid slice; may abort by throwing
+     * @param check called once per grid slice, may abort by throwing
      * @throws IllegalArgumentException if {@code density} does not match the grid size
      */
     public static float[] potential(MolecularOrbitals orbitals, FieldGrid grid, float[] density, double least, double most, Runnable check)

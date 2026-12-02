@@ -145,9 +145,7 @@ class MoleculeValidatorTest
         @Test
         void counts_an_aromatic_atom_by_the_double_bond_its_assignment_gives_it()
         {
-            // [cH2] holds two aromatic bonds and two hydrogens. Counting an aromatic bond as one
-            // apiece puts it at four, which carbon allows; the assignment gives it one of the ring's
-            // double bonds, which puts it at five, which carbon does not
+            // [cH2] holds two aromatic bonds and two hydrogens: counted one apiece it is at four, but the assignment gives it five
             assertThat(rulesOf("[cH2]1ccccc1")).contains(Rule.VALENCE_EXCEEDED);
             assertThat(messagesOf("[cH2]1ccccc1"))
                 .anyMatch(message -> message.contains("valence of 5, beyond the 4 it allows"));
@@ -168,8 +166,7 @@ class MoleculeValidatorTest
         @Test
         void counts_an_aromatic_atom_at_a_floor_where_its_system_has_no_assignment()
         {
-            // the seven-membered ring has no assignment to read a double bond off, so its atoms are
-            // counted at one per aromatic bond; the ring is reported for that failure on its own
+            // the seven-membered ring has no assignment, so its atoms count one per aromatic bond
             assertThat(rulesOf("c1cccccc1"))
                 .contains(Rule.AROMATIC_SYSTEM_NOT_KEKULIZABLE)
                 .doesNotContain(Rule.VALENCE_EXCEEDED);
@@ -283,8 +280,7 @@ class MoleculeValidatorTest
         {
             assertThat(rulesOf("c1cccccc1")).contains(Rule.AROMATIC_SYSTEM_NOT_KEKULIZABLE);
             assertThat(messagesOf("c1cccccc1")).anyMatch(message -> message.contains("odd number"));
-            // phenalenyl's thirteen carbons cannot pair, which no per-ring count would show: each of
-            // its three rings comes to six
+            // phenalenyl's thirteen carbons cannot pair, though each of its three rings comes to six
             assertThat(rulesOf("c1cc2cccc3cccc(c1)c23")).contains(Rule.AROMATIC_SYSTEM_NOT_KEKULIZABLE);
             // a pyrrole nitrogen without its hydrogen leaves five carbons needing four partners
             assertThat(rulesOf("c1ccnc1")).contains(Rule.AROMATIC_SYSTEM_NOT_KEKULIZABLE);
@@ -704,10 +700,7 @@ class MoleculeValidatorTest
         return rulesOf(Molecule.fromSmiles(smiles));
     }
 
-    /**
-     * @param smiles a molecule as SMILES
-     * @return the molecule together with where each of its atoms and bonds is written in it
-     */
+    /** The molecule together with where each of its atoms and bonds is written in the SMILES. */
     private static Written written(String smiles)
     {
         SmilesParser parser = new SmilesParser(smiles);
@@ -727,10 +720,6 @@ class MoleculeValidatorTest
             .stream().map(Finding::message).toList();
     }
 
-    /**
-     * @param molecule a parsed molecule
-     * @param notation the notation it was parsed from
-     */
     private record Written(Molecule molecule, com.ruben.chemistry.notation.Notation notation)
     {
     }
@@ -745,22 +734,14 @@ class MoleculeValidatorTest
         return new MoleculeValidator().validate(Molecule.fromSmiles(smiles)).stream().map(Finding::message).toList();
     }
 
-    /**
-     * @param smiles a molecule as SMILES
-     * @param rule the one rule to report
-     * @return the rules found, which is that rule or nothing
-     */
+    /** The rules found for the molecule, which is the one rule or nothing. */
     private static List<Rule> reported(String smiles, Rule rule)
     {
         return new MoleculeValidator(ValidationOptions.only(rule)).validate(Molecule.fromSmiles(smiles))
             .stream().map(Finding::rule).toList();
     }
 
-    /**
-     * @param smiles a molecule as SMILES
-     * @param rule the one rule to report
-     * @return what it said about the molecule
-     */
+    /** What the one rule said about the molecule. */
     private static List<String> messagesWith(String smiles, Rule rule)
     {
         return new MoleculeValidator(ValidationOptions.only(rule)).validate(Molecule.fromSmiles(smiles))

@@ -13,26 +13,24 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Everything a Hartree-Fock calculation on a molecule in one shape needs before the electrons are distributed.
+ * The basis, nuclei, core potentials and electron count of one molecular shape, before the electrons are distributed.
  *
  * @param basis the basis functions placed on the molecule, in bohr
  * @param nuclei the effective point charges, in bohr
- * @param cores the core potentials of the atoms that have one
- * @param effectiveCharges the effective nuclear charge of every site
- * @param valenceElectrons the number of electrons treated explicitly, after the molecule's charge and any core potentials
+ * @param valenceElectrons the electrons treated explicitly, after the molecule's charge and any core potentials
  */
 record MolecularSetup(BasisSet basis, List<PointCharge> nuclei, List<EcpCentre> cores, double[] effectiveCharges, int valenceElectrons)
 {
 
     /**
-     * @param multiplicity the spin multiplicity {@code 2S + 1}
-     * @return the number of spin-up and the number of spin-down electrons, in that order, that give the molecule the multiplicity
+     * Returns the spin-up and spin-down electron counts, in that order, for the multiplicity {@code 2S + 1}.
+     *
      * @throws IllegalArgumentException if the multiplicity is not possible with the number of electrons
      */
     int[] spinElectrons(int multiplicity)
     {
         int unpaired = multiplicity - 1;
-        // the unpaired electrons must make up the difference between the counts, so they share the parity of the electron count
+        // the unpaired electrons share the parity of the electron count
         if (unpaired > valenceElectrons || (valenceElectrons - unpaired) % 2 != 0)
         {
             throw new IllegalArgumentException("multiplicity " + multiplicity + " is not possible with " + valenceElectrons + " electrons");
@@ -42,9 +40,6 @@ record MolecularSetup(BasisSet basis, List<PointCharge> nuclei, List<EcpCentre> 
 
     /**
      * @param structure the molecule in three dimensions, with positions in ångström
-     * @param conformer the index of the shape to use
-     * @param library the basis sets and core potentials of the elements it supports
-     * @return the basis, nuclei, core potentials and electron count
      * @throws IllegalArgumentException if an element is not in the library or the conformer does not exist
      */
     static MolecularSetup of(Structure3D structure, int conformer, BasisLibrary library)

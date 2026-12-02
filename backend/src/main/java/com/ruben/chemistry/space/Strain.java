@@ -1,8 +1,7 @@
 package com.ruben.chemistry.space;
 
 /**
- * The strain of a set of coordinates: how far each pair strays from its bounds, how far each
- * declared stereocentre is from its handedness and how far each planar atom is from flat.
+ * The strain of a set of coordinates from pairs outside their bounds, stereocentres of the wrong handedness and planar atoms off flat.
  * <p>
  * Coordinates are laid out node by node, {@code dimensions} numbers each. A fourth dimension
  * gives a centre room to turn itself inside out, and is penalised until it flattens away.
@@ -95,18 +94,16 @@ final class Strain implements Minimiser.Objective
 
     private final int[][] linear;
 
-    /**
-     * @return how many numbers the coordinates need
-     */
+    /** Returns how many numbers the coordinates need. */
     int size()
     {
         return topology.count * dimensions;
     }
 
     /**
-     * @param x the coordinates
-     * @param gradient receives the slope of the strain with respect to each coordinate, if not {@code null}
-     * @return the strain
+     * Returns the strain at the coordinates.
+     *
+     * @param gradient receives the slope with respect to each coordinate, if not {@code null}
      */
     @Override
     public double evaluate(double[] x, double[] gradient)
@@ -130,7 +127,7 @@ final class Strain implements Minimiser.Objective
                 }
                 double low = bounds.lower[first][second];
                 double high = bounds.upper[first][second];
-                // cheap rejection of the common case of a pair well within its bounds
+                // cheap rejection of a pair well within its bounds
                 if (distanceSquared >= low * low && distanceSquared <= high * high)
                 {
                     continue;

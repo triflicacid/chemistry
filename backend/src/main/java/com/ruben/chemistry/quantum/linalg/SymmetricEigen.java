@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 
 /**
- * The eigendecomposition of a real symmetric matrix, by cyclic Jacobi rotations (TODO use tridiagonalisation?)
+ * The eigendecomposition of a real symmetric matrix by cyclic Jacobi rotations (TODO use tridiagonalisation?).
  *
  * @param values the eigenvalues, in ascending order
  * @param vectors a matrix whose column {@code k} is the unit eigenvector for {@code values[k]}
@@ -16,8 +16,6 @@ public record SymmetricEigen(double[] values, Matrix vectors)
     private static final double CONVERGENCE = 1.0e-15;
 
     /**
-     * @param matrix a square, symmetric matrix
-     * @return its eigenvalues and orthonormal eigenvectors
      * @throws IllegalArgumentException if the matrix is not symmetric
      * @throws ArithmeticException if the rotations have not converged after {@value #MAX_SWEEPS} sweeps
      */
@@ -55,9 +53,7 @@ public record SymmetricEigen(double[] values, Matrix vectors)
         return sorted(a, v);
     }
 
-    /**
-     * Zeroes the entry at {@code (p, q)} with a plane rotation, applied to the matrix and the accumulated vectors.
-     */
+    /** Zeroes the entry at {@code (p, q)} with a plane rotation of the matrix and the accumulated vectors. */
     private static void rotate(Matrix a, Matrix v, int p, int q)
     {
         double apq = a.get(p, q);

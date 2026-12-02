@@ -13,15 +13,12 @@ import java.util.Set;
 
 /**
  * The stereochemistry requirements a {@link Query} declares.
- * <p>
- * A declared chirality reads its stereocentre and every neighbour position, since the real
- * chirality is reprojected onto the order those neighbours were mapped in. A declared double bond
- * stereo reads both endpoints and each endpoint's reference substituent, the substituents the
- * configuration is measured against.
+ * A chirality reads its stereocentre and every neighbour position; a double bond stereo reads both
+ * endpoints and each endpoint's reference substituent.
  */
 final class QueryStereo
 {
-    /** Each declared requirement, held against every position it reads, by reference identity. */
+    /** Each requirement, held against every position it reads, by reference identity. */
     private final Map<QueryAtom, List<Constraint>> byDependency;
 
     private QueryStereo(Map<QueryAtom, List<Constraint>> byDependency)
@@ -29,10 +26,7 @@ final class QueryStereo
         this.byDependency = byDependency;
     }
 
-    /**
-     * @param query the pattern whose declared stereochemistry to analyse
-     * @return the requirements {@code query} declares, indexed by the positions they read
-     */
+    /** Indexes the requirements {@code query} declares by the positions they read. */
     static QueryStereo of(Query query)
     {
         List<Constraint> constraints = new ArrayList<>();
@@ -52,22 +46,14 @@ final class QueryStereo
         return new QueryStereo(IdentityMap.copyOf(byDependency));
     }
 
-    /**
-     * @param position an atom position, by reference identity
-     * @return every requirement whose verdict reads {@code position}, so that placing it may have settled them
-     */
+    /** The requirements whose verdict reads {@code position}, by reference identity. */
     List<Constraint> reading(QueryAtom position)
     {
-        // an explicit null check rather than getOrDefault, which probes the map twice on a miss
+        // explicit null check avoids getOrDefault probing the map twice on a miss
         List<Constraint> constraints = byDependency.get(position);
         return constraints == null ? List.of() : constraints;
     }
 
-    /**
-     * @param query the pattern {@code stereocentre} belongs to
-     * @param stereocentre the position whose declared chirality to find the dependencies of
-     * @return the positions a chirality declared at {@code stereocentre} reads
-     */
     private static List<QueryAtom> chiralityDependencies(Query query, QueryAtom stereocentre)
     {
         Set<QueryAtom> dependencies = IdentitySet.of();
@@ -79,38 +65,25 @@ final class QueryStereo
         return List.copyOf(dependencies);
     }
 
-    /**
-     * @param query the pattern {@code stereoBond} belongs to
-     * @param stereoBond the bond position whose declared stereo to find the dependencies of
-     * @return the positions a stereo configuration declared on {@code stereoBond} reads
-     */
     private static List<QueryAtom> doubleBondDependencies(Query query, QueryBond stereoBond)
     {
         Set<QueryAtom> dependencies = IdentitySet.of();
         for (QueryAtom endpoint : List.of(stereoBond.first(), stereoBond.second()))
         {
             dependencies.add(endpoint);
-            // an endpoint with no reference substituent leaves the requirement unsatisfiable, which
-            // is a verdict in itself, so both endpoints being mapped is already enough to give it
+            // a missing reference makes the requirement unsatisfiable, which both endpoints already settle
             query.referenceBondOf(stereoBond, endpoint).ifPresent(reference -> dependencies.add(reference.getOther(endpoint)));
         }
         return List.copyOf(dependencies);
     }
 
-    /**
-     * One declared stereochemistry requirement.
-     */
+    /** One declared stereochemistry requirement. */
     sealed interface Constraint
     {
-        /**
-         * @return the atom positions this requirement reads, by reference identity
-         */
+        /** The atom positions this requirement reads, by reference identity. */
         List<QueryAtom> dependencies();
 
-        /**
-         * @param assignment the real atom each placed query atom is currently bound to
-         * @return {@code true} if every position this requirement reads is mapped
-         */
+        /** Whether every position this requirement reads is mapped. */
         default boolean isDecidable(Map<QueryAtom, Atom> assignment)
         {
             if (assignment.size() < dependencies().size())
@@ -129,20 +102,10 @@ final class QueryStereo
         }
     }
 
-    /**
-     * @param stereocentre the position the chirality is declared at
-     * @param declared the declared chirality and hydrogen slot
-     * @param dependencies the positions this requirement reads
-     */
     record ChiralityConstraint(QueryAtom stereocentre, Query.DeclaredChirality declared, List<QueryAtom> dependencies) implements Constraint
     {
     }
 
-    /**
-     * @param stereoBond the bond position the configuration is declared on
-     * @param declared the declared configuration
-     * @param dependencies the positions this requirement reads
-     */
     record DoubleBondConstraint(QueryBond stereoBond, DoubleBondStereo declared, List<QueryAtom> dependencies) implements Constraint
     {
     }

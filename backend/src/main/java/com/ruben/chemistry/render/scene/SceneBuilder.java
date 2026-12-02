@@ -8,9 +8,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 
-/**
- * Builds a {@link Scene}.
- */
+/** Builds a {@link Scene}. */
 public final class SceneBuilder
 {
     private final double width;
@@ -24,10 +22,7 @@ public final class SceneBuilder
     private Colour background;
     private int gradientCount;
 
-    /**
-     * @param width how wide the scene is, in pixels
-     * @param height how tall the scene is, in pixels
-     */
+    /** Starts a scene of this size in pixels. */
     public SceneBuilder(double width, double height)
     {
         this.width = width;
@@ -37,9 +32,7 @@ public final class SceneBuilder
     /**
      * Sets a property of the scene as a whole.
      *
-     * @param name the attribute's name
-     * @param value its value, or {@code null} to leave it out
-     * @return this builder
+     * @param value {@code null} leaves it out
      */
     public SceneBuilder attribute(String name, String value)
     {
@@ -50,70 +43,44 @@ public final class SceneBuilder
         return this;
     }
 
-    /**
-     * Fills the whole scene, behind everything else.
-     *
-     * @param colour the colour to fill it with
-     * @return this builder
-     */
+    /** Fills the whole scene, behind everything else. */
     public SceneBuilder background(Colour colour)
     {
         this.background = colour;
         return this;
     }
 
-    /**
-     * @param text what to call the scene or the group it is added to, for a reader that cannot see it
-     * @return the element
-     */
+    /** Names the scene or the open group, for a reader that cannot see it. */
     public Element.Title title(String text)
     {
         return add(new Element.Title(lock, text));
     }
 
-    /**
-     * @param text a longer account of the scene or the group it is added to, for a reader that cannot see it
-     * @return the element
-     */
+    /** Describes the scene or the open group at more length, for a reader that cannot see it. */
     public Element.Description description(String text)
     {
         return add(new Element.Description(lock, text));
     }
 
-    /**
-     * @param from where the line begins
-     * @param to where it ends
-     * @return the line
-     */
     public Element.Line line(Point from, Point to)
     {
         return add(new Element.Line(lock, from, to));
     }
 
-    /**
-     * @param centre the middle of the circle
-     * @param radius how far it reaches from there
-     * @return the circle
-     */
     public Element.Circle circle(Point centre, double radius)
     {
         return add(new Element.Circle(lock, centre, radius));
     }
 
-    /**
-     * @param corner the corner with the smallest coordinates, which is the top left on the page
-     * @param width how wide it is
-     * @param height how tall it is
-     * @return the rectangle
-     */
+    /** Adds a rectangle from the corner with the smallest coordinates, which is the top left on the page. */
     public Element.Rect rect(Point corner, double width, double height)
     {
         return add(new Element.Rect(lock, corner, width, height));
     }
 
     /**
-     * @param points its corners, in order
-     * @return the polygon
+     * Adds a polygon through the points in order.
+     *
      * @throws IllegalArgumentException if there are fewer than three
      */
     public Element.Polygon polygon(List<Point> points)
@@ -121,20 +88,13 @@ public final class SceneBuilder
         return add(new Element.Polygon(lock, points));
     }
 
-    /**
-     * @param at where the text sits
-     * @return the text, which has nothing written in it yet
-     */
+    /** Adds text with nothing written in it yet. */
     public Element.Text text(Point at)
     {
         return add(new Element.Text(lock, at));
     }
 
-    /**
-     * Opens a group, which holds everything added until it is {@linkplain #close() closed}.
-     *
-     * @return the group
-     */
+    /** Opens a group, which holds everything added until it is {@linkplain #close() closed}. */
     public Element.Group group()
     {
         Element.Group group = add(new Element.Group(lock));
@@ -145,7 +105,6 @@ public final class SceneBuilder
     /**
      * Closes the group most recently opened.
      *
-     * @return this builder
      * @throws IllegalStateException if no group is open
      */
     public SceneBuilder close()
@@ -159,12 +118,9 @@ public final class SceneBuilder
     }
 
     /**
-     * Defines a gradient along a line, to paint with.
+     * Defines a gradient along a line.
      *
      * @param idPrefix what the gradient's name starts with
-     * @param from where the gradient begins
-     * @param to where it ends
-     * @param stops the colours along it, from its start to its end
      * @return a paint that refers to the gradient, for {@link Element#fill(String)} or {@link Element#stroke(String)}
      * @throws IllegalArgumentException if there are fewer than two stops
      */
@@ -176,11 +132,7 @@ public final class SceneBuilder
         return "url(#" + id + ")";
     }
 
-    /**
-     * Finishes the scene. Any group still open is closed, and the elements can no longer be changed.
-     *
-     * @return the scene
-     */
+    /** Finishes the scene, closing any open group, after which its elements can no longer change. */
     public Scene build()
     {
         lock.build();

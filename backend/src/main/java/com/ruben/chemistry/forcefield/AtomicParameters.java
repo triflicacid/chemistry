@@ -7,10 +7,7 @@ import static com.ruben.chemistry.forcefield.Validation.finite;
 /**
  * The fitted Gaussian expansion for one element.
  *
- * @param element the element symbol
- * @param atomicNumber the atomic number
  * @param effectiveNuclearCharge the nuclear charge the electrons see, less any core removed by the ECP
- * @param coefficients the Gaussian coefficients
  * @param exponents the Gaussian exponents, one per coefficient
  */
 public record AtomicParameters(String element, int atomicNumber, double effectiveNuclearCharge, double[] coefficients, double[] exponents)
@@ -38,18 +35,12 @@ public record AtomicParameters(String element, int atomicNumber, double effectiv
         }
     }
 
-    /**
-     * @return a defensive copy of the Gaussian coefficients
-     */
     @Override
     public double[] coefficients()
     {
         return coefficients.clone();
     }
 
-    /**
-     * @return a defensive copy of the Gaussian exponents
-     */
     @Override
     public double[] exponents()
     {

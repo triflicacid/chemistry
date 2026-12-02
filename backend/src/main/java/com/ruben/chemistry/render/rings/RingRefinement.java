@@ -3,9 +3,9 @@ package com.ruben.chemistry.render.rings;
 import java.util.Locale;
 
 /**
- * How hard a layout works to draw ring systems and what hangs off them without atoms colliding.
+ * How hard a layout works to keep ring systems and their branches from colliding.
  *
- * @param effort how many times the usual number of drawings are searched; 0 means none are, so nothing is redrawn or moved
+ * @param effort the multiple of the usual number of drawings searched, where 0 redraws and moves nothing
  */
 public record RingRefinement(int effort)
 {
@@ -27,8 +27,8 @@ public record RingRefinement(int effort)
     }
 
     /**
-     * @param text {@code none}, {@code standard}, {@code thorough}, or a whole number of times the usual effort
-     * @return that refinement
+     * Reads {@code none}, {@code standard}, {@code thorough}, or a whole number of times the usual effort.
+     *
      * @throws IllegalArgumentException if the text is none of these
      */
     public static RingRefinement parse(String text)
@@ -52,18 +52,13 @@ public record RingRefinement(int effort)
         };
     }
 
-    /**
-     * @param effort the least effort wanted
-     * @return this refinement, or one of that effort if it is less
-     */
+    /** This refinement, or one of the given effort if this one's is less. */
     public RingRefinement atLeast(int effort)
     {
         return this.effort >= effort ? this : new RingRefinement(effort);
     }
 
-    /**
-     * @return whether anything is redrawn or moved to avoid collisions
-     */
+    /** Whether anything is redrawn or moved to avoid collisions. */
     public boolean isEnabled()
     {
         return effort > 0;

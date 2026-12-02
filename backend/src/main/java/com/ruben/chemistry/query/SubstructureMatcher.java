@@ -14,9 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Finds occurrences of a {@link Query} as a substructure of a {@link Molecule}.
- */
+/** Finds occurrences of a {@link Query} as a substructure of a {@link Molecule}. */
 public final class SubstructureMatcher
 {
     private final Molecule molecule;
@@ -26,11 +24,7 @@ public final class SubstructureMatcher
         this.molecule = molecule;
     }
 
-    /**
-     * @param query the pattern to search for
-     * @return every way {@code query} can be mapped onto a distinct substructure of this
-     *     matcher's molecule; empty if {@code query} has no atoms
-     */
+    /** Every way {@code query} maps onto the molecule; empty if {@code query} has no atoms. */
     public List<Match> findMatches(Query query)
     {
         List<Match> matches = new ArrayList<>();
@@ -42,12 +36,8 @@ public final class SubstructureMatcher
     }
 
     /**
-     * Like {@link #findMatches}, but only considers matches with {@code queryAtom} bound to {@code anchor} specifically.
+     * Like {@link #findMatches(Query)}, but with {@code queryAtom} bound to {@code anchor}.
      *
-     * @param query the pattern to search for
-     * @param queryAtom a position in {@code query}, by reference identity
-     * @param anchor the real atom {@code queryAtom} must bind to
-     * @return every way {@code query} can be mapped with {@code queryAtom} bound to {@code anchor}
      * @throws IllegalArgumentException if {@code queryAtom} is not part of {@code query}
      */
     public List<Match> findMatches(Query query, QueryAtom queryAtom, Atom anchor)
@@ -58,28 +48,24 @@ public final class SubstructureMatcher
     }
 
     /**
-     * Runs an anchored search.
+     * Runs a search with {@code queryAtom} bound to {@code anchor}.
      *
-     * @param query the pattern to search for
-     * @param queryAtom a position in {@code query}, by reference identity
-     * @param anchor the real atom {@code queryAtom} must bind to
-     * @param matches collects the matches found
-     * @param firstOnly whether to stop as soon as one match is found
+     * @param firstOnly whether to stop at the first match
      * @return {@code true} if a match was found
      * @throws IllegalArgumentException if {@code queryAtom} is not part of {@code query}
      */
     private boolean searchFrom(Query query, QueryAtom queryAtom, Atom anchor, List<Match> matches, boolean firstOnly)
     {
-        // bondsOf validates queryAtom is actually part of query, even one with no bonds at all
+        // bondsOf validates that queryAtom is part of query
         query.bondsOf(queryAtom);
 
-        // check the anchor is valid
+        // the anchor must satisfy the position's predicate
         if (!queryAtom.predicate().matches(molecule, anchor))
         {
             return false;
         }
 
-        // insert into maps, so we explore from this atom rather than a random one
+        // seed the maps so the search starts from the anchor
         Map<QueryAtom, Atom> assignment = new IdentityHashMap<>();
         Map<Atom, QueryAtom> reverse = new IdentityHashMap<>();
         assignment.put(queryAtom, anchor);
@@ -93,10 +79,8 @@ public final class SubstructureMatcher
     }
 
     /**
-     * @param query the pattern to search for
-     * @param queryAtom a position in {@code query}, by reference identity
-     * @param anchor the real atom {@code queryAtom} must bind to
-     * @return {@code true} if some match of {@code query} exists with {@code queryAtom} bound to {@code anchor}
+     * Whether some match exists with {@code queryAtom} bound to {@code anchor}.
+     *
      * @throws IllegalArgumentException if {@code queryAtom} is not part of {@code query}
      */
     public boolean matches(Query query, QueryAtom queryAtom, Atom anchor)
@@ -105,13 +89,7 @@ public final class SubstructureMatcher
         return searchFrom(query, queryAtom, anchor, new ArrayList<>(1), true);
     }
 
-    /**
-     * Like {@link #findMatches}, but collapses the several matches a symmetric query produces
-     * for one real substructure down to a single representative match.
-     *
-     * @param query the pattern to search for
-     * @return one match per distinct real substructure {@code query} maps onto
-     */
+    /** Like {@link #findMatches(Query)}, but with one representative match per distinct real substructure. */
     public List<Match> findDistinctMatches(Query query)
     {
         List<Match> matches = new ArrayList<>();
@@ -132,10 +110,6 @@ public final class SubstructureMatcher
         return distinct;
     }
 
-    /**
-     * @param query the pattern to search for
-     * @return {@code true} if {@code query} matches some substructure of this matcher's molecule
-     */
     public boolean matches(Query query)
     {
         if (query.atomCount() == 0)
@@ -146,14 +120,10 @@ public final class SubstructureMatcher
     }
 
     /**
-     * Extends {@code assignment} by one query atom in every way the molecule allows.
-     * This recurses and collects every complete assignment that also satisfies the query's  stereochemistry.
+     * Extends {@code assignment} by one query atom in every way the molecule allows, collecting complete assignments.
      *
-     * @param query the pattern to search for
-     * @param assignment the real atom each placed query atom is currently bound to
-     * @param reverse {@code assignment} inverted, so a candidate already in use is cheap to spot
-     * @param matches collects the matches found
-     * @param firstOnly whether to unwind as soon as one match is found
+     * @param reverse {@code assignment} inverted
+     * @param firstOnly whether to unwind at the first match
      * @return {@code true} if the search should stop
      */
     private boolean search(
@@ -166,18 +136,16 @@ public final class SubstructureMatcher
     {
         if (assignment.size() == query.atomCount())
         {
-            // every query atom is mapped, and each stereochemistry requirement was checked as the
-            // placement deciding it was made, so nothing is left to reject this assignment
+            // stereo requirements were checked as the placement deciding each was made
             matches.add(new Match(IdentityMap.copyOf(assignment), molecule));
             return firstOnly;
         }
 
-        // pick the next query atom to place, and only try real atoms that could plausibly match it
+        // place the most constrained query atom next, trying only plausible real atoms
         QueryAtom next = nextQueryAtom(query, assignment);
         for (Atom candidate : candidateAtoms(query, next, assignment))
         {
-            // reject: candidate already used, doesn't satisfy next's own predicate, or
-            // breaks a bond constraint to a neighbour that's already mapped
+            // reject a used candidate, a failed predicate or a broken bond to a mapped neighbour
             if (reverse.containsKey(candidate)
                 || !next.predicate().matches(molecule, candidate)
                 || !bondsConsistent(query, next, candidate, assignment))
@@ -185,17 +153,17 @@ public final class SubstructureMatcher
                 continue;
             }
 
-            // tentatively extend the assignment with this candidate and recurse
+            // extend the assignment and recurse
             assignment.put(next, candidate);
             reverse.put(candidate, next);
             symmetry.bind(next, candidate);
 
-            // only care about the first match if we found a valid structure if we don't want all matches
+            // stop only when a match was found and firstOnly is set
             boolean stop = satisfiesStereoConstraints(query, next, assignment)
                 && symmetry.comesFirst()
                 && search(query, assignment, reverse, matches, firstOnly, symmetry);
 
-            // backtrack: undo the assignment so the next candidate starts clean
+            // backtrack
             assignment.remove(next);
             reverse.remove(candidate);
             symmetry.unbind(next);
@@ -208,9 +176,7 @@ public final class SubstructureMatcher
         return false;
     }
 
-    /**
-     * @return the next unmapped query atom to assign a candidate to
-     */
+    /** The unmapped query atom with the most bonds to mapped atoms. */
     private static QueryAtom nextQueryAtom(Query query, Map<QueryAtom, Atom> assignment)
     {
         QueryAtom best = null;
@@ -219,14 +185,14 @@ public final class SubstructureMatcher
         {
             if (assignment.containsKey(atom))
             {
-                // already placed: not a candidate to extend the search with
+                // already placed
                 continue;
             }
 
-            // count how many of this atom's bonds already lead to a mapped atom
+            // bonds already leading to a mapped atom
             long mappedNeighbours = query.bondsOf(atom).stream().filter(bond -> assignment.containsKey(bond.getOther(atom))).count();
 
-            // keep the most-constrained atom seen so far (most bonds to mapped neighbours)
+            // keep the most constrained atom
             if (mappedNeighbours > bestMappedNeighbours)
             {
                 best = atom;
@@ -235,21 +201,18 @@ public final class SubstructureMatcher
         }
         if (best == null)
         {
-            // shouldn't happen, guarded elsewhere
+            // callers guarantee an unmapped atom remains
             throw new IllegalStateException("No unmapped query atom remains");
         }
         return best;
     }
 
-    /**
-     * @return the candidate real atoms to try {@code queryAtom} against
-     */
+    /** The real atoms to try {@code queryAtom} against. */
     private List<Atom> candidateAtoms(Query query, QueryAtom queryAtom, Map<QueryAtom, Atom> assignment)
     {
         for (QueryBond queryBond : query.bondsOf(queryAtom))
         {
-            // found a bond to an already-mapped neighbour
-            // whatever real atom queryAtom ends up as must be one of that neighbour's real bonded atoms
+            // the real atom must be bonded to that neighbour's mapped atom
             Atom mappedNeighbour = assignment.get(queryBond.getOther(queryAtom));
             if (mappedNeighbour != null)
             {
@@ -257,15 +220,11 @@ public final class SubstructureMatcher
             }
         }
 
-        // no mapped neighbour to narrow the search with
+        // no mapped neighbour to narrow the search
         return molecule.atoms();
     }
 
-    /**
-     * @return {@code true} if, for every one of {@code queryAtom}'s bonds to an
-     *     already-mapped neighbour, a real bond satisfying that bond's predicate exists
-     *     between {@code candidate} and the neighbour's mapped atom
-     */
+    /** Whether every bond to a mapped neighbour has a real bond satisfying its predicate. */
     private boolean bondsConsistent(Query query, QueryAtom queryAtom, Atom candidate, Map<QueryAtom, Atom> assignment)
     {
         for (QueryBond queryBond : query.bondsOf(queryAtom))
@@ -285,16 +244,7 @@ public final class SubstructureMatcher
         return true;
     }
 
-    /**
-     * Checks the stereochemistry requirements that binding one position has decided. Each is
-     * checked once per search path, as the last position it reads is placed, which is equivalent
-     * to checking it on every complete assignment below - see {@link QueryStereo}.
-     *
-     * @param query the pattern being searched for
-     * @param placed the position just bound in {@code assignment}
-     * @param assignment the real atom each placed query atom is currently bound to
-     * @return {@code true} if every requirement {@code placed} has decided is satisfied
-     */
+    /** Checks the stereo requirements decided by binding {@code placed}, as {@link QueryStereo} describes. */
     private boolean satisfiesStereoConstraints(Query query, QueryAtom placed, Map<QueryAtom, Atom> assignment)
     {
         for (QueryStereo.Constraint constraint : query.stereo().reading(placed))
@@ -304,8 +254,7 @@ public final class SubstructureMatcher
                 continue;
             }
 
-            // reproject the real stereochemistry onto the real atoms the matched positions ended up
-            // as, the same way Molecule#chiralityOf does for any other neighbour order
+            // reproject the real stereochemistry onto the mapped atoms, as Molecule#chiralityOf does
             boolean satisfied = switch (constraint)
             {
                 case QueryStereo.ChiralityConstraint chirality ->
@@ -321,21 +270,19 @@ public final class SubstructureMatcher
         return true;
     }
 
-    /**
-     * @return {@code true} if the real atom {@code queryAtom} was mapped to has the chirality {@code declared} requires
-     */
+    /** Whether the atom mapped to {@code queryAtom} has the declared chirality. */
     private boolean chiralityMatches(Query query, QueryAtom queryAtom, Map<QueryAtom, Atom> assignment, Query.DeclaredChirality declared)
     {
         Atom realAtom = assignment.get(queryAtom);
 
-        // a pattern counting an implicit hydrogen only fits an atom that has one, and vice versa
+        // an implicit hydrogen in the pattern only fits an atom that has one, and vice versa
         boolean includesImplicitHydrogen = declared.includesImplicitHydrogen();
         if (includesImplicitHydrogen != (realAtom.hydrogenCount().orElse(0) > 0))
         {
             return false;
         }
 
-        // build the real neighbour order corresponding to the query's own, starting with implicit hydrogen
+        // the real neighbour order matching the query's, implicit hydrogen first
         List<NeighbourReference> realOrder = new ArrayList<>();
         if (includesImplicitHydrogen)
         {
@@ -345,7 +292,7 @@ public final class SubstructureMatcher
             .<NeighbourReference>map(queryBond -> molecule.bondBetween(realAtom, assignment.get(queryBond.getOther(queryAtom))).orElseThrow())
             .forEach(realOrder::add);
 
-        // the query must specify exactly as many neighbours as the real atom actually has
+        // the query must list every neighbour the real atom has
         if (realOrder.size() != realNeighbourCount(realAtom))
         {
             return false;
@@ -353,18 +300,13 @@ public final class SubstructureMatcher
         return molecule.chiralityOf(realAtom, realOrder).filter(actual -> actual == declared.chirality()).isPresent();
     }
 
-    /**
-     * @return the number of positions {@code atom}'s chirality would actually be stored
-     *     relative to: its implicit hydrogen, if any, plus each of its real bonds
-     */
+    /** The neighbour count chirality is stored against: implicit hydrogen, if any, plus real bonds. */
     private int realNeighbourCount(Atom atom)
     {
         return (atom.hydrogenCount().orElse(0) > 0 ? 1 : 0) + molecule.bondsOf(atom).size();
     }
 
-    /**
-     * @return {@code true} if the real bond {@code queryBond}'s endpoints were mapped to has stereo configuration {@code required}
-     */
+    /** Whether the bond mapped to {@code queryBond} has the required stereo configuration. */
     private boolean doubleBondStereoMatches(Query query, QueryBond queryBond, Map<QueryAtom, Atom> assignment, DoubleBondStereo required)
     {
         QueryAtom queryFirst = queryBond.first();
@@ -372,7 +314,7 @@ public final class SubstructureMatcher
         Atom realFirst = assignment.get(queryFirst);
         Atom realSecond = assignment.get(querySecond);
 
-        // each endpoint needs its own substituent to measure the stereo configuration against
+        // each endpoint needs a reference substituent
         Bond queryFirstSideReference = defaultReferenceBond(query, queryBond, queryFirst, assignment);
         Bond querySecondSideReference = defaultReferenceBond(query, queryBond, querySecond, assignment);
         if (queryFirstSideReference == null || querySecondSideReference == null)
@@ -382,7 +324,7 @@ public final class SubstructureMatcher
 
         Bond realBond = molecule.bondBetween(realFirst, realSecond).orElseThrow();
 
-        // Molecule.doubleBondStereoOf requires its two references relative to realBond's own fixed first()/second()
+        // Molecule.doubleBondStereoOf takes references in order of realBond's first() and second()
         boolean queryFirstIsRealFirst = realBond.first() == realFirst;
         Bond realBondFirstReference = queryFirstIsRealFirst ? queryFirstSideReference : querySecondSideReference;
         Bond realBondSecondReference = queryFirstIsRealFirst ? querySecondSideReference : queryFirstSideReference;
@@ -390,10 +332,7 @@ public final class SubstructureMatcher
         return molecule.doubleBondStereoOf(realBond, realBondFirstReference, realBondSecondReference).filter(actual -> actual == required).isPresent();
     }
 
-    /**
-     * @return the real bond corresponding to {@code queryAtom}'s default reference substituent, as
-     *     {@link Query#referenceBondOf} names it, or {@code null} if it has none
-     */
+    /** The real bond for {@code queryAtom}'s default reference substituent, or {@code null} if it has none. */
     private Bond defaultReferenceBond(Query query, QueryBond queryBond, QueryAtom queryAtom, Map<QueryAtom, Atom> assignment)
     {
         QueryBond reference = query.referenceBondOf(queryBond, queryAtom).orElse(null);

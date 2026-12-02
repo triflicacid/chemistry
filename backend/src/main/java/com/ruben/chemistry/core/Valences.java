@@ -4,11 +4,7 @@ import java.util.Map;
 import java.util.OptionalInt;
 import java.util.stream.IntStream;
 
-/**
- * The valences each element is written with when its hydrogens are left implicit.
- * <p>
- * Only the SMILES organic subset has these defaults, as other elements must declare hydrogen count explicitly.
- */
+/** The valences each element is written with when its hydrogens are left implicit, for the SMILES organic subset only. */
 public final class Valences
 {
     /** The default valences of the SMILES organic subset elements, each ascending. */

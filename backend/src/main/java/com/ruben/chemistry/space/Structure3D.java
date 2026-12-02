@@ -18,8 +18,9 @@ import java.util.Set;
 public record Structure3D(List<Site> sites, List<Connection> connections, List<Conformer> conformers)
 {
     /**
+     * Returns this keeping only the connected parts that hold any of the atoms, with nodes renumbered in order.
+     *
      * @param atoms indices of molecule atoms
-     * @return this, keeping only the connected parts that hold any of the atoms; nodes are renumbered in order
      * @throws IllegalArgumentException if none of the atoms is in the structure
      */
     public Structure3D restrictedTo(Set<Integer> atoms)
@@ -92,8 +93,9 @@ public record Structure3D(List<Site> sites, List<Connection> connections, List<C
     }
 
     /**
-     * @param index the node's index, which the positions of every conformer are listed by
-     * @param element the element symbol
+     * A node of the structure.
+     *
+     * @param index the node's index, by which every conformer lists positions
      * @param isotope the mass number, or 0 if unspecified
      * @param atom the index of the molecule atom this is, or the atom an implied hydrogen is attached to
      * @param implied whether this is a hydrogen the molecule did not write as an atom
@@ -104,9 +106,8 @@ public record Structure3D(List<Site> sites, List<Connection> connections, List<C
     }
 
     /**
-     * @param first the index of one node
-     * @param second the index of the other node
-     * @param order the bond order
+     * A bond between two nodes.
+     *
      * @param bond the index of the molecule bond this is, or -1 for the bond to an implied hydrogen
      */
     public record Connection(int first, int second, BondOrder order, int bond)
@@ -114,14 +115,14 @@ public record Structure3D(List<Site> sites, List<Connection> connections, List<C
     }
 
     /**
-     * @param strain how far the shape strays from the ideal bond lengths, angles and contacts; lower is better
+     * One shape of the structure.
+     *
+     * @param strain how far the shape strays from the ideal bond lengths, angles and contacts, lower being better
      * @param positions where each node is, in angstroms, centred on the origin
      */
     public record Conformer(double strain, List<Vec3> positions)
     {
-        /**
-         * @return how far the farthest node lies from the origin, in angstroms
-         */
+        /** Returns how far the farthest node lies from the origin, in angstroms. */
         public double radius()
         {
             return positions.stream().mapToDouble(Vec3::length).max().orElse(0);

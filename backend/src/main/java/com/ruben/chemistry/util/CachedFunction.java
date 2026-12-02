@@ -6,13 +6,7 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.function.Function;
 
-/**
- * Lazily computes and caches one value per argument, invoking the underlying function at most
- * once for each distinct argument.
- *
- * @param <K> the type of argument
- * @param <V> the type of value held
- */
+/** Computes a value once per distinct argument and caches it. */
 public final class CachedFunction<K, V> implements Function<K, V>
 {
     private final Function<K, V> producer;
@@ -24,31 +18,21 @@ public final class CachedFunction<K, V> implements Function<K, V>
         this.values = values;
     }
 
-    /**
-     * Creates a cache that differentiates its arguments by equality.
-     *
-     * @param producer computes an argument's value
-     * @return a new, empty cache
-     */
+    /** Creates a cache that compares arguments by equality. */
     public static <K, V> CachedFunction<K, V> byValue(Function<K, V> producer)
     {
         return new CachedFunction<>(producer, new HashMap<>());
     }
 
-    /**
-     * Creates a cache that differentiates its arguments by reference identity.
-     *
-     * @param producer computes an argument's value
-     * @return a new, empty cache
-     */
+    /** Creates a cache that compares arguments by reference identity. */
     public static <K, V> CachedFunction<K, V> byIdentity(Function<K, V> producer)
     {
         return new CachedFunction<>(producer, new IdentityHashMap<>());
     }
 
     /**
-     * @param key the argument to look up
-     * @return the cached value for {@code key}. If none is cached, computes it with this cache's producer and stores it.
+     * Returns the cached value for the key, computing it if absent.
+     *
      * @throws NullPointerException if the producer returns {@code null}
      */
     @Override

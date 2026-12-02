@@ -10,9 +10,7 @@ import com.ruben.chemistry.validate.Rule;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/**
- * Reports {@link Rule#CHARGE_BEYOND_ELECTRON_COUNT}: a positive charge larger than the element's electron count.
- */
+/** Reports {@link Rule#CHARGE_BEYOND_ELECTRON_COUNT}: a positive charge above the element's electron count. */
 public final class ChargeBeyondElectronCountCheck implements Check
 {
     @Override
@@ -26,7 +24,7 @@ public final class ChargeBeyondElectronCountCheck implements Check
     {
         for (Atom atom : molecule.atoms())
         {
-            // a wildcard has no element, and so no electrons to count a charge against
+            // a wildcard has no element, so no electrons to count
             if (atom.charge() <= 0 || !Elements.isSymbol(atom.element()))
             {
                 continue;

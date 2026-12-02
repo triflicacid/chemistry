@@ -4,11 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
 
-/**
- * The valences a main-group element can reach at a given charge.
- * <p>
- * {@link Valences} is about organic subset atoms only. This table serves all elements, but is derived.
- */
+/** The valences a main-group element can reach at a given charge, derived for every element unlike {@link Valences}. */
 public final class ValenceTable
 {
     /** The electrons a full outer shell holds, beyond the first period. */
@@ -30,22 +26,13 @@ public final class ValenceTable
     {
     }
 
-    /**
-     * @param element an element symbol
-     * @return whether valences are known for the element, which they are for the main group alone
-     */
+    /** Returns whether valences are known for the element, which they are for the main group alone. */
     public static boolean isKnownFor(String element)
     {
         return Elements.isSymbol(element) && Elements.valenceElectronsOf(Elements.atomicNumberOf(element)) >= 0;
     }
 
-    /**
-     * Finds every valence an atom of the element can reach at the charge.
-     *
-     * @param element an element symbol
-     * @param charge a formal charge
-     * @return the valences, ascending and unmodifiable
-     */
+    /** Returns every valence an atom of the element can reach at the charge, ascending and unmodifiable. */
     public static List<Integer> allowedFor(String element, int charge)
     {
         if (!isKnownFor(element))
@@ -69,8 +56,7 @@ public final class ValenceTable
             return List.of(bonded);
         }
 
-        // each further pair beyond the shell is two more bonds, and a covalent bond costs the atom
-        // one electron, so it can make no more bonds than it has electrons to spend
+        // each pair beyond the shell is two more bonds, but a bond costs one electron, so bonds cap at the electrons held
         List<Integer> valences = new ArrayList<>();
         for (int valence = bonded; valence <= electrons; valence += 2)
         {
@@ -79,34 +65,18 @@ public final class ValenceTable
         return List.copyOf(valences);
     }
 
-    /**
-     * @param element an element symbol
-     * @param charge a formal charge
-     * @param valence a valence
-     * @return whether an atom of the element can reach that valence at that charge
-     */
     public static boolean allows(String element, int charge, int valence)
     {
         return allowedFor(element, charge).contains(valence);
     }
 
-    /**
-     * @param element an element symbol
-     * @param charge a formal charge
-     * @return the largest valence an atom of the element can reach at that charge
-     */
     public static OptionalInt largestAllowedFor(String element, int charge)
     {
         List<Integer> allowed = allowedFor(element, charge);
         return allowed.isEmpty() ? OptionalInt.empty() : OptionalInt.of(allowed.getLast());
     }
 
-    /**
-     * @param element an element symbol
-     * @param valence a valence
-     * @param written the charge already written, which is not itself a candidate
-     * @return the nearest charge at which the element reaches that valence, or empty if none does
-     */
+    /** Returns the nearest charge, other than the written one, at which the element reaches the valence. */
     public static OptionalInt nearestChargeReaching(String element, int valence, int written)
     {
         for (int distance = 1; distance <= CHARGE_SEARCH; distance++)
@@ -123,10 +93,6 @@ public final class ValenceTable
         return OptionalInt.empty();
     }
 
-    /**
-     * @param atomicNumber an element's atomic number
-     * @return whether the element can take pairs beyond a full outer shell
-     */
     private static boolean expandsBeyondShell(int atomicNumber)
     {
         return Elements.periodOf(atomicNumber) >= FIRST_EXPANDING_PERIOD

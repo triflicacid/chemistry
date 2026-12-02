@@ -69,7 +69,7 @@ class PlaneSymmetryTest
             pi[orbital] = PlaneSymmetry.piShare(orbitals, channel, orbital, normal);
         }
 
-        // the three filled pi orbitals are the highest filled one, the one with it, and one a good way below
+        // the three filled pi orbitals are the highest filled one, the one with it, and one well below
         int homo = channel.homo();
         assertThat(pi[homo]).isGreaterThan(0.95);
         assertThat(pi[homo - 1]).isGreaterThan(0.95);
@@ -77,7 +77,7 @@ class PlaneSymmetryTest
         assertThat(piFilled).isEqualTo(3);
         // every other filled orbital is sigma
         assertThat(java.util.stream.IntStream.rangeClosed(0, homo).filter(orbital -> pi[orbital] <= 0.5).mapToDouble(orbital -> pi[orbital]).max().orElse(0.0)).isLessThan(0.05);
-        // and six pi electrons fill three orbitals, so the pi shares of the filled orbitals add up to three
+        // six pi electrons fill three orbitals, so the filled pi shares add up to three
         assertThat(java.util.stream.IntStream.rangeClosed(0, homo).mapToDouble(orbital -> pi[orbital]).sum()).isCloseTo(3.0, within(0.1));
     }
 

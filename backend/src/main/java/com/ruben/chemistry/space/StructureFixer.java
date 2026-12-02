@@ -20,10 +20,10 @@ import java.util.Set;
 /**
  * Re-jigs a rough structure into a low-strain one with the same stereochemistry.
  * <p>
- * The stereochemistry to keep is read from the first conformer by {@link StructureReader}, and may be overridden
- * or released with {@link Constraints}. Stereochemistry that cannot be read is left free and reported.
- * A double bond with no declared configuration keeps whichever side it is on. Every conformer is relaxed against
- * those same targets, and one that cannot be improved, or cannot meet them, is returned as it came.
+ * The stereochemistry is read from the first conformer by {@link StructureReader} and may be overridden
+ * or released with {@link Constraints}, with unreadable stereochemistry left free and reported.
+ * A double bond with no declared configuration keeps its side. Every conformer is relaxed against
+ * the same targets, and one that cannot be improved or cannot meet them is returned as it came.
  */
 public final class StructureFixer
 {
@@ -41,13 +41,12 @@ public final class StructureFixer
     }
 
     /**
-     * Stereochemistry to impose, free or hold, and atoms to keep in place. Atoms are those of the molecule read from
-     * the structure, which are its non-implied sites in order; sites are the structure's own.
+     * Stereochemistry to impose, free or hold, and atoms to keep in place.
+     * Atoms are those of the molecule read from the structure, its non-implied sites in order, and sites are the structure's own.
      *
      * @param centres the parity to give each tetrahedral centre, by atom
-     * @param doubleBonds the configuration to give each double bond
      * @param free atoms whose stereochemistry is not held at all
-     * @param atomPins how firmly each atom is held, by atom; its implied hydrogens go with it
+     * @param atomPins how firmly each atom is held, by atom, with its implied hydrogens
      * @param sitePins how firmly each site is held, by site
      */
     public record Constraints(Map<Integer, Chirality> centres, List<BondTarget> doubleBonds, Set<Integer> free,
@@ -56,9 +55,9 @@ public final class StructureFixer
         public static final Constraints NONE = new Constraints(Map.of(), List.of(), Set.of(), Map.of(), Map.of());
 
         /**
-         * @param atom a tetrahedral centre
+         * Returns these constraints with a centre set.
+         *
          * @param parity the parity to give it, in the order a molecule declares it: implied hydrogen first, then bonds
-         * @return these constraints with that centre set
          */
         public Constraints withCentre(int atom, Chirality parity)
         {
@@ -68,10 +67,9 @@ public final class StructureFixer
         }
 
         /**
-         * @param first one end of a double bond
-         * @param second the other end
+         * Returns these constraints with a double bond set.
+         *
          * @param configuration whether the first substituent of each end, implied hydrogen last, lie on one side
-         * @return these constraints with that bond set
          */
         public Constraints withDoubleBond(int first, int second, DoubleBondStereo configuration)
         {
@@ -80,10 +78,7 @@ public final class StructureFixer
             return new Constraints(centres, next, free, atomPins, sitePins);
         }
 
-        /**
-         * @param atom an atom whose stereochemistry, as a centre or at a double bond, is not to be held
-         * @return these constraints with that atom freed
-         */
+        /** Returns these constraints with an atom's stereochemistry, as a centre or at a double bond, freed. */
         public Constraints freeing(int atom)
         {
             Set<Integer> next = new LinkedHashSet<>(free);
@@ -91,19 +86,16 @@ public final class StructureFixer
             return new Constraints(centres, doubleBonds, next, atomPins, sitePins);
         }
 
-        /**
-         * @param atom an atom to hold where it is, with its implied hydrogens
-         * @return these constraints with that atom pinned hard
-         */
+        /** Returns these constraints with an atom and its implied hydrogens pinned hard. */
         public Constraints pinning(int atom)
         {
             return pinning(atom, HARD_PIN);
         }
 
         /**
-         * @param atom an atom to hold where it is, with its implied hydrogens
+         * Returns these constraints with an atom and its implied hydrogens pinned.
+         *
          * @param stiffness how firmly, where {@link #HARD_PIN} is a pin the strain cannot overcome
-         * @return these constraints with that atom pinned
          */
         public Constraints pinning(int atom, double stiffness)
         {
@@ -112,20 +104,13 @@ public final class StructureFixer
             return new Constraints(centres, doubleBonds, free, next, sitePins);
         }
 
-        /**
-         * @param site a site to hold where it is, hydrogen or not
-         * @return these constraints with that site pinned hard
-         */
+        /** Returns these constraints with a site, hydrogen or not, pinned hard. */
         public Constraints pinningSite(int site)
         {
             return pinningSite(site, HARD_PIN);
         }
 
-        /**
-         * @param site a site to hold where it is, hydrogen or not
-         * @param stiffness how firmly
-         * @return these constraints with that site pinned
-         */
+        /** Returns these constraints with a site, hydrogen or not, pinned with the given stiffness. */
         public Constraints pinningSite(int site, double stiffness)
         {
             Map<Integer, Double> next = new LinkedHashMap<>(sitePins);
@@ -134,18 +119,15 @@ public final class StructureFixer
         }
     }
 
-    /**
-     * @param first one end of the double bond, as an atom
-     * @param second the other end
-     * @param configuration the configuration to give it
-     */
+    /** Identifies a double bond by its end atoms, with the configuration to give it. */
     public record BondTarget(int first, int second, DoubleBondStereo configuration)
     {
     }
 
     /**
-     * @param maximumIterations the most steps to relax each conformer for
-     * @param restraint how weakly every atom is held to where it started, so that nothing wanders without reason
+     * How hard to try.
+     *
+     * @param restraint how weakly every atom is held to where it started, so nothing wanders without reason
      * @param reading how clear the geometry must be for its stereochemistry to be read
      */
     public record Options(int maximumIterations, double restraint, StructureReader.Options reading)
@@ -165,7 +147,8 @@ public final class StructureFixer
     }
 
     /**
-     * @param outcome what became of it
+     * What became of a conformer.
+     *
      * @param strainBefore its strain on the way in
      * @param strainAfter its strain on the way out
      * @param movement how far each site moved, by site
@@ -179,43 +162,36 @@ public final class StructureFixer
     }
 
     /**
+     * A fixed structure with a report per conformer.
+     *
      * @param structure the fixed structure, its conformers in the order they came
-     * @param reports what became of each conformer
      */
     public record Fixed(Structure3D structure, List<Report> reports)
     {
     }
 
-    /**
-     * Told how relaxing a conformer is getting on, and able to stop it.
-     */
+    /** Told how relaxing a conformer is getting on, and able to stop it. */
     @FunctionalInterface
     public interface Progress
     {
         /**
-         * @param iteration how many steps of the relaxation have been taken; it starts again from zero if a conformer
-         *     is relaxed more than once, as when a structure of the wrong handedness is turned over and tried again
-         * @param energy the strain plus the hold on each atom to where it began, which has no unit
-         * @return {@code true} to carry on, {@code false} to stop with what has been reached, which a caller that stops
-         *     a relaxation should discard because it may be half done
+         * Returns {@code true} to carry on, or {@code false} to stop, in which case a caller should discard the possibly half-done result.
+         *
+         * @param iteration steps taken so far, restarting from zero when a conformer is relaxed again after being turned over
+         * @param energy the strain plus the hold on each atom to where it began, with no unit
          */
         boolean continues(int iteration, double energy);
     }
 
-    /**
-     * @param structure the structure to fix
-     * @return it with every conformer relaxed
-     */
+    /** Returns the structure with every conformer relaxed. */
     public static Fixed fix(Structure3D structure)
     {
         return fix(structure, Constraints.NONE, Options.DEFAULT);
     }
 
     /**
-     * @param structure the structure to fix
-     * @param constraints what to impose, release and hold
-     * @param options how hard to try
-     * @return it with every conformer relaxed
+     * Returns the structure with every conformer relaxed under the constraints.
+     *
      * @throws IllegalArgumentException if the structure has no conformers
      */
     public static Fixed fix(Structure3D structure, Constraints constraints, Options options)
@@ -224,11 +200,8 @@ public final class StructureFixer
     }
 
     /**
-     * @param structure the structure to fix
-     * @param constraints what to impose, release and hold
-     * @param options how hard to try
-     * @param progress told how each relaxation is getting on, and able to stop it
-     * @return it with every conformer relaxed, or as far as it got if {@code progress} stopped it
+     * Returns the structure with every conformer relaxed, or as far as it got if {@code progress} stopped it.
+     *
      * @throws IllegalArgumentException if the structure has no conformers
      */
     public static Fixed fix(Structure3D structure, Constraints constraints, Options options, Progress progress)
@@ -291,7 +264,7 @@ public final class StructureFixer
         double before = strain.evaluate(start, null);
         boolean held = Embedder.respectsStereochemistry(topology, vectors(start));
 
-        // each way of turning the structure over is tried, as some leave a geometry the relaxation cannot rescue
+        // each way of turning the structure over is tried, as some leave a geometry relaxation cannot rescue
         double[] x = null;
         double after = 0;
         for (int variant = 0; variant < (held ? 1 : TURNS) && x == null; variant++)
@@ -325,9 +298,8 @@ public final class StructureFixer
     }
 
     /**
-     * Gets across what a relaxation cannot: a centre of the wrong hand is turned inside out by reflecting one
-     * of its last three ligands' branches, the ones its handedness is measured by, and a double bond on the wrong side by turning one end's branch half way round the bond.
-     * A branch is only moved if it is not in a ring, holds no centre of its own, and has no pinned atom.
+     * Does what relaxation cannot, by reflecting a branch to fix a centre of the wrong hand and turning one end's branch half way round to fix a double bond on the wrong side.
+     * A branch moves only if it is not in a ring, holds no centre of its own and has no pinned atom.
      * The variant picks which ligand a centre tries first.
      */
     private static void turnOver(Topology topology, double[] x, double[] stiffness, double restraint, int variant)
@@ -393,7 +365,7 @@ public final class StructureFixer
         }
     }
 
-    /** @return the nodes reached from {@code start} without going through {@code blocker}, or {@code null} if it leads back to it, being in a ring */
+    /** Returns the nodes reached from {@code start} without going through {@code blocker}, or {@code null} if that leads back to it through a ring. */
     private static Set<Integer> branch(Topology topology, int start, int blocker)
     {
         Set<Integer> seen = new LinkedHashSet<>();
@@ -575,7 +547,7 @@ public final class StructureFixer
         return true;
     }
 
-    /** @return the first neighbour of {@code end} but {@code partner}, hydrogens last, or -1 if it has none or more than two */
+    /** Returns the first neighbour of {@code end} but {@code partner}, hydrogens last, or -1 if it has none or more than two. */
     private static int substituent(Topology topology, int end, int partner)
     {
         int found = -1;
@@ -594,7 +566,7 @@ public final class StructureFixer
         return count == 0 || count > 2 ? -1 : found;
     }
 
-    /** Declares each double bond nothing has been said of as it lies, so that the relaxation does not choose a side for it. */
+    /** Declares each undeclared double bond as it lies, so relaxation does not choose a side for it. */
     private static void keepConfigurations(Topology topology, double[] x)
     {
         List<Vec3> positions = vectors(x);
@@ -622,7 +594,7 @@ public final class StructureFixer
         }
     }
 
-    /** @return how firmly each node is held to where it started */
+    /** Returns how firmly each node is held to where it started. */
     private static double[] stiffnesses(Mapping mapping, Constraints constraints, Options options, List<String> conflicts)
     {
         int count = mapping.topology.count;

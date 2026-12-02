@@ -22,30 +22,19 @@ public final class AtomPlacement
     private final Molecule molecule;
     private final Function<Atom, Vec3> positionOf;
 
-    /**
-     * @param molecule the molecule the atoms are added to, whose hydrogens are atoms
-     * @param positionOf where each atom of the molecule is, by reference
-     */
     public AtomPlacement(Molecule molecule, Function<Atom, Vec3> positionOf)
     {
         this.molecule = molecule;
         this.positionOf = positionOf;
     }
 
-    /**
-     * @param first the element of one atom
-     * @param second the element of the one it is bonded to
-     * @return how long a single bond between them is, in angstroms
-     */
+    /** Returns the length of a single bond between two elements, in angstroms. */
     public static double bondLength(String first, String second)
     {
         return ElementData.covalentRadius(ElementData.numberOf(first)) + ElementData.covalentRadius(ElementData.numberOf(second));
     }
 
-    /**
-     * @param atom an atom of the molecule whose valence is known
-     * @return how many hydrogens it takes to fill the smallest valence its charge allows that its bonds do not exceed
-     */
+    /** Returns how many hydrogens fill the smallest valence the atom's charge allows that its bonds do not exceed. */
     public int hydrogensMissing(Atom atom)
     {
         int spent = 0;
@@ -61,7 +50,7 @@ public final class AtomPlacement
                 case AROMATIC -> aromatic++;
             }
         }
-        // aromatic bonds are worth one and a half each, as the molecule counts them
+        // aromatic bonds count one and a half each, as the molecule does
         spent += Math.round(1.5f * aromatic);
 
         int required = spent;
@@ -73,10 +62,7 @@ public final class AtomPlacement
         return valence.isPresent() ? Math.max(0, valence.getAsInt() - spent) : 0;
     }
 
-    /**
-     * @param atom an atom of the molecule
-     * @return unit vectors from it to each of its neighbours
-     */
+    /** Returns unit vectors from the atom to each of its neighbours. */
     public List<Vec3> armsOf(Atom atom)
     {
         Vec3 centre = positionOf.apply(atom);
@@ -93,16 +79,14 @@ public final class AtomPlacement
     }
 
     /**
-     * Chooses where the next hydrogen of an atom goes.
+     * Chooses a unit vector for the next hydrogen of an atom.
      *
-     * @param atom the atom
-     * @param arms unit vectors from the atom to each of its neighbours and the hydrogens already placed
-     * @return a unit vector for the new bond
+     * @param arms unit vectors from the atom to its neighbours and the hydrogens already placed
      */
     public Vec3 hydrogenDirection(Atom atom, List<Vec3> arms)
     {
         List<Bond> bonds = molecule.bondsOf(atom);
-        // the one arm is a bond of the atom's own, and not a hydrogen placed a moment ago on an atom with none
+        // the one arm must be a bond of the atom's own, not a hydrogen just placed
         if (arms.size() == 1 && bonds.size() == 1)
         {
             Vec3 along = arms.getFirst();
@@ -120,24 +104,14 @@ public final class AtomPlacement
         return freeDirection(arms);
     }
 
-    /**
-     * Chooses where to put a new atom bonded to an existing one.
-     *
-     * @param target the atom to attach to
-     * @param element the new atom's element symbol
-     * @return where to put it, in the molecule's own frame
-     */
+    /** Chooses where a new atom bonded to the target goes, in the molecule's own frame. */
     public Vec3 positionFor(Atom target, String element)
     {
         Vec3 direction = freeDirection(armsOf(target));
         return positionOf.apply(target).plus(direction.times(bondLength(target.element(), element)));
     }
 
-    /**
-     * @param atom an atom with one double bond and no other bond
-     * @param along the unit vector from it along that bond
-     * @return a unit vector at right angles to the bond, in the plane of what is bonded beyond it and on the side away from it
-     */
+    /** Returns a unit vector at right angles to a lone double bond, in the plane of what lies beyond it and pointing away from it. */
     private Vec3 acrossDoubleBond(Atom atom, Vec3 along)
     {
         Atom other = molecule.neighboursOf(atom).getFirst();
@@ -156,10 +130,7 @@ public final class AtomPlacement
         return perpendicularTo(along);
     }
 
-    /**
-     * @param arms unit vectors from an atom to each of its neighbours
-     * @return a unit vector for a new bond from it
-     */
+    /** Returns a unit vector for a new bond, given unit vectors to the atom's neighbours. */
     public static Vec3 freeDirection(List<Vec3> arms)
     {
         if (arms.isEmpty())
@@ -170,7 +141,7 @@ public final class AtomPlacement
         Vec3 first = arms.getFirst();
         if (arms.size() == 1)
         {
-            // a tetrahedral angle from the one bond, which is cos 109.47 = -1/3
+            // tetrahedral angle from the one bond, cos 109.47 = -1/3
             return first.times(-1.0 / 3).plus(perpendicularTo(first).times(Math.sqrt(8.0) / 3));
         }
 
@@ -183,7 +154,7 @@ public final class AtomPlacement
             {
                 return perpendicularTo(first);
             }
-            // arms wide apart are trigonal and leave the third place in their plane; closer ones are tetrahedral and leave two, one on each side
+            // wide arms are trigonal and leave a place in their plane, closer ones are tetrahedral and leave one on each side
             if (first.dot(second) < -0.4)
             {
                 return back.normalised();
@@ -198,11 +169,11 @@ public final class AtomPlacement
             {
                 return sum.times(-1).normalised();
             }
-            // three arms in a plane leave only the two directions at right angles to it
+            // three coplanar arms leave only the directions normal to their plane
             return normal.length() < NEGLIGIBLE ? perpendicularTo(first) : normal.normalised();
         }
 
-        // crowded: of many evenly spread directions, the one whose nearest arm is furthest away
+        // crowded, so take the evenly spread direction whose nearest arm is furthest
         int samples = 256;
         Vec3 best = perpendicularTo(first);
         double bestRoom = -2;
@@ -226,10 +197,7 @@ public final class AtomPlacement
         return best;
     }
 
-    /**
-     * @param vector a unit vector
-     * @return a unit vector at right angles to it
-     */
+    /** Returns a unit vector at right angles to the given unit vector. */
     private static Vec3 perpendicularTo(Vec3 vector)
     {
         Vec3 axis = Math.abs(vector.x()) <= Math.abs(vector.y()) && Math.abs(vector.x()) <= Math.abs(vector.z())

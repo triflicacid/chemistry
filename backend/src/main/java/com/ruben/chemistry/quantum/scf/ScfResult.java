@@ -13,7 +13,6 @@ import com.ruben.chemistry.quantum.linalg.Matrix;
  * @param orbitalEnergies the orbital energies in ascending order, in hartree
  * @param coefficients the molecular orbitals as columns over the basis functions, in the same order as the energies
  * @param density the density matrix {@code P}, twice the sum over occupied orbitals of {@code c c^T}
- * @param overlap the basis-function overlap matrix {@code S}
  */
 public record ScfResult(
         boolean converged,
@@ -26,9 +25,7 @@ public record ScfResult(
         Matrix density,
         Matrix overlap)
 {
-    /**
-     * @return the electron count
-     */
+
     public int countElectrons()
     {
         return (int) density.times(overlap).trace();

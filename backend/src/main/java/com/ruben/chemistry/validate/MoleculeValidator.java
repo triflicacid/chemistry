@@ -28,9 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
-/**
- * Checks a molecule that was built permissively.
- */
+/** Checks a molecule that was built permissively. */
 public final class MoleculeValidator
 {
     /** Every check there is, in the order their findings are reported for one position. */
@@ -55,39 +53,28 @@ public final class MoleculeValidator
 
     private final ValidationOptions options;
 
-    /**
-     * Creates a validator reporting the rules that are on unless asked otherwise.
-     */
+    /** Creates a validator reporting the rules that are on by default. */
     public MoleculeValidator()
     {
         this(ValidationOptions.defaults());
     }
 
-    /**
-     * @param options which rules to report
-     */
     public MoleculeValidator(ValidationOptions options)
     {
         this.options = options;
     }
 
     /**
-     * Checks a molecule against every rule this validator reports, leaving out the rules that
-     * measure a molecule against how it was written.
+     * Checks a molecule against every reported rule, leaving out the rules that need how it was written.
      *
-     * @param molecule the molecule to check
-     * @return what was found, worst first, unmodifiable and empty if nothing was found
+     * @return what was found, worst first, unmodifiable
      */
     public List<Finding> validate(Molecule molecule)
     {
         return validate(molecule, null);
     }
 
-    /**
-     * @param molecule the molecule to check
-     * @param written how the molecule was written
-     * @return what was found, worst first
-     */
+    /** Checks a molecule against every reported rule, including those that need how it was written. */
     public List<Finding> validate(Molecule molecule, Notation written)
     {
         List<Finding> findings = new ArrayList<>();
@@ -96,7 +83,7 @@ public final class MoleculeValidator
             if (options.reportsAnyOf(check.rules()))
             {
                 Consumer<Finding> collect = finding -> collect(finding, findings);
-                // kept here so that no check is ever handed a notation that is not there
+                // a check is never handed a notation that is not there
                 if (written == null)
                 {
                     check.check(molecule, collect);
@@ -111,21 +98,12 @@ public final class MoleculeValidator
         return List.copyOf(findings);
     }
 
-    /**
-     * Checks a molecule for anything that would stop a caller using it.
-     *
-     * @param molecule the molecule to check
-     * @return whether any finding is an {@link Severity#ERROR}
-     */
+    /** Whether any finding is an {@link Severity#ERROR}. */
     public boolean hasErrors(Molecule molecule)
     {
         return validate(molecule).stream().anyMatch(finding -> finding.severity() == Severity.ERROR);
     }
 
-    /**
-     * @param finding a finding a check made
-     * @param findings the findings collected so far
-     */
     private void collect(Finding finding, List<Finding> findings)
     {
         if (options.reports(finding.rule()))
@@ -134,12 +112,7 @@ public final class MoleculeValidator
         }
     }
 
-    /**
-     * Orders findings by severity, then by the first atom each is about, then by rule.
-     *
-     * @param molecule the molecule the findings are about
-     * @return the comparator, which depends on {@code molecule}'s atom order
-     */
+    /** Orders findings by severity, then by the first atom each is about, then by rule. */
     private static Comparator<Finding> orderWithin(Molecule molecule)
     {
         Map<Atom, Integer> positionOf = new IdentityHashMap<>();
@@ -153,11 +126,7 @@ public final class MoleculeValidator
             .thenComparing(Finding::rule);
     }
 
-    /**
-     * @param finding a finding
-     * @param positionOf each atom's position in the molecule
-     * @return where the first atom the finding is about sits, or -1
-     */
+    /** The position of the first atom the finding is about, or -1. */
     private static int firstPosition(Finding finding, Map<Atom, Integer> positionOf)
     {
         return finding.atoms().stream()

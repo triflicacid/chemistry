@@ -10,9 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Splits the electron localisation function into its basins.
- */
+/** Splits the electron localisation function into its basins. */
 public final class ElfBasins
 {
     /** Covalent-radius multiple within which an atom is attached to a basin maximum. */
@@ -70,7 +68,7 @@ public final class ElfBasins
      * @param radii covalent radius per atom in ångström
      * @param least minimum ELF at a maximum for it to count as a basin
      * @param smallest minimum population, to discard near-empty tail maxima
-     * @param persistence minimum height of a maximum above its lowest pass to a higher maximum; lower ones merge into it
+     * @param persistence minimum height of a maximum above its lowest pass to a higher maximum, lower ones merge into it
      * @throws IllegalArgumentException if array sizes do not match the grid or atoms
      */
     public static Partition partition(float[] elf, float[] density, FieldGrid grid, List<Vec3> centres, List<Double> radii, double least, double smallest, double persistence)
@@ -140,7 +138,7 @@ public final class ElfBasins
                     atoms.add(atom);
                 }
             }
-            // a basin on a hydrogen is a bond: hydrogen has no core to hold an unshared pair
+            // a basin on a hydrogen is a bond, as hydrogen has no core to hold a lone pair
             if (atoms.size() == 1 && radii.get(atoms.getFirst()) < HYDROGEN)
             {
                 int hydrogen = atoms.getFirst();
@@ -162,7 +160,7 @@ public final class ElfBasins
             }
             basins.add(new Basin(renumber[id], attractor, elf[top], electrons[id], atoms));
         }
-        // dropped basins' points get label zero; remaining basins are renumbered from one
+        // dropped basins get label zero, the rest are renumbered from one
         for (int at = 0; at < size; at++)
         {
             labels[at] = labels[at] == 0 ? 0 : renumber[(int) labels[at]];
@@ -269,7 +267,7 @@ public final class ElfBasins
      */
     private static Map<Integer, Integer> join(float[] elf, FieldGrid grid, int[] root, double persistence)
     {
-        // lowest pass between neighbouring basins = highest value along their boundary, taking the lower side of each step
+        // lowest pass between neighbouring basins is the highest value along their boundary, taking the lower side of each step
         Map<Long, Float> pass = new HashMap<>();
         int[][] steps = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
         for (int k = 0; k < grid.nz(); k++)

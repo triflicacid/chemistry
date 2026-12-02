@@ -6,9 +6,7 @@ import com.ruben.chemistry.core.Elements;
 
 import java.util.Set;
 
-/**
- * Utilities for atom and bond symbols.
- */
+/** Utilities for atom and bond symbols. */
 public final class NotationSymbols
 {
     /** Organic-subset element symbols written as two characters. */
@@ -27,11 +25,7 @@ public final class NotationSymbols
     {
     }
 
-    /**
-     * @param source the source string
-     * @param position 0-based offset into {@code source}
-     * @return {@code true} if a two-character organic-subset atom symbol (e.g. {@code Cl}) starts at {@code position}
-     */
+    /** Returns whether a two-character organic-subset atom symbol, such as {@code Cl}, starts at the 0-based position. */
     public static boolean startsWithTwoCharOrganicAtom(String source, int position)
     {
         if (position + 2 > source.length())
@@ -42,11 +36,9 @@ public final class NotationSymbols
     }
 
     /**
-     * Says whether an atom may be written outside brackets.
+     * Returns whether an atom may be written outside brackets.
      *
-     * @param element the atom's canonical element symbol, or {@code *}
-     * @param aromatic whether the atom is aromatic
-     * @return {@code true} if the atom can be written without brackets
+     * @param element the canonical element symbol, or {@code *}
      */
     public static boolean isOrganicSubset(String element, boolean aromatic)
     {
@@ -61,22 +53,16 @@ public final class NotationSymbols
         return TWO_CHAR_ORGANIC_ATOMS.contains(element) || (element.length() == 1 && SINGLE_CHAR_ORGANIC_ATOMS.indexOf(element.charAt(0)) >= 0);
     }
 
-    /**
-     * @param ch a candidate character
-     * @return {@code true} if {@code ch} alone is an organic-subset atom symbol, aliphatic or aromatic
-     */
+    /** Returns whether the character alone is an organic-subset atom symbol, aliphatic or aromatic. */
     public static boolean isSingleCharOrganicAtom(char ch)
     {
         return SINGLE_CHAR_ORGANIC_ATOMS.indexOf(ch) >= 0 || AROMATIC_ORGANIC_ATOMS.indexOf(ch) >= 0;
     }
 
     /**
-     * Matches an element symbol at a position against the periodic table and the aromatic
-     * extension set, preferring a two-character match.
+     * Matches an element symbol at a 0-based position, preferring two characters.
      *
-     * @param source the source string
-     * @param position 0-based offset into {@code source}
-     * @return the matched length (1 or 2), or 0 if no element symbol starts there
+     * @return the matched length (1 or 2), or 0 if none
      */
     public static int elementSymbolLengthAt(String source, int position)
     {
@@ -99,32 +85,19 @@ public final class NotationSymbols
         return 0;
     }
 
-    /**
-     * @param ch a candidate character
-     * @return {@code true} if {@code ch} is a bond symbol
-     */
+    /** Returns whether the character is a bond symbol. */
     public static boolean isBondSymbol(char ch)
     {
         return BondOrder.isSymbol(ch) || BondDirection.isSymbol(ch);
     }
 
-    /**
-     * Determines whether an atom symbol as written denotes an aromatic atom.
-     *
-     * @param symbol the atom symbol exactly as lexed
-     * @return {@code true} if {@code symbol} is in an aromatic ring
-     */
+    /** Returns whether an atom symbol as written denotes an aromatic atom. */
     public static boolean isAromaticSymbol(String symbol)
     {
         return !symbol.equals("*") && Character.isLowerCase(symbol.charAt(0));
     }
 
-    /**
-     * Canonicalises an atom symbol as written into its standard-case element symbol.
-     *
-     * @param symbol the atom symbol exactly as lexed
-     * @return the canonicalised symbol
-     */
+    /** Converts an atom symbol as written into its standard-case element symbol. */
     public static String canonicalElement(String symbol)
     {
         if (symbol.equals("*"))

@@ -24,13 +24,7 @@ import java.util.OptionalInt;
 import java.util.Set;
 
 /**
- * Serialises a {@link Molecule} to a SMILES string.
- * <p>
- * By default, the output is not canonical: it depends on the order atoms and bonds were added
- * to the molecule, so the same molecule built differently can produce a different (but equally
- * valid) SMILES string. Supplying a {@link Ranker} via {@link #setRanker} instead drives atom and
- * branch ordering from its {@link Ranking}, giving deterministic output across differently-built
- * but structurally equivalent molecules.
+ * Serialises a {@link Molecule} to a SMILES string, in insertion order unless a {@link Ranker} is set via {@link #setRanker}.
  */
 public final class SmilesWriter
 {
@@ -68,118 +62,70 @@ public final class SmilesWriter
     /** The ranking for this write, or {@code null} when writing in insertion order. */
     private Ranking ranking;
 
-    /**
-     * @param molecule the molecule to write
-     */
     public SmilesWriter(Molecule molecule)
     {
         this.molecule = molecule;
     }
 
-    /**
-     * @return where each of the molecule's atoms was written by the last {@link #write()}
-     */
+    /** Where each atom was written by the last {@link #write()}. */
     public Map<Atom, Span> atomSpans()
     {
         return Collections.unmodifiableMap(atomSpans);
     }
 
-    /**
-     * A bond is written as the symbol before the atom it leads to, left out when its order is the
-     * one its atoms imply, or as a ring-closure token at each of its two ends.
-     *
-     * @return where each of the molecule's bonds was written by the last {@link #write()}
-     */
+    /** Where each bond was written by the last {@link #write()}: its symbol if shown, or a ring-closure token at each end. */
     public Map<Bond, List<Span>> bondSpans()
     {
         return Collections.unmodifiableMap(bondSpans);
     }
 
-    /**
-     * @return {@code true} if chirality markers are written for stereocentres
-     */
     public boolean isRenderChirality()
     {
         return renderChirality;
     }
 
-    /**
-     * @param renderChirality whether to write chirality markers for stereocentres
-     * @return this writer, for chaining
-     */
     public SmilesWriter setRenderChirality(boolean renderChirality)
     {
         this.renderChirality = renderChirality;
         return this;
     }
 
-    /**
-     * @return {@code true} if direction symbols are written for stereo double bonds
-     */
     public boolean isRenderDoubleBondStereo()
     {
         return renderDoubleBondStereo;
     }
 
-    /**
-     * @param renderDoubleBondStereo whether to write direction symbols for stereo double bonds
-     * @return this writer, for chaining
-     */
     public SmilesWriter setRenderDoubleBondStereo(boolean renderDoubleBondStereo)
     {
         this.renderDoubleBondStereo = renderDoubleBondStereo;
         return this;
     }
 
-    /**
-     * @return the ranker driving atom and branch order, or {@code null} if using insertion order
-     */
+    /** The ranker driving atom and branch order, or {@code null} for insertion order. */
     public Ranker getRanker()
     {
         return ranker;
     }
 
-    /**
-     * Supplies a ranker to drive deterministic atom and branch ordering, instead of the default
-     * insertion order. {@link CanonicalRanker} is the usual choice.
-     *
-     * @param ranker the ranker to use, or {@code null} to fall back to insertion order
-     * @return this writer, for chaining
-     */
+    /** Sets the ranker for deterministic ordering, or {@code null} for insertion order. */
     public SmilesWriter setRanker(Ranker ranker)
     {
         this.ranker = ranker;
         return this;
     }
 
-    /**
-     * Writes a molecule as a SMILES string, in insertion order.
-     *
-     * @param molecule the molecule to write
-     * @return the SMILES string, with disconnected fragments separated by {@code .}
-     */
+    /** Writes a molecule in insertion order, with disconnected fragments separated by {@code .}. */
     public static String write(Molecule molecule)
     {
         return new SmilesWriter(molecule).write();
     }
 
-    /**
-     * Writes a molecule as a SMILES string, with deterministic atom and branch ordering
-     * driven by a {@link CanonicalRanker}.
-     *
-     * @param molecule the molecule to write
-     * @return the SMILES string, with disconnected fragments separated by {@code .}
-     */
+    /** Writes a molecule ordered by a {@link CanonicalRanker}. */
     public static String writeCanonical(Molecule molecule)
     {
         return new SmilesWriter(molecule).setRanker(new CanonicalRanker()).write();
     }
 
-    /**
-     * Writes the molecule as a SMILES string.
-     *
-     * @return the SMILES string, with disconnected fragments separated by {@code .}
-     */
     public String write()
     {
         ranking = ranker == null ? null : ranker.rank(molecule);
@@ -187,7 +133,7 @@ public final class SmilesWriter
         molecule.atoms().forEach(atom -> ringBondsOfAtom.put(atom, new ArrayList<>()));
         bondSpans.clear();
 
-        // First pass: walk the graph purely to assign ring numbers
+        // first pass: assign ring numbers
         for (Atom atom : rootAtoms())
         {
             if (!visited.contains(atom))
@@ -201,13 +147,13 @@ public final class SmilesWriter
             assignDirectionalSymbols();
         }
 
-        // Second pass: reuse the atom-visiting order above to emit text
+        // second pass: emit text
         visited.clear();
 
         StringBuilder text = new StringBuilder();
         for (Atom atom : rootAtoms())
         {
-            // an unvisited atom here belongs to a fragment nothing written so far reaches
+            // an unvisited atom belongs to a fragment nothing written so far reaches
             if (!visited.contains(atom))
             {
                 if (!text.isEmpty())
@@ -220,9 +166,7 @@ public final class SmilesWriter
         return text.toString();
     }
 
-    /**
-     * @return the molecule's atoms, in the order fragments should be visited and rooted
-     */
+    /** The molecule's atoms, in the order fragments are visited and rooted. */
     private List<Atom> rootAtoms()
     {
         if (ranking == null)
@@ -232,10 +176,7 @@ public final class SmilesWriter
         return ranking.atomsByAscendingRank();
     }
 
-    /**
-     * @param atom the atom whose incident bonds are required
-     * @return {@code atom}'s incident bonds, in the order they should be considered as branches
-     */
+    /** The atom's incident bonds, in the order they are considered as branches. */
     private List<Bond> orderedBondsOf(Atom atom)
     {
         List<Bond> bonds = molecule.bondsOf(atom);
@@ -243,11 +184,8 @@ public final class SmilesWriter
     }
 
     /**
-     * Depth-first traversal that assigns ring numbers to back-edge bonds: bonds that
-     * reach an already-visited atom, i.e. bonds not part of the spanning tree rooted
-     * at the first atom visited in each fragment.
+     * Depth-first traversal assigning ring numbers to back-edge bonds, those outside the spanning tree of each fragment.
      *
-     * @param atom the atom currently being visited
      * @param arrivingBond the bond traversed to reach {@code atom}, or {@code null} for a root atom
      */
     private void discoverRingClosures(Atom atom, Bond arrivingBond)
@@ -268,13 +206,13 @@ public final class SmilesWriter
             Atom neighbour = bond.getOther(atom);
             if (visited.contains(neighbour))
             {
-                // neighbour was reached earlier by a different path, so this bond closes a ring
+                // reached earlier by a different path, so this bond closes a ring
                 if (!ringNumberOfBond.containsKey(bond))
                 {
                     ringNumberOfBond.put(bond, nextRingNumber++);
                     ringBondsOfAtom.get(atom).add(bond);
                     ringBondsOfAtom.get(neighbour).add(bond);
-                    // neighbour was visited (and so written) first, so it's the ring-opening atom
+                    // the neighbour was written first, so it opens the ring
                     openingAtomOfRingBond.put(bond, neighbour);
                 }
             }
@@ -286,12 +224,9 @@ public final class SmilesWriter
     }
 
     /**
-     * Assigns a {@code '/'} or {@code '\'} character to each bond chosen as a stereo
-     * double bond's reference substituent (see {@link #referenceBondFor}), for every declared
-     * {@link DoubleBondStereo} in the molecule.
+     * Assigns a {@code '/'} or {@code '\'} to each stereo double bond's reference bond (see {@link #referenceBondFor}).
      *
-     * @throws IllegalStateException if two declared double bond configurations cannot both be
-     *     satisfied by a single character on a reference bond they share
+     * @throws IllegalStateException if two declared configurations cannot both be satisfied by one reference bond they share
      */
     private void assignDirectionalSymbols()
     {
@@ -307,7 +242,7 @@ public final class SmilesWriter
             Bond secondReference = referenceBondFor(bond, bond.second());
             if (firstReference == null || secondReference == null)
             {
-                // one endpoint has no explicit substituent to carry a direction symbol
+                // one endpoint has no substituent to carry a direction symbol
                 continue;
             }
 
@@ -316,16 +251,10 @@ public final class SmilesWriter
         }
     }
 
-    /**
-     * Finds the bond to carry a direction symbol for one side of a stereo double bond.
-     *
-     * @param doubleBond the stereo double bond being resolved
-     * @param atom one endpoint of {@code doubleBond}
-     * @return the chosen reference bond, or {@code null} if {@code atom} has none available
-     */
+    /** Finds the bond to carry a direction symbol for one side of a stereo double bond, or {@code null} if none is available. */
     private Bond referenceBondFor(Bond doubleBond, Atom atom)
     {
-        // first non-ring bond, or use a ring bond if no alternative found
+        // prefer a non-ring bond, else a ring bond
         Bond ringFallback = null;
         for (Bond candidate : orderedBondsOf(atom))
         {
@@ -346,28 +275,26 @@ public final class SmilesWriter
     }
 
     /**
-     * Assigns or checks the directions of two reference bonds so that, traced outward from
-     * their respective stereocentres, they are equal if {@code sameSide}, or differ otherwise.
+     * Assigns or checks two reference bonds' directions so that, traced outward from their stereocentres, they are equal if {@code sameSide} and differ otherwise.
      *
      * @throws IllegalStateException if both references are already assigned and don't satisfy {@code sameSide}
      */
     private void reconcile(Atom firstAtom, Bond firstReference, Atom secondAtom, Bond secondReference, boolean sameSide)
     {
-        // conjugated double bonds share reference bonds, so one bond's character may already be
-        // fixed by a neighbouring double bond and has to be worked with rather than overwritten
-        // neither reference has been assigned by an earlier double bond, so start the chain off arbitrarily
+        // conjugated double bonds share reference bonds, so a character may already be fixed
+        // and neither is assigned yet, so start the chain arbitrarily
         if (!directionOf.containsKey(firstReference) && !directionOf.containsKey(secondReference))
         {
             directionOf.put(firstReference, BondDirection.SLASH);
         }
-        // firstReference is still unassigned, so derive it from secondReference
+        // firstReference is unassigned, so derive it from secondReference
         if (!directionOf.containsKey(firstReference))
         {
             BondDirection secondOutward = reorient(secondReference, secondAtom, directionOf.get(secondReference));
             BondDirection firstOutward = sameSide ? secondOutward : secondOutward.flip();
             directionOf.put(firstReference, reorient(firstReference, firstAtom, firstOutward));
         }
-        // firstReference was already assigned (by this double bond or an earlier one) but secondReference wasn't, so derive it from firstReference
+        // only secondReference is unassigned, so derive it from firstReference
         else if (!directionOf.containsKey(secondReference))
         {
             BondDirection firstOutward = reorient(firstReference, firstAtom, directionOf.get(firstReference));
@@ -375,7 +302,7 @@ public final class SmilesWriter
             directionOf.put(secondReference, reorient(secondReference, secondAtom, secondOutward));
         }
 
-        // both references are now assigned, so verify they actually satisfy sameSide
+        // both are assigned, so verify they satisfy sameSide
         BondDirection firstOutward = reorient(firstReference, firstAtom, directionOf.get(firstReference));
         BondDirection secondOutward = reorient(secondReference, secondAtom, directionOf.get(secondReference));
         if ((firstOutward == secondOutward) != sameSide)
@@ -386,27 +313,16 @@ public final class SmilesWriter
     }
 
     /**
-     * Converts a reference bond's direction between its written form and its "outward" form,
-     * as traced starting from {@code atom} (the stereocentre) toward its substituent,
-     * regardless of which of the bond's two atoms is actually written first.
+     * Converts a reference bond's direction between its written and "outward" forms, traced from the stereocentre {@code atom}.
      *
-     * @param reference the reference bond
      * @param atom the endpoint of {@code reference} whose perspective {@code direction} is relative to
-     * @param direction the direction to reorient
-     * @return the reoriented direction
      */
     private BondDirection reorient(Bond reference, Atom atom, BondDirection direction)
     {
         return isWrittenFirst(reference, atom) ? direction : direction.flip();
     }
 
-    /**
-     * Determines whether {@code atom} is written first for {@code reference}'s occurrence.
-     *
-     * @param reference the bond to check
-     * @param atom one of {@code reference}'s two endpoints
-     * @return {@code true} if {@code atom} is written first
-     */
+    /** Whether {@code atom} is written first for {@code reference}'s occurrence. */
     private boolean isWrittenFirst(Bond reference, Atom atom)
     {
         Atom openingAtom = openingAtomOfRingBond.get(reference);
@@ -418,12 +334,10 @@ public final class SmilesWriter
     }
 
     /**
-     * Depth-first traversal that emits SMILES text, following the same atom-visiting
-     * order as {@link #discoverRingClosures}.
+     * Depth-first traversal emitting SMILES text, in the same atom order as {@link #discoverRingClosures}.
      *
-     * @param atom the atom currently being visited
      * @param arrivingBond the bond traversed to reach {@code atom}, or {@code null} for a root atom
-     * @param text the text produced so far, appended to in place
+     * @param text appended to in place
      */
     private void writeAtom(Atom atom, Bond arrivingBond, StringBuilder text)
     {
@@ -439,7 +353,7 @@ public final class SmilesWriter
             }
         }
 
-        // Ring bonds are already represented by numbers, so don't consider them as branches
+        // ring bonds are written as numbers, so they are not branches
         List<Bond> branches = new ArrayList<>();
         for (Bond bond : orderedBondsOf(atom))
         {
@@ -461,7 +375,7 @@ public final class SmilesWriter
         atomSpans.put(atom, new Span(start, closuresStart));
         recordRingClosureSpans(atom, closures, closuresStart);
 
-        // All but the last branch are wrapped in brackets so the chain can resume from this atom afterwards
+        // all but the last branch are bracketed so the chain can resume from this atom
         int remaining = expanded + branches.size();
         for (Atom hydrogen : labelledHydrogens)
         {
@@ -495,10 +409,7 @@ public final class SmilesWriter
         }
     }
 
-    /**
-     * @param atom the atom whose labelled hydrogens are required
-     * @return one atom per labelled hydrogen, ascending by mass number
-     */
+    /** One atom per labelled hydrogen of {@code atom}, ascending by mass number. */
     private List<Atom> labelledHydrogensOf(Atom atom)
     {
         List<Atom> hydrogens = new ArrayList<>();
@@ -512,13 +423,7 @@ public final class SmilesWriter
         return hydrogens;
     }
 
-    /**
-     * Strips the hydrogens about to be written as atoms of their own out of an atom's own token.
-     *
-     * @param atom the atom about to be written
-     * @param expanded how many of its hydrogens are being written as atoms of their own
-     * @return the atom to render in place of {@code atom}
-     */
+    /** Strips the {@code expanded} hydrogens being written as their own atoms out of an atom's token. */
     private Atom asWritten(Atom atom, int expanded)
     {
         if (expanded == 0)
@@ -526,7 +431,7 @@ public final class SmilesWriter
             return atom;
         }
 
-        // each expanded hydrogen becomes a bond, so an inferred count drops by itself and stays inferred
+        // each expanded hydrogen becomes a bond, so an inferred count drops by itself
         OptionalInt hydrogenCount = atom.hydrogenCount().isPresent()
             ? OptionalInt.of(atom.hydrogenCount().getAsInt() - expanded)
             : OptionalInt.empty();
@@ -541,16 +446,10 @@ public final class SmilesWriter
     }
 
     /**
-     * Resolves the chirality to render for an atom, if it is a stereocentre.
+     * Resolves the chirality to render for a stereocentre, reprojected from {@link Molecule}'s fixed neighbour order onto the written order.
      *
-     * <p>{@link Molecule} stores chirality relative to a fixed neighbour order
-     * which may differ from the order neighbours are actually written in here, so this
-     * reprojects the declared chirality onto the written order via {@link Molecule#chiralityOf(Atom, List)}.
-     *
-     * @param atom the atom about to be written
-     * @param arrivingBond the bond traversed to reach {@code atom}, or {@code null} for a root atom
-     * @param branches the bonds to be written as this atom's branches, in emission order
-     * @param expanded how many of {@code atom}'s hydrogens are being written as atoms of their own
+     * @param branches the bonds written as this atom's branches, in emission order
+     * @param expanded how many of {@code atom}'s hydrogens are written as atoms of their own
      * @return the chirality to render, or {@code null} if {@code atom} is not a stereocentre or rendering is disabled
      */
     private Chirality resolveChirality(Atom atom, Bond arrivingBond, List<Bond> branches, int expanded)
@@ -588,12 +487,7 @@ public final class SmilesWriter
         return molecule.chiralityOf(atom, writtenOrder).orElse(null);
     }
 
-    /**
-     * Builds the ring-closure tokens to append after an atom's own token.
-     *
-     * @param atom the atom whose ring-closure tokens are required
-     * @return the pre-formatted ring-closure tokens, in no particular but stable order
-     */
+    /** Builds the pre-formatted ring-closure tokens to append after an atom's own token, in a stable order. */
     private List<String> ringClosureTokens(Atom atom)
     {
         return ringBondsOfAtom.get(atom).stream()
@@ -609,9 +503,8 @@ public final class SmilesWriter
     /**
      * Records where an atom's ring-closure tokens were written, each being one end of a ring bond.
      *
-     * @param atom the atom just written
-     * @param closures its ring-closure tokens, in the order {@link #ringClosureTokens} returned them
-     * @param start where the first of them was written
+     * @param closures the tokens, in the order {@link #ringClosureTokens} returned them
+     * @param start where the first was written
      */
     private void recordRingClosureSpans(Atom atom, List<String> closures, int start)
     {
@@ -625,13 +518,7 @@ public final class SmilesWriter
         }
     }
 
-    /**
-     * Determines the bond symbol to prefix a bond's written form with, if its order
-     * would not already be inferred by default.
-     *
-     * @param bond the bond to be written
-     * @return the bond's symbol, or an empty if its order is the default inferred between its two atoms
-     */
+    /** The symbol to prefix a bond with, or empty if its order is the one its atoms imply. */
     private String bondSymbolPrefix(Bond bond)
     {
         BondDirection direction = directionOf.get(bond);
@@ -644,14 +531,10 @@ public final class SmilesWriter
     }
 
     /**
-     * Like {@link #bondSymbolPrefix}, but for a ring-closure bond specifically: prints the
-     * flipped character at the ring-closing occurrence, so a chain of alternating
-     * {@code '/'}/{@code '\'} characters keeps alternating across the ring closure instead of
-     * resetting: e.g. {@code C/1=C/C=C\C=C/C=C\1}.
+     * Like {@link #bondSymbolPrefix}, but flips the direction at the ring-closing end so alternating
+     * {@code '/'}/{@code '\'} keeps alternating, e.g. {@code C/1=C/C=C\C=C/C=C\1}.
      *
-     * @param bond the ring-closure bond to be written
-     * @param atom the endpoint currently being written: the ring-opening or ring-closing atom
-     * @return the bond's symbol at {@code atom}'s occurrence, or an empty if its order is the default
+     * @param atom the ring-opening or ring-closing endpoint currently being written
      */
     private String ringBondSymbolPrefix(Bond bond, Atom atom)
     {

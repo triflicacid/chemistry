@@ -1,8 +1,6 @@
 package com.ruben.chemistry.charges;
 
-/**
- * What a set of atomic partial charges means.
- */
+/** What a set of atomic partial charges means. */
 public enum ChargeConvention
 {
     /** Mulliken population analysis, which the force field's parameters were fitted with. */

@@ -1,18 +1,17 @@
 package com.ruben.chemistry.util;
 
-/**
- * A union-find over a fixed number of elements, numbered from zero.
- */
+/** A union-find over a fixed number of elements, numbered from zero. */
 public final class DisjointSet
 {
-    /** The parent of each element, which is the element itself at the root of its set. */
+    /** The parent of each element, itself at a root. */
     private final int[] parent;
 
-    /** An upper bound on the height of the tree rooted at each element, used to merge the shorter into the taller. */
+    /** An upper bound on the height of the tree under each element. */
     private final byte[] rank;
 
     /**
-     * @param size the number of elements, each starting in a set of its own
+     * Creates a set with each element in a set of its own.
+     *
      * @throws IllegalArgumentException if {@code size} is negative
      */
     public DisjointSet(int size)
@@ -32,12 +31,10 @@ public final class DisjointSet
     }
 
     /**
-     * Merges the sets containing the two specified elements.
+     * Merges the sets containing the two elements.
      *
-     * @param first the index of the first element whose set should be merged
-     * @param second the index of the second element whose set should be merged
-     * @return {@code true} if two separate sets were merged, or {@code false} if both elements already belonged to the same set
-     * @throws IndexOutOfBoundsException if either element index is outside the range {@code [0, size)}
+     * @return {@code true} if two separate sets were merged
+     * @throws IndexOutOfBoundsException if either element is outside {@code [0, size)}
      */
     public boolean union(int first, int second)
     {
@@ -49,7 +46,7 @@ public final class DisjointSet
             return false;
         }
 
-        // hanging the shorter tree off the taller keeps the taller's height, so neither grows needlessly
+        // hanging the shorter tree off the taller keeps the height down
         if (rank[firstRoot] < rank[secondRoot])
         {
             parent[firstRoot] = secondRoot;
@@ -68,9 +65,8 @@ public final class DisjointSet
     }
 
     /**
-     * @param first the first element
-     * @param second the second element
-     * @return {@code true} if both elements are in the same set
+     * Returns whether both elements are in the same set.
+     *
      * @throws IndexOutOfBoundsException if either element is outside this set
      */
     public boolean areJoined(int first, int second)
@@ -79,8 +75,8 @@ public final class DisjointSet
     }
 
     /**
-     * @param element the element whose set to identify
-     * @return the element representing {@code element}'s set, which is the same for every member
+     * Returns the representative of the element's set.
+     *
      * @throws IndexOutOfBoundsException if {@code element} is outside this set
      */
     public int find(int element)
@@ -96,7 +92,7 @@ public final class DisjointSet
             root = parent[root];
         }
 
-        // point everything on the way at the root, so the next walk from here is a single step
+        // path compression: point everything on the way at the root
         int step = element;
         while (parent[step] != root)
         {

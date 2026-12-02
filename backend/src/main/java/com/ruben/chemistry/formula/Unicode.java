@@ -1,8 +1,6 @@
 package com.ruben.chemistry.formula;
 
-/**
- * Unicode utilities.
- */
+/** Unicode utilities. */
 final class Unicode
 {
     /** Subscript digits 0 to 9. */
@@ -24,28 +22,22 @@ final class Unicode
     {
     }
 
-    /**
-     * @param number the number to render, zero or above
-     * @return {@code number}'s digits as subscripts
-     */
+    /** Renders a number, zero or above, as subscript digits. */
     static String subscript(int number)
     {
         return render(number, SUBSCRIPTS);
     }
 
-    /**
-     * @param number the number to render, zero or above
-     * @return {@code number}'s digits as superscripts
-     */
+    /** Renders a number, zero or above, as superscript digits. */
     static String superscript(int number)
     {
         return render(number, SUPERSCRIPTS);
     }
 
     /**
-     * @param number the number to render, zero or above
-     * @param digits the ten digit characters to render it with, in value order
-     * @return {@code number}'s digits, each swapped for its counterpart in {@code digits}
+     * Swaps each digit of a number for its counterpart in {@code digits}.
+     *
+     * @param digits the ten digit characters, in value order
      */
     private static String render(int number, String digits)
     {

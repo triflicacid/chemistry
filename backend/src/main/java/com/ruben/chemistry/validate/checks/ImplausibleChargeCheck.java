@@ -10,10 +10,7 @@ import com.ruben.chemistry.validate.Rule;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/**
- * Reports {@link Rule#CHARGE_IMPLAUSIBLE}: a charge that would take an atom's outer shell past
- * either end, leaving it either no electrons to bond with or more than the shell holds.
- */
+/** Reports {@link Rule#CHARGE_IMPLAUSIBLE}: a charge that takes an atom's outer shell past empty or full. */
 public final class ImplausibleChargeCheck implements Check
 {
     @Override

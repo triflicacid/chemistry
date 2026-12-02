@@ -133,7 +133,7 @@ class OneElectronIntegralsTest
         {
             for (AngularMomentum angular : AngularMomentum.shell(l))
             {
-                // a power of 2 or more mixes in a lower angular momentum (x^2 holds an s-like r^2 part), which
+                // a power of 2 or more mixes in a lower angular momentum (x^2 holds an s-like r^2 part) that
                 // changes the energy, so only components with each power at most 1 are pure
                 if (angular.lx() > 1 || angular.ly() > 1 || angular.lz() > 1)
                 {
@@ -299,9 +299,7 @@ class OneElectronIntegralsTest
         assertThat(pxTurned).isCloseTo(-py, within(1e-12));
     }
 
-    /**
-     * @return the point turned a quarter of a turn about the z axis, so that x goes to y and y to minus x
-     */
+    /** Returns the point turned a quarter turn about the z axis, so x goes to y and y to minus x. */
     private static Vec3 turn(Vec3 point)
     {
         return new Vec3(-point.y(), point.x(), point.z());

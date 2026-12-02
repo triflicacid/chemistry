@@ -23,67 +23,61 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 
-/**
- * Lays a {@link Depiction} out on a page as a {@link Scene}: shapes and text at pixel coordinates. See
- * {@link SvgRenderer} to write one as SVG.
- */
+/** Lays a {@link Depiction} out on a page as a {@link Scene} of shapes and text at pixel coordinates. */
 public final class SceneRenderer
 {
-    /** The colour of the debug outline around each cell. */
+    /** The debug outline colour of each cell. */
     private static final Colour CELL_OUTLINE = Colour.of("#1c7ed6");
 
-    /** The colour of the debug outline around each fragment. */
+    /** The debug outline colour of each fragment. */
     private static final Colour FRAGMENT_OUTLINE = Colour.of("#e03131");
 
-    /** How wide one character of a symbol is, as a fraction of the font size. */
+    /** The width of one symbol character, as a fraction of the font size. */
     private static final double CHARACTER_WIDTH = 0.62;
 
-    /** How far up a superscript is lifted, as a fraction of the font size. */
+    /** How far a superscript is lifted, as a fraction of the font size. */
     private static final double SUPERSCRIPT_RISE = 0.45;
 
-    /** How far down a subscript is dropped, as a fraction of the font size. */
+    /** How far a subscript is dropped, as a fraction of the font size. */
     private static final double SUBSCRIPT_DROP = 0.2;
 
-    /** How long each dash of an aromatic bond's inner line is, in pixels. */
+    /** The length of each dash of an aromatic bond's inner line, in pixels. */
     private static final double AROMATIC_DASH = 5;
 
-    /** How big the circle inside an aromatic ring is, as a fraction of the distance from its middle to its bonds. */
+    /** The size of an aromatic ring's circle, as a fraction of the distance from its middle to its bonds. */
     private static final double RING_CIRCLE_SIZE = 0.6;
 
-    /** How far along a gradient bond its own atom's colour has given way to the blend. */
+    /** How far along a gradient bond its own atom's colour holds before blending. */
     private static final double GRADIENT_SHOULDER = 0.25;
 
-    /** How far either side of a blend the middle of a gradient bond drifts. */
+    /** How far either side of an even blend the middle of a gradient bond drifts. */
     private static final double GRADIENT_DRIFT = 0.08;
 
-    /** How nearly along one another two bonds have to run before neither closes up against the other. */
+    /** How nearly parallel two bonds must run before neither closes up against the other. */
     private static final double GRAZING = 0.2;
 
-    /** The most a bond carries on past a vertex, as a multiple of what it is closing up against. */
+    /** The furthest a bond carries on past a vertex, as a multiple of what it closes up against. */
     private static final double FURTHEST_REACH = 2;
 
-    /** The depiction being drawn. */
     private final Depiction depiction;
 
-    /** How it should be drawn. */
     private final RenderStyle style;
 
     /** The snapshot the depiction's indices refer to, or {@code null} if not known. */
     private final MoleculeSnapshot snapshot;
 
-    /** How individual atoms and bonds are restyled; only ever has a look for something when there is a snapshot. */
+    /** Restyles atoms and bonds, and only ever does so when there is a snapshot. */
     private final Annotations annotations;
 
-    /** Draws the halos and badges of the annotations. */
     private final AnnotationLayer annotationLayer;
 
-    /** How thick the bond being drawn is, in pixels. */
+    /** The thickness of the bond being drawn, in pixels. */
     private double bondWidth;
 
-    /** How far each atom holds a bond off, in pixels, indexed as the depiction's atoms are. */
+    /** How far each atom holds a bond off, in pixels, by placement index. */
     private final double[] clearances;
 
-    /** The bonds meeting at each atom, indexed as the depiction's atoms are. */
+    /** The bonds meeting at each atom, by placement index. */
     private final Map<Integer, List<BondPlacement>> bondsAt = new HashMap<>();
 
     /** The depiction's extent, which decides where the origin of the drawing goes. */
@@ -95,24 +89,17 @@ public final class SceneRenderer
     /** The middle of a ring each bond is in, in depiction space, keyed by the pair of atoms it joins. */
     private final Map<Long, Point> ringCentres = new HashMap<>();
 
-    /** The bonds, keyed by the pair of atoms they join, of rings drawn with a circle inside, which are drawn as single bonds. */
+    /** The bonds of rings drawn with a circle inside, keyed by atom pair, which are drawn as single. */
     private final Set<Long> circled = new HashSet<>();
 
-    /** The scene being built up. */
     private final SceneBuilder svg;
 
-    /** What the bond being drawn is painted with: a plain colour, or one of the gradients. */
+    /** What the bond being drawn is painted with: a plain colour or a gradient. */
     private String bondPaint;
 
-    /** The cell each part was given, as {minX, minY, maxX, maxY} in depiction space; kept for debugging. */
+    /** The cell of each part as {minX, minY, maxX, maxY} in depiction space, kept for debugging. */
     private final List<double[]> cells = new ArrayList<>();
 
-    /**
-     * @param depiction the depiction to draw
-     * @param style how it should be drawn
-     * @param snapshot the snapshot the depiction's indices refer to, or {@code null} if not known
-     * @param annotations how individual atoms and bonds are restyled
-     */
     private SceneRenderer(Depiction depiction, RenderStyle style, MoleculeSnapshot snapshot, Annotations annotations)
     {
         this.snapshot = snapshot;
@@ -154,12 +141,7 @@ public final class SceneRenderer
         }
     }
 
-    /**
-     * Sets the fragments of a depiction out as the style asks.
-     *
-     * @param local a depiction whose fragments are each centred on the origin
-     * @return the same depiction with the fragments moved apart
-     */
+    /** Sets the fragments of a depiction, each centred on the origin, apart as the style asks. */
     private Depiction arrange(Depiction local)
     {
         int count = local.fragments().size();
@@ -213,9 +195,7 @@ public final class SceneRenderer
     /**
      * Sets fragments out in rows, each row's width shared between its cells by weight.
      *
-     * @param grid the arrangement
-     * @param extent each fragment's extent as {minX, minY, maxX, maxY}, or {@code null} if it has no atoms
-     * @param gap the space between neighbouring cells and rows
+     * @param extent each fragment's {minX, minY, maxX, maxY}, or {@code null} if it has no atoms
      * @return how far to move each fragment, as {dx, dy}
      */
     private double[][] offsetsInRows(FragmentArrangement.Grid grid, double[][] extent, double gap)
@@ -280,9 +260,7 @@ public final class SceneRenderer
     /**
      * Sets fragments out on shared rows and columns, each as big as its widest or tallest fragment.
      *
-     * @param arrangement the arrangement
-     * @param extent each fragment's extent as {minX, minY, maxX, maxY}, or {@code null} if it has no atoms
-     * @param gap the space between neighbouring rows and columns
+     * @param extent each fragment's {minX, minY, maxX, maxY}, or {@code null} if it has no atoms
      * @return how far to move each fragment, as {dx, dy}
      */
     private double[][] offsetsInTracks(FragmentArrangement.Linear arrangement, double[][] extent, double gap)
@@ -347,12 +325,9 @@ public final class SceneRenderer
     }
 
     /**
-     * Sizes a row or column of tracks so each fragment fits the tracks it covers.
+     * Sizes tracks so each fragment fits those it covers.
      *
-     * @param tracks how many tracks there are
-     * @param gap the space between neighbouring tracks
-     * @param items each fragment as {first track, how many it covers, size it needs}
-     * @return how big each track is
+     * @param items each fragment as {first track, tracks covered, size needed}
      */
     private static double[] sizeTracks(int tracks, double gap, List<double[]> items)
     {
@@ -380,20 +355,13 @@ public final class SceneRenderer
         return size;
     }
 
-    /**
-     * @param first one atom's index
-     * @param second another atom's index
-     * @return a key for the pair, whichever way round they are given
-     */
+    /** A key for an atom pair, whichever way round they are given. */
     private static long pairOf(int first, int second)
     {
         return ((long) Math.min(first, second) << Integer.SIZE) | Math.max(first, second);
     }
 
-    /**
-     * @param ring a ring
-     * @return the middle of its atoms, in depiction space
-     */
+    /** The middle of a ring's atoms, in depiction space. */
     private Point centreOf(RingPlacement ring)
     {
         double x = 0;
@@ -406,61 +374,37 @@ public final class SceneRenderer
         return new Point(x / ring.atoms().size(), y / ring.atoms().size());
     }
 
-    /**
-     * Draws a depiction in the default style.
-     *
-     * @param depiction the depiction to draw
-     * @return the scene
-     * @throws NullPointerException if {@code depiction} is {@code null}
-     */
+    /** Draws a depiction in the default style. */
     public static Scene render(Depiction depiction)
     {
         return render(depiction, RenderStyle.defaults());
     }
 
-    /**
-     * Draws a depiction.
-     *
-     * @param depiction the depiction to draw
-     * @param style how it should be drawn
-     * @return the scene
-     */
+    /** Draws a depiction. */
     public static Scene render(Depiction depiction, RenderStyle style)
     {
         return new SceneRenderer(depiction, style, null, Annotations.none()).draw();
     }
 
-    /**
-     * Draws a layout's depiction.
-     *
-     * @param layout the layout to draw
-     * @param style how it should be drawn
-     * @return the scene
-     */
+    /** Draws a layout's depiction. */
     public static Scene render(Structure2D layout, RenderStyle style)
     {
         return render(layout, style, Annotations.none());
     }
 
     /**
-     * Draws a layout's depiction, restyling individual atoms and bonds.
+     * Draws a layout's depiction, restyling atoms and bonds.
      * <p>
-     * Halos are drawn behind the structure and badges on top of it. A hydrogen the depiction made up takes the look of
-     * the atom it is attached to, apart from its badge. With no annotations the scene is the same as without.
+     * Halos go behind the structure and badges on top. A made-up hydrogen takes the look of its atom, apart from its badge.
      *
-     * @param layout the layout to draw
-     * @param style how it should be drawn
-     * @param annotations how to restyle the layout's atoms and bonds, which belong to its snapshot's molecule
-     * @return the scene
+     * @param annotations restyles that belong to the layout's snapshot's molecule
      */
     public static Scene render(Structure2D layout, RenderStyle style, Annotations annotations)
     {
         return new SceneRenderer(layout.depiction(), style, layout.snapshot(), annotations).draw();
     }
 
-    /**
-     * @return the whole scene, bonds first so that atoms sit over the ends of them
-     */
+    /** Draws the scene, bonds first so atoms sit over their ends. */
     private Scene draw()
     {
         style.background().ifPresent(svg::background);
@@ -493,10 +437,7 @@ public final class SceneRenderer
         return svg.build();
     }
 
-    /**
-     * @param atom an atom of the depiction
-     * @return how it is restyled; a hydrogen the depiction made up takes the look of the atom it is on, but not its badge
-     */
+    /** An atom's restyle; a made-up hydrogen takes its atom's look but not its badge. */
     private AtomLook lookOf(AtomPlacement atom)
     {
         if (snapshot == null)
@@ -520,10 +461,7 @@ public final class SceneRenderer
         return AtomLook.NONE;
     }
 
-    /**
-     * @param bond a bond of the depiction
-     * @return how it is restyled; a bond to a hydrogen the depiction made up only takes on its atom's opacity
-     */
+    /** A bond's restyle; a bond to a made-up hydrogen only takes its atom's opacity. */
     private BondLook lookOf(BondPlacement bond)
     {
         if (snapshot == null)
@@ -547,31 +485,24 @@ public final class SceneRenderer
         return look;
     }
 
-    /**
-     * @param atom an atom of the depiction
-     * @return how far a halo around it reaches before it is scaled, in pixels
-     */
+    /** The reach of an atom's halo before scaling, in pixels. */
     private double haloRadiusOf(AtomPlacement atom)
     {
         if (atom.vertex())
         {
-            // a bare vertex has no symbol to surround, so its halo only needs to stand just proud of the bonds' halos
+            // a bare vertex has no symbol, so its halo only stands just proud of the bonds' halos
             return bondHaloWidth() * 0.6;
         }
         return Math.max(clearances[atom.placementIndex()], style.radiusOf(atom.element()));
     }
 
-    /**
-     * @return how thick a bond's halo is before it is scaled, in pixels
-     */
+    /** The thickness of a bond's halo before scaling, in pixels. */
     private double bondHaloWidth()
     {
         return Math.max(style.wedgeWidth(), 3 * style.bondGap());
     }
 
-    /**
-     * Draws the halos of the annotations, which go behind everything else.
-     */
+    /** Draws the halos, behind everything else. */
     private void drawHalos()
     {
         for (BondPlacement bond : depiction.bonds())
@@ -594,10 +525,7 @@ public final class SceneRenderer
         }
     }
 
-    /**
-     * Draws the badges of the annotations, which go on top of everything else: a bond's at its middle, an atom's
-     * up and to the right of it, and a bare vertex's directly over it.
-     */
+    /** Draws the badges on top of everything: a bond's at its middle, an atom's up and right, a bare vertex's over it. */
     private void drawBadges()
     {
         for (BondPlacement bond : depiction.bonds())
@@ -657,11 +585,7 @@ public final class SceneRenderer
         }
     }
 
-    /**
-     * @param box the rectangle to outline, as {minX, minY, maxX, maxY} in depiction space
-     * @param colour the line's colour
-     * @param dashes how long its dashes and the gaps between them are, or nothing for a solid line
-     */
+    /** Outlines a box given as {minX, minY, maxX, maxY} in depiction space, dashed if {@code dashes} are given. */
     private void outline(double[] box, Colour colour, double... dashes)
     {
         double scale = style.bondLength();
@@ -674,28 +598,17 @@ public final class SceneRenderer
         }
     }
 
-    /**
-     * @return how many pixels wide the document is
-     */
     private double width()
     {
         return bounds.width() * style.bondLength() + 2 * (overhang + style.margin());
     }
 
-    /**
-     * @return how many pixels tall the document is
-     */
     private double height()
     {
         return bounds.height() * style.bondLength() + 2 * (overhang + style.margin());
     }
 
-    /**
-     * Turns a point in depiction space into a point on the page.
-     *
-     * @param point where the thing sits in depiction space
-     * @return where it sits on the page, in pixels
-     */
+    /** Converts a point in depiction space to pixels on the page. */
     private Point toPage(Point point)
     {
         double inset = overhang + style.margin();
@@ -704,11 +617,7 @@ public final class SceneRenderer
             (bounds.maxY() - point.y()) * style.bondLength() + inset);
     }
 
-    /**
-     * Draws one bond, held off each of its atoms so that it does not run under a symbol.
-     *
-     * @param bond the bond to draw
-     */
+    /** Draws a bond, held off each atom so it does not run under a symbol. */
     private void drawBond(BondPlacement bond)
     {
         AtomPlacement firstAtom = depiction.atom(bond.first());
@@ -728,7 +637,7 @@ public final class SceneRenderer
         Point end = to.minus(unit.scale(clearances[bond.second()] - reachOf(bond, bond.second(), unit.scale(-1))));
         if (end.minus(start).length() <= 0 || unit.x() * (end.x() - start.x()) + unit.y() * (end.y() - start.y()) <= 0)
         {
-            // The two atoms are so close that their symbols already meet; there is no room for a line.
+            // the symbols already meet, so there is no room for a line
             return;
         }
 
@@ -758,15 +667,7 @@ public final class SceneRenderer
         }
     }
 
-    /**
-     * Opens the group a bond is drawn in, which says which bond of the molecule it is, and lays an
-     * invisible, wider line along it so that it is easy to click.
-     *
-     * @param bond the bond being drawn
-     * @param start where the line begins, in pixels
-     * @param end where the line ends, in pixels
-     * @param look how the bond is restyled
-     */
+    /** Opens a bond's group, naming its bond, with a wider invisible line along it to click. */
     private void openBond(BondPlacement bond, Point start, Point end, BondLook look)
     {
         Element.Group group = svg.group().cssClass("bond");
@@ -785,11 +686,7 @@ public final class SceneRenderer
             .roundCaps();
     }
 
-    /**
-     * Draws the circle inside an aromatic ring.
-     *
-     * @param ring the ring
-     */
+    /** Draws the circle inside an aromatic ring. */
     private void drawRingCircle(RingPlacement ring)
     {
         Point middle = toPage(centreOf(ring));
@@ -807,11 +704,7 @@ public final class SceneRenderer
             .fill("none").stroke(style.bondColour()).strokeWidth(style.bondWidth());
     }
 
-    /**
-     * @param bond a bond
-     * @return the order to draw it with, which is single where a circle inside its ring stands for the aromaticity,
-     * or where the bond lies outside every ring (as between the rings of biphenyl) and so cannot be delocalised
-     */
+    /** The order to draw a bond with, single where a ring's circle or a bond outside every ring means no delocalisation. */
     private BondOrder orderOf(BondPlacement bond)
     {
         if (bond.order() != BondOrder.AROMATIC)
@@ -823,18 +716,12 @@ public final class SceneRenderer
     }
 
     /**
-     * Works out what a bond is painted with: the one bond colour, or, where a gradient was asked
-     * for, a run from the colour of the atom at one end to the colour of the atom at the other.
+     * What a bond is painted with: the bond colour, or with a gradient a run between its end atoms' colours.
      * <p>
-     * The gradient turns quickly over the quarter nearest each end and then sits nearly still
-     * across the middle half, so that each end reads as its own element while the bond as a whole
-     * still looks of a piece.
+     * The gradient turns quickly over the quarter nearest each end and sits nearly still across the middle half.
      *
-     * @param firstAtom the atom the bond starts at
-     * @param secondAtom the atom the bond ends at
      * @param start where the line begins, in pixels
      * @param end where the line ends, in pixels
-     * @return a paint to hand to {@code stroke} or {@code fill}
      */
     private String paintFor(AtomPlacement firstAtom, AtomPlacement secondAtom, Point start, Point end)
     {
@@ -847,22 +734,14 @@ public final class SceneRenderer
         Colour to = style.colourOf(secondAtom.element());
         if (from.equals(to))
         {
-            // Both ends agree, so a gradient would only be a longer way of writing one colour.
+            // both ends agree, so a gradient would only be a longer way of writing one colour
             return from.hex();
         }
 
         return gradient(from, to, start, end);
     }
 
-    /**
-     * Writes a gradient running the length of one bond, and names it.
-     *
-     * @param from the colour at the start
-     * @param to the colour at the end
-     * @param start where the line begins, in pixels
-     * @param end where the line ends, in pixels
-     * @return a reference to it, for {@code stroke} or {@code fill}
-     */
+    /** Writes a gradient along one bond and returns a reference to it, in pixels. */
     private String gradient(Colour from, Colour to, Point start, Point end)
     {
         return svg.linearGradient("bond", start, end, List.of(
@@ -873,12 +752,9 @@ public final class SceneRenderer
     }
 
     /**
-     * Works out how far a bond carries on past a bare vertex.
+     * How far a bond carries on past a bare vertex, in pixels.
      *
-     * @param bond the bond being drawn
-     * @param atom the end of it to look at
-     * @param outwards the direction the bond runs in, away from {@code atom}, of unit length
-     * @return how many pixels past the atom the bond should carry on
+     * @param outwards the unit direction the bond runs, away from {@code atom}
      */
     private double reachOf(BondPlacement bond, int atom, Point outwards)
     {
@@ -910,7 +786,7 @@ public final class SceneRenderer
             double across = Math.abs(outwards.cross(away.scale(1 / length)));
             if (across < GRAZING)
             {
-                // the two run so nearly along one another that their lines are already side by side
+                // the two run so nearly parallel that their lines are already side by side
                 continue;
             }
             reach = Math.max(reach, Math.min(half / across, FURTHEST_REACH * half));
@@ -918,10 +794,7 @@ public final class SceneRenderer
         return reach;
     }
 
-    /**
-     * @param bond a bond
-     * @return how far its outermost line strays from its middle, in pixels, or {@code 0}
-     */
+    /** How far a bond's outermost line strays from its middle, in pixels, or {@code 0}. */
     private double strayOf(BondPlacement bond)
     {
         if (bond.style().isStereo())
@@ -939,10 +812,7 @@ public final class SceneRenderer
     /**
      * Draws a bond as the one to four parallel lines its order calls for.
      *
-     * @param start where the line begins, in pixels
-     * @param end where the line ends, in pixels
-     * @param unit the direction it runs in, of unit length
-     * @param bond the bond being drawn
+     * @param unit the unit direction it runs in
      */
     private void drawPlain(Point start, Point end, Point unit, BondPlacement bond)
     {
@@ -977,10 +847,8 @@ public final class SceneRenderer
     /**
      * Draws several copies of one line, each shifted sideways.
      *
-     * @param start where the line begins, in pixels
-     * @param end where the line ends, in pixels
-     * @param across the sideways direction, of unit length
-     * @param offsets how far sideways to shift each copy, in pixels
+     * @param across the unit sideways direction
+     * @param offsets the shift of each copy, in pixels
      */
     private void parallels(Point start, Point end, Point across, double... offsets)
     {
@@ -994,9 +862,7 @@ public final class SceneRenderer
     /**
      * Draws a bond coming out of the page, as a triangle widening away from its stereocentre.
      *
-     * @param start the narrow end, at the stereocentre, in pixels
-     * @param end the wide end, in pixels
-     * @param unit the direction it runs in, of unit length
+     * @param start the narrow end, at the stereocentre
      */
     private void drawWedge(Point start, Point end, Point unit)
     {
@@ -1011,9 +877,7 @@ public final class SceneRenderer
     /**
      * Draws a bond going into the page, as a ladder of marks widening away from its stereocentre.
      *
-     * @param start the narrow end, at the stereocentre, in pixels
-     * @param end the wide end, in pixels
-     * @param unit the direction it runs in, of unit length
+     * @param start the narrow end, at the stereocentre
      */
     private void drawHash(Point start, Point end, Point unit)
     {
@@ -1023,7 +887,7 @@ public final class SceneRenderer
 
         for (int mark = 0; mark <= marks; mark++)
         {
-            // The first mark sits on the stereocentre itself, so it is drawn as a point rather than a line.
+            // the first mark sits on the stereocentre, so it is a point rather than a line
             double fraction = (double) mark / marks;
             Point centre = start.plus(unit.scale(length * fraction));
             Point half = across.scale(style.wedgeWidth() * fraction / 2);
@@ -1035,13 +899,7 @@ public final class SceneRenderer
         }
     }
 
-    /**
-     * Writes one straight line in the bond colour.
-     *
-     * @param from where it begins, in pixels
-     * @param to where it ends, in pixels
-     * @param dashed whether to break it up, as the inner line of an aromatic bond is
-     */
+    /** Writes one straight line in the bond colour, dashed as an aromatic bond's inner line is. */
     private void line(Point from, Point to, boolean dashed)
     {
         Element.Line line = svg.line(from, to).stroke(bondPaint).strokeWidth(bondWidth).roundCaps();
@@ -1051,11 +909,7 @@ public final class SceneRenderer
         }
     }
 
-    /**
-     * Draws one atom, either as its symbol or as a ball.
-     *
-     * @param atom the atom to draw
-     */
+    /** Draws an atom as its symbol or a ball. */
     private void drawAtom(AtomPlacement atom)
     {
         AtomLook look = lookOf(atom);
@@ -1075,7 +929,7 @@ public final class SceneRenderer
         }
         else if (!atom.vertex())
         {
-            // a bare vertex is the corner its bonds already draw, so there is nothing to write
+            // a bare vertex is the corner its bonds draw, so there is nothing to write
             drawLabel(atom, look);
         }
 
@@ -1085,19 +939,13 @@ public final class SceneRenderer
         }
     }
 
-    /**
-     * Opens the group an atom is drawn in, which says which atom of the molecule it is, and lays an
-     * invisible disc over it so that it is easy to click, even where it is a bare vertex.
-     *
-     * @param atom the atom being drawn
-     * @param look how the atom is restyled
-     */
+    /** Opens an atom's group, naming its atom, with an invisible disc over it to click, even on a bare vertex. */
     private void openAtom(AtomPlacement atom, AtomLook look)
     {
         Point centre = toPage(atom.position());
 
         Element.Group group = svg.group().cssClass("atom");
-        // parts the drawing added have no index into the molecule, so they say what they are themselves
+        // parts the drawing added have no molecule index, so they say what they are
         if (atom.sourceAtom().isPresent())
         {
             group.attribute("data-atom", String.valueOf(atom.sourceAtom().getAsInt()));
@@ -1111,12 +959,7 @@ public final class SceneRenderer
         svg.circle(centre, Math.max(clearances[atom.placementIndex()], style.radiusOf(atom.element()))).fill("transparent");
     }
 
-    /**
-     * Draws an atom as a ball in its own colour, outlined so that a white hydrogen still shows up.
-     *
-     * @param atom the atom to draw
-     * @param look how the atom is restyled
-     */
+    /** Draws an atom as a ball in its own colour, outlined so a white hydrogen shows up. */
     private void drawCircle(AtomPlacement atom, AtomLook look)
     {
         svg.circle(toPage(atom.position()), style.radiusOf(atom.element()))
@@ -1126,14 +969,9 @@ public final class SceneRenderer
     }
 
     /**
-     * Draws an atom as its symbol in its own colour, with its mass number above and before it, the
-     * hydrogens gathered into it written after it, and its charge above and after that.
+     * Draws an atom as its symbol with mass number above and before, hydrogens after, and charge above and after that.
      * <p>
-     * The symbol is outlined in the background's stead, which is what keeps a white hydrogen
-     * readable on a white page.
-     *
-     * @param atom the atom to draw
-     * @param look how the atom is restyled
+     * The symbol is outlined in the background colour, which keeps a white hydrogen readable on a white page.
      */
     private void drawLabel(AtomPlacement atom, AtomLook look)
     {
@@ -1152,7 +990,7 @@ public final class SceneRenderer
         List<Run> runs = runsOf(atom);
         if (runs.size() == 1)
         {
-            // one plain run needs no mark-up of its own, which keeps a simple label simple
+            // one plain run needs no mark-up, which keeps a simple label simple
             label.content(runs.getFirst().text());
         }
         else
@@ -1168,12 +1006,7 @@ public final class SceneRenderer
         }
     }
 
-    /**
-     * Breaks a label into the pieces it is written in, in the order they are written.
-     *
-     * @param atom the atom to write
-     * @return its mass number, symbol, hydrogens and charge, as far as each applies
-     */
+    /** Breaks a label into its pieces in written order: mass number, symbol, hydrogens and charge, as each applies. */
     private List<Run> runsOf(AtomPlacement atom)
     {
         double superscript = -style.fontSize() * SUPERSCRIPT_RISE;
@@ -1201,20 +1034,16 @@ public final class SceneRenderer
     }
 
     /**
-     * One piece of a label, written in one go.
+     * One piece of a label.
      *
-     * @param text what it says
-     * @param scale how big it is written, as a fraction of the font size
-     * @param rise how far it sits off the line, in pixels, negative being upwards
+     * @param scale its size as a fraction of the font size
+     * @param rise its offset from the line in pixels, negative being upwards
      */
     private record Run(String text, double scale, double rise)
     {
     }
 
-    /**
-     * @param charge a net formal charge, which is never zero here
-     * @return how it is written beside a symbol, e.g. {@code "+"}, {@code "2-"}
-     */
+    /** How a non-zero net charge is written beside a symbol, such as {@code "+"} or {@code "2-"}. */
     private static String chargeOf(int charge)
     {
         String sign = charge > 0 ? "+" : "-";
@@ -1222,13 +1051,7 @@ public final class SceneRenderer
         return size == 1 ? sign : size + sign;
     }
 
-    /**
-     * Measures a label as it is actually written, superscripts and all, since the whole run is
-     * centred on the atom and so a mass number pushes the symbol aside rather than overhanging it.
-     *
-     * @param atom the atom to measure
-     * @return how many pixels wide its label is
-     */
+    /** Measures a label as written in pixels; the run is centred, so a mass number pushes the symbol aside. */
     private double labelWidthOf(AtomPlacement atom)
     {
         double characters = 0;
@@ -1239,10 +1062,7 @@ public final class SceneRenderer
         return CHARACTER_WIDTH * style.fontSize() * characters;
     }
 
-    /**
-     * @param atom the atom to measure
-     * @return how many pixels of clear space it wants around it
-     */
+    /** The clear space an atom wants around it, in pixels. */
     private double clearanceOf(AtomPlacement atom)
     {
         if (style.atomShape() == AtomShape.CIRCLE)
@@ -1251,7 +1071,7 @@ public final class SceneRenderer
         }
         if (atom.vertex())
         {
-            // bonds have to meet at a bare vertex, since the corner they make is all that marks it
+            // a bare vertex needs bonds to meet, as the corner they make is all that marks it
             return 0;
         }
         return Math.max(labelWidthOf(atom) / 2, style.fontSize() / 2) + style.labelPadding();

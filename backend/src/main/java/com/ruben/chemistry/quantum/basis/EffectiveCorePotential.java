@@ -3,12 +3,11 @@ package com.ruben.chemistry.quantum.basis;
 import java.util.List;
 
 /**
- * A semilocal effective core potential, which stands in for the innermost electrons of an atom.
+ * A semilocal effective core potential standing in for an atom's innermost electrons.
  *
- * @param coreElectrons how many electrons the potential replaces
- * @param maxAngularMomentum the highest angular momentum {@code L} the potential has a channel for
- * @param local the local channel, with angular momentum {@code L}
- * @param projectors the semilocal channels for angular momentum {@code 0} up to {@code L - 1}, in that order
+ * @param maxAngularMomentum the highest angular momentum {@code L} with a channel
+ * @param local the channel with angular momentum {@code L}
+ * @param projectors the semilocal channels for angular momentum {@code 0} to {@code L - 1}, in order
  */
 public record EffectiveCorePotential(int coreElectrons, int maxAngularMomentum, EcpChannel local, List<EcpChannel> projectors)
 {

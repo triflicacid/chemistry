@@ -1,8 +1,6 @@
 package com.ruben.chemistry.render;
 
-/**
- * Where a part sits horizontally within the cell.
- */
+/** Where a part sits horizontally within its cell. */
 public enum CellAlignment
 {
     /** Against the cell's left edge. */
@@ -21,9 +19,7 @@ public enum CellAlignment
         this.fraction = fraction;
     }
 
-    /**
-     * @return how far across the spare room in a cell the part is pushed, from 0 (left) to 1 (right)
-     */
+    /** How far across the spare room in a cell the part is pushed, from 0 (left) to 1 (right). */
     public double fraction()
     {
         return fraction;

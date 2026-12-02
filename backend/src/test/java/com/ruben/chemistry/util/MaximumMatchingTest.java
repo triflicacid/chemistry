@@ -97,20 +97,13 @@ class MaximumMatchingTest
         assertMutual(matching);
     }
 
-    /**
-     * @param matching a matching
-     * @return how many vertices it leaves unmatched
-     */
+    /** Returns how many vertices the matching leaves unmatched. */
     private static int unmatched(int[] matching)
     {
         return (int) Arrays.stream(matching).filter(partner -> partner == -1).count();
     }
 
-    /**
-     * Checks that each matched vertex is matched to one that is matched back to it.
-     *
-     * @param matching a matching
-     */
+    /** Checks that each matched vertex is matched to one that is matched back to it. */
     private static void assertMutual(int[] matching)
     {
         for (int vertex = 0; vertex < matching.length; vertex++)
@@ -122,11 +115,7 @@ class MaximumMatchingTest
         }
     }
 
-    /**
-     * @param order how many vertices the graph has
-     * @param edges the edges, as pairs of vertex indices
-     * @return the graph as each vertex's neighbours
-     */
+    /** Returns the graph as each vertex's neighbours, given its edges as pairs of vertex indices. */
     private static List<List<Integer>> graph(int order, int... edges)
     {
         List<List<Integer>> neighbours = new ArrayList<>();

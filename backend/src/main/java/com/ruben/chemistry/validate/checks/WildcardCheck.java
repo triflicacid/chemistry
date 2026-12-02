@@ -12,8 +12,7 @@ import java.util.function.Consumer;
 
 /**
  * Reports what a wildcard atom is doing in a structure: {@link Rule#ELEMENT_WILDCARD_IN_MOLECULE},
- * and then {@link Rule#ISOTOPE_ON_WILDCARD}, {@link Rule#CHARGE_ON_WILDCARD} and
- * {@link Rule#HYDROGENS_ON_WILDCARD} for anything written on it.
+ * {@link Rule#ISOTOPE_ON_WILDCARD}, {@link Rule#CHARGE_ON_WILDCARD} and {@link Rule#HYDROGENS_ON_WILDCARD}.
  */
 public final class WildcardCheck implements Check
 {

@@ -64,10 +64,6 @@ final class DepictGallery
     {
     }
 
-    /**
-     * @param args the list to draw from, followed by any options
-     * @throws IOException if the list cannot be read or the drawings cannot be written
-     */
     public static void main(String[] args) throws IOException
     {
         try
@@ -113,10 +109,8 @@ final class DepictGallery
     }
 
     /**
-     * Reads a list of molecules.
+     * Reads a list of molecules in the order it names them.
      *
-     * @param text the list, of {@code name,smiles} lines
-     * @return the molecules it names, in the order it names them
      * @throws IllegalArgumentException if a line names no molecule, or a name is used twice
      */
     static List<Entry> read(String text)
@@ -167,10 +161,7 @@ final class DepictGallery
         return entries;
     }
 
-    /**
-     * @param text the classes column of a line, with classes divided by {@value #CLASS_SEPARATOR}
-     * @return the distinct classes it names, lower-cased, in the order given
-     */
+    /** Returns the distinct classes the column names, lower-cased, in the order given. */
     private static List<String> classesOf(String text)
     {
         Set<String> classes = new LinkedHashSet<>();
@@ -185,13 +176,7 @@ final class DepictGallery
         return List.copyOf(classes);
     }
 
-    /**
-     * Draws every molecule, keeping going past any it cannot draw.
-     *
-     * @param entries the molecules to draw
-     * @param options how to draw them
-     * @return what became of each, in the order given
-     */
+    /** Draws every molecule, keeping going past any it cannot draw. */
     static List<Drawing> draw(List<Entry> entries, CliOptions options)
     {
         List<Drawing> drawings = new ArrayList<>();
@@ -214,13 +199,7 @@ final class DepictGallery
         return drawings;
     }
 
-    /**
-     * Writes every drawing, and a contact sheet gathering them.
-     *
-     * @param drawings what became of each molecule
-     * @param directory where to write them
-     * @throws IOException if they cannot be written
-     */
+    /** Writes every drawing, and a contact sheet gathering them. */
     static void write(List<Drawing> drawings, Path directory) throws IOException
     {
         Files.createDirectories(directory);
@@ -235,16 +214,13 @@ final class DepictGallery
         Files.writeString(directory.resolve(CONTACT_SHEET), contactSheet(drawings), StandardCharsets.UTF_8);
     }
 
-    /**
-     * @param name what a molecule is called
-     * @return the file its drawing goes in
-     */
+    /** Returns the file a molecule's drawing goes in. */
     static String fileNameOf(String name)
     {
         StringBuilder safe = new StringBuilder(name.length());
         for (char letter : name.toCharArray())
         {
-            // Anything that might mean something to a shell or a file system becomes a dash.
+            // anything a shell or file system might act on becomes a dash
             safe.append(Character.isLetterOrDigit(letter) || letter == '-' || letter == '_' || letter == '.'
                     ? letter
                     : '-');
@@ -252,10 +228,7 @@ final class DepictGallery
         return safe + ".svg";
     }
 
-    /**
-     * @param drawings what became of each molecule
-     * @return a page showing every drawing beside the molecule it came from
-     */
+    /** Returns a page showing every drawing beside the molecule it came from. */
     private static String contactSheet(List<Drawing> drawings)
     {
         StringBuilder page = new StringBuilder();
@@ -375,10 +348,7 @@ final class DepictGallery
                 """).toString();
     }
 
-    /**
-     * @param text what to write into the page
-     * @return it, with any markup it holds made harmless
-     */
+    /** Returns the text with any markup it holds made harmless. */
     private static String escape(String text)
     {
         return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
@@ -387,10 +357,9 @@ final class DepictGallery
     /**
      * One molecule the list names.
      *
-     * @param name what it is called, which names its file too
-     * @param smiles the molecule, written in SMILES
-     * @param classes the classes it belongs to, such as {@code ring}, lower-cased
-     * @param layout how its parts are arranged, as {@code --layout} takes it, or empty to use the command's
+     * @param name also names its file
+     * @param classes lower-cased
+     * @param layout as {@code --layout} takes it, or empty to use the command's
      */
     record Entry(String name, String smiles, List<String> classes, String layout)
     {
@@ -399,15 +368,11 @@ final class DepictGallery
     /**
      * What became of one molecule.
      *
-     * @param entry the molecule it was drawn from
-     * @param document the SVG document, or {@code null} where it could not be drawn
-     * @param complaint why it could not be drawn, or {@code null} where it was
+     * @param document {@code null} where it could not be drawn
+     * @param complaint {@code null} where it was drawn
      */
     record Drawing(Entry entry, String document, String complaint)
     {
-        /**
-         * @return whether the molecule could not be drawn
-         */
         boolean failed()
         {
             return document == null;

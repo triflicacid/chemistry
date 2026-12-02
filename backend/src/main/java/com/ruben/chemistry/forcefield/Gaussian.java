@@ -6,9 +6,6 @@ import static com.ruben.chemistry.forcefield.Validation.finite;
  * One normalised spherical Gaussian density component.
  *
  * @param atomIndex the index of the atom the Gaussian is centred on
- * @param x the x coordinate of the centre
- * @param y the y coordinate of the centre
- * @param z the z coordinate of the centre
  * @param population the number of electrons the Gaussian holds
  * @param exponent the Gaussian exponent, which must be positive
  */

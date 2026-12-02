@@ -11,9 +11,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Supplier;
 
-/**
- * A basis set for a range of elements.
- */
+/** A basis set for a range of elements. */
 public final class BasisLibrary
 {
     private static final String CEP_31G_RESOURCE = "/basis/sbkjc-vdz.gbs";
@@ -25,45 +23,33 @@ public final class BasisLibrary
         this.elements = Map.copyOf(elements);
     }
 
-    /**
-     * @param text a basis set in Gaussian94 format
-     * @return a library holding every element in {@code text}
-     * @throws IllegalArgumentException if the text is malformed
-     */
+    /** Parses a library from Gaussian94 text. */
     public static BasisLibrary parse(String text)
     {
         return new BasisLibrary(BasisSetParser.parse(text));
     }
 
-    /**
-     * @return CEP-31G valence basis and effective core potentials
-     * @throws UncheckedIOException if the bundled file is missing or unreadable
-     */
+    /** Loads the bundled CEP-31G valence basis and effective core potentials. */
     public static BasisLibrary cep31g()
     {
         return Cep31g.INSTANCE.get();
     }
 
-    /**
-     * @param symbol an element symbol
-     * @return whether the library has a basis for the element
-     */
+    /** Returns whether the library has a basis for the element. */
     public boolean supports(String symbol)
     {
         return elements.containsKey(symbol);
     }
 
-    /**
-     * @return the symbols of every supported element in alphabetical order
-     */
+    /** Returns the supported element symbols in alphabetical order. */
     public Set<String> symbols()
     {
         return new TreeSet<>(elements.keySet());
     }
 
     /**
-     * @param symbol an element symbol in standard capitalisation
-     * @return the element's basis and core potential
+     * Returns the element's basis and core potential.
+     *
      * @throws IllegalArgumentException if the element is not supported
      */
     public ElementBasis element(String symbol)

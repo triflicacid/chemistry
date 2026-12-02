@@ -2,17 +2,15 @@ package com.ruben.chemistry.util;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * Guards against multiple calls: throws an {@link IllegalStateException} if called more than once.
- * Thread-safe.
- */
+/** A thread-safe guard that allows only one call. */
 public class CallGuard
 {
     private final AtomicBoolean called = new AtomicBoolean(false);
 
     /**
-     * Call the guard.
-     * @throws IllegalStateException If the guard has been called before.
+     * Calls the guard.
+     *
+     * @throws IllegalStateException if it has been called before
      */
     public void call()
     {
@@ -22,18 +20,12 @@ public class CallGuard
         }
     }
 
-    /**
-     * Try to call the guard. This counts as a successful call if possible.
-     * @return {@code true} if successful, {@code false} otherwise.
-     */
+    /** Calls the guard unless it has been called, returning whether it succeeded. */
     public boolean tryCall()
     {
         return called.compareAndSet(false, true);
     }
 
-    /**
-     * @return Whether this guard has been called.
-     */
     public boolean wasCalled()
     {
         return called.get();

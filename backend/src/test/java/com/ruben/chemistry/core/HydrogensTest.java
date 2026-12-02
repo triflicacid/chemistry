@@ -185,8 +185,7 @@ class HydrogensTest
 
                 Molecule atoms = Hydrogens.asAtoms(molecule);
 
-                // the centre has three bonds, so its hydrogen crosses three of them to reach
-                // the end of the order: an odd permutation, which turns the parity over
+                // the centre's hydrogen crosses its three bonds to reach the end of the order, an odd permutation
                 assertThat(atoms.chiralityOf(atoms.atoms().getFirst())).contains(Chirality.CLOCKWISE);
             }
 
@@ -532,8 +531,7 @@ class HydrogensTest
                 Atom cl = Atom.organic("Cl");
                 Atom hydrogen = Atom.organic("H");
 
-                // ca's hydrogen is bonded before its fluorine, so ca is measured from the
-                // hydrogen until that becomes a count and the fluorine takes over
+                // ca is measured from its hydrogen until that becomes a count, then from its fluorine
                 Molecule molecule = new Molecule.Builder()
                     .addAtoms(ca, cb, f, cl, hydrogen)
                     .addBond(ca, hydrogen, BondOrder.SINGLE)
@@ -551,24 +549,13 @@ class HydrogensTest
         }
     }
 
-    /**
-     * @param molecule a molecule holding the bond
-     * @param atom one endpoint
-     * @param other the other endpoint
-     * @return the bond between them
-     */
     private static Bond bondBetween(Molecule molecule, Atom atom, Atom other)
     {
         return molecule.bondBetween(atom, other)
             .orElseThrow(() -> new AssertionError("No bond found between " + atom + " and " + other));
     }
 
-    /**
-     * @param molecule a molecule holding the atom
-     * @param atom one of its atoms
-     * @return {@code atom}'s bonds with the one to its hydrogen leading, which is where a counted hydrogen sits
-     *     in the order a chirality is declared against
-     */
+    /** Returns an atom's bonds with the one to its hydrogen leading, where a counted hydrogen sits in the declared order. */
     private static List<NeighbourReference> hydrogenLeading(Molecule molecule, Atom atom)
     {
         List<NeighbourReference> leading = new ArrayList<>();

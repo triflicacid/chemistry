@@ -11,9 +11,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Says where the camera is.
- */
+/** Says where the camera is. */
 public final class CameraInfo
 {
     /** The height of the strip, in pixels. */
@@ -43,10 +41,7 @@ public final class CameraInfo
         return number(vector.x()) + "," + number(vector.y()) + "," + number(vector.z());
     }
 
-    /**
-     * @param camera a camera
-     * @return the render3d arguments that reproduce its view
-     */
+    /** The render3d arguments that reproduce the camera's view. */
     public static String command(Camera camera)
     {
         return "--camera=" + vector(camera.eye()) + " --look-at=" + vector(camera.target())
@@ -65,7 +60,7 @@ public final class CameraInfo
         return lines;
     }
 
-    /** Notes the camera on the picture's root, so that anything reading the SVG can recover it. */
+    /** Notes the camera on the picture's root, so anything reading the SVG can recover it. */
     static void annotate(SceneBuilder scene, Camera camera)
     {
         scene.attribute("data-camera-eye", vector(camera.eye()));
@@ -110,7 +105,7 @@ public final class CameraInfo
         scene.close();
     }
 
-    /** One axis of the gizmo; an arrow pointing away from the viewer is drawn fainter. */
+    /** One axis of the gizmo, drawn fainter when it points away from the viewer. */
     private static void arrow(SceneBuilder scene, int axis, Point centre, Vec3 view)
     {
         Colour colour = COLOURS[axis];

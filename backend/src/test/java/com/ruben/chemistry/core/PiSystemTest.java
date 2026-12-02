@@ -61,10 +61,7 @@ class PiSystemTest
         }
     }
 
-    /**
-     * A system of rings fused into one plane, where the circuit the electrons run around is the
-     * system's rim rather than any one ring.
-     */
+    /** A system of rings fused into one plane, counted around its rim rather than any one ring. */
     @Nested
     class FusedSystems
     {
@@ -101,8 +98,7 @@ class PiSystemTest
         @Test
         void counts_four_n_around_the_rim_rather_than_the_whole_system()
         {
-            // pyrene and coronene hold 4n electrons in all, two and six of their atoms lying inside
-            // the rim. The rim is the circuit the rule counts, and it holds 4n+2: fourteen and eighteen
+            // pyrene and coronene hold 4n electrons in all, but their rims hold 4n+2: fourteen and eighteen
             assertSystem("c1cc2ccc3cccc4ccc(c1)c2c34", 16, 4, 16, PiSystem.Aromaticity.AROMATIC);
             assertThat(systemOf("c1cc2ccc3cccc4ccc(c1)c2c34").rimElectrons()).hasValue(14);
 
@@ -114,8 +110,7 @@ class PiSystemTest
         @Test
         void leaves_a_rim_that_is_no_single_circuit_to_its_assignment()
         {
-            // acenaphthylene's rim runs through eleven of its twelve atoms, the twelfth lying inside,
-            // and eleven is neither 4n nor 4n+2; a count that decides nothing takes nothing away
+            // the rim holds eleven of twelve atoms, neither 4n nor 4n+2, so the count decides nothing
             assertSystem("C1=Cc2cccc3cccc1c23", 12, 3, 12, PiSystem.Aromaticity.AROMATIC);
             assertSystem("c1ccc2c(c1)-c1cccc3cccc2c13", 16, 4, 16, PiSystem.Aromaticity.AROMATIC);
         }
@@ -130,8 +125,7 @@ class PiSystemTest
         @Test
         void takes_a_saturated_ring_out_and_leaves_the_rest()
         {
-            // indane and tetralin: the methylenes break the conjugation, so benzene's six atoms are
-            // the system and the ring they belong to is in none
+            // the methylenes break the conjugation, so benzene is the system and its ring is in none
             assertSystem("C1Cc2ccccc2C1", 6, 1, 6, PiSystem.Aromaticity.AROMATIC);
             assertSystem("C1CCc2ccccc2C1", 6, 1, 6, PiSystem.Aromaticity.AROMATIC);
         }
@@ -172,10 +166,7 @@ class PiSystemTest
         @Test
         void follows_where_a_charge_is_written_in_an_alternant_system()
         {
-            // phenalenyl's thirteen atoms fall into two classes of seven and six, and pairing off the
-            // other twelve needs six of each, so the anion has an assignment only where the charge is
-            // written on one of the seven. The electron count is fourteen either way: delocalised
-            // charge is the one thing this notation cannot say
+            // the anion pairs off only where the charge is on the seven-atom class; the count is fourteen either way
             assertThat(systemOf("c1[cH-]c2cccc3cccc(c1)c23").isKekulisable()).isTrue();
             assertThat(systemOf("[cH-]1cc2cccc3cccc(c1)c23").isKekulisable()).isFalse();
             assertThat(electronsOf("[cH-]1cc2cccc3cccc(c1)c23")).containsExactly(14);
@@ -196,8 +187,7 @@ class PiSystemTest
         @Test
         void finds_no_system_through_a_spiro_atom()
         {
-            // a spiro atom holds four sigma bonds, so no pi system runs around either of its rings,
-            // and rings sharing it alone are never joined into one
+            // a spiro atom holds four sigma bonds, so neither ring has a pi system and they never join
             assertThat(systemsOf("C1=CC2(C=C1)C=CC=C2")).isEmpty();
         }
 
@@ -242,15 +232,7 @@ class PiSystemTest
         }
     }
 
-    /**
-     * Checks a molecule's only π system.
-     *
-     * @param smiles the molecule as SMILES
-     * @param atoms how many atoms the system should hold
-     * @param rings how many rings should have fused into it
-     * @param piElectrons the electrons it should count over all of them
-     * @param aromaticity what it should amount to
-     */
+    /** Checks a molecule's only π system holds the expected atoms, rings, electrons and aromaticity. */
     private static void assertSystem(String smiles, int atoms, int rings, int piElectrons,
         PiSystem.Aromaticity aromaticity)
     {
@@ -262,10 +244,6 @@ class PiSystemTest
         assertThat(system.aromaticity()).as("%s aromaticity", smiles).isEqualTo(aromaticity);
     }
 
-    /**
-     * @param smiles a molecule as SMILES
-     * @return its only π system
-     */
     private static PiSystem systemOf(String smiles)
     {
         List<PiSystem> systems = systemsOf(smiles);
@@ -288,11 +266,7 @@ class PiSystemTest
         return systemsOf(smiles).stream().map(PiSystem::aromaticity).toList();
     }
 
-    /**
-     * @param smiles a molecule as SMILES
-     * @return what each of its atoms lends a π system, in the molecule's own order, and null for
-     *     an atom that could join none
-     */
+    /** Returns what each atom lends a π system, in molecule order, with null for an atom that could join none. */
     private static List<Integer> lentBy(String smiles)
     {
         Molecule molecule = Molecule.fromSmiles(smiles);

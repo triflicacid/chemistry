@@ -8,19 +8,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * One molecule as it was written, and where each of its atoms and bonds was written in it.
+ * A molecule as written, with where each atom and bond appears in it.
  *
- * @param smiles the notation
- * @param atomSpans where each atom is written in it, by atom reference
- * @param bondSpans where each bond is written in it, by bond reference, one span per end that wrote a symbol and an empty list for a bond written with none
+ * @param bondSpans one span per bond end that wrote a symbol, empty for a bond written with none
  */
 public record Notation(String smiles, Map<Atom, Span> atomSpans, Map<Bond, List<Span>> bondSpans)
 {
-    /**
-     * @param bond a bond of the molecule this was written for
-     * @return the symbols written for it, in the order the ends were written, each stripped of the
-     *     ring-closure digits that may follow it and empty where that end wrote none
-     */
+    /** Returns the bond's symbols in written order, without ring-closure digits, empty where an end wrote none. */
     public List<String> symbolsOf(Bond bond)
     {
         return bondSpans.getOrDefault(bond, List.of()).stream()
@@ -28,10 +22,7 @@ public record Notation(String smiles, Map<Atom, Span> atomSpans, Map<Bond, List<
             .toList();
     }
 
-    /**
-     * @param span where one end of a bond is written
-     * @return the bond symbol there, without the ring-closure digits that may follow it
-     */
+    /** Returns the bond symbol at the span, without ring-closure digits. */
     private String symbolAt(Span span)
     {
         String written = smiles.substring(span.start(), span.end());

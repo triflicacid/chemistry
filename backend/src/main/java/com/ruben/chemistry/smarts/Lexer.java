@@ -8,9 +8,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 
-/**
- * A lexer for SMARTS strings.
- */
+/** A lexer for SMARTS strings. */
 public final class Lexer extends AbstractLexer<Token>
 {
     /** Bracket-only structural primitive letters that aren't element symbols: {@code R r D v X h}. */
@@ -18,16 +16,13 @@ public final class Lexer extends AbstractLexer<Token>
 
     private final String source;
 
-    /** Tokens already lexed from a recursive primitive, handed out before scanning continues. */
+    /** Tokens lexed from a recursive primitive, handed out before scanning continues. */
     private final Deque<Token> pending = new ArrayDeque<>();
 
     private int position;
-    /** Which of the two token sets to lex against; toggled by the brackets themselves. */
+    /** Which token set to lex against, toggled by the brackets. */
     private boolean inBracket;
 
-    /**
-     * @param source the SMARTS string to lex
-     */
     public Lexer(String source)
     {
         this.source = source;
@@ -42,7 +37,7 @@ public final class Lexer extends AbstractLexer<Token>
     @Override
     protected Token lexNext()
     {
-        // drain any previously-parsed tokens first
+        // drain tokens queued from a recursive primitive first
         if (!pending.isEmpty())
         {
             return pending.poll();
@@ -62,7 +57,7 @@ public final class Lexer extends AbstractLexer<Token>
             return token;
         }
 
-        // the logical operators mean the same thing in both modes, so this now
+        // the logical operators mean the same in both modes
         Token logical = lexLogicalOperator(ch);
         if (logical != null)
         {
@@ -84,12 +79,7 @@ public final class Lexer extends AbstractLexer<Token>
         return lexOutsideBracketToken();
     }
 
-    /**
-     * Lexes a logical-combination operator, valid both inside and outside a bracket atom.
-     *
-     * @param ch the character at the current scan position
-     * @return the lexed token, or {@code null} if {@code ch} is not a logical operator
-     */
+    /** Lexes a logical operator, valid both inside and outside a bracket atom; {@code null} if {@code ch} isn't one. */
     private Token lexLogicalOperator(char ch)
     {
         return switch (ch)
@@ -102,12 +92,6 @@ public final class Lexer extends AbstractLexer<Token>
         };
     }
 
-    /**
-     * Lexes a single token outside any bracket atom, from the current scan position.
-     *
-     * @return the lexed token
-     * @throws InvalidNotationException if the upcoming text is not a valid token
-     */
     private Token lexOutsideBracketToken()
     {
         char ch = source.charAt(position);
@@ -140,7 +124,7 @@ public final class Lexer extends AbstractLexer<Token>
         {
             return emit(TokenType.ATOM, "*");
         }
-        // two-character symbols first, so Cl lexes as one atom rather than C followed by a stray l
+        // two-character symbols first, so Cl lexes as one atom
         if (NotationSymbols.startsWithTwoCharOrganicAtom(source, position))
         {
             return emit(TokenType.ATOM, source.substring(position, position + 2));
@@ -153,13 +137,6 @@ public final class Lexer extends AbstractLexer<Token>
         throw new InvalidNotationException("Unexpected character '" + ch + "'", source, position);
     }
 
-    /**
-     * Lexes a single token inside a bracket atom, from the current scan position
-     * (the closing {@code ]} and logical operators are handled by {@link #lexNext()}).
-     *
-     * @return the lexed token
-     * @throws InvalidNotationException if the upcoming text is not a valid token
-     */
     private Token lexBracketToken()
     {
         char ch = source.charAt(position);
@@ -208,10 +185,9 @@ public final class Lexer extends AbstractLexer<Token>
     }
 
     /**
-     * Lexes a {@code $(...)} recursive primitive at the current scan position.
+     * Lexes a {@code $(...)} recursive primitive.
      *
-     * @return an {@link TokenType#EXPRESSION_START} token
-     * @throws InvalidNotationException if {@code $} isn't followed by {@code (}, or its matching {@code )} is never found
+     * @throws InvalidNotationException if {@code $} isn't followed by {@code (}, or its {@code )} is missing
      */
     private Token lexExpression()
     {
@@ -221,7 +197,7 @@ public final class Lexer extends AbstractLexer<Token>
             throw new InvalidNotationException("Expected '(' after '$' in recursive SMARTS primitive", source, position + 1);
         }
 
-        // scan for the matching ')', counting nested brackets
+        // find the matching ')', counting nesting
         int start = position + 2;
         int depth = 1;
         int end = start;
@@ -244,28 +220,20 @@ public final class Lexer extends AbstractLexer<Token>
             throw new InvalidNotationException("Unterminated recursive SMARTS primitive, missing ')'", source, dollarPosition);
         }
 
-        // tokenize the contents of $(...), queueing up the tokens
+        // queue the tokens inside $(...)
         String inner = source.substring(start, end - 1);
         List<Token> innerTokens = new Lexer(inner).tokenize();
-        for (int i = 0; i < innerTokens.size() - 1; i++) // the last token is always EOF, which isn't spliced in
+        for (int i = 0; i < innerTokens.size() - 1; i++) // the trailing EOF is skipped
         {
             Token token = innerTokens.get(i);
             pending.add(new Token(token.type(), token.text(), token.position() + start));
         }
-        // mark the end of the expression
         pending.add(new Token(TokenType.EXPRESSION_END, ")", end - 1));
 
         position = end;
-        // indicate that we are now in an expression
         return new Token(TokenType.EXPRESSION_START, "$(", dollarPosition);
     }
 
-    /**
-     * Lexes a run of one or more digits at the current scan position into a single
-     * {@link TokenType#NUMBER} token.
-     *
-     * @return the lexed token
-     */
     private Token lexNumberRun()
     {
         int start = position;
@@ -280,11 +248,6 @@ public final class Lexer extends AbstractLexer<Token>
         return new Token(TokenType.NUMBER, text, start);
     }
 
-    /**
-     * Lexes a chirality marker ({@code @} or {@code @@}) at the current scan position.
-     *
-     * @return the lexed token
-     */
     private Token lexChirality()
     {
         int start = position;
@@ -295,11 +258,8 @@ public final class Lexer extends AbstractLexer<Token>
     }
 
     /**
-     * Lexes a {@code %nn} ring-closure number at the current scan position, producing a
-     * single {@link TokenType#RING_BOND} token whose text is the two-digit number without
-     * the {@code %}.
+     * Lexes a {@code %nn} ring-closure number into a {@link TokenType#RING_BOND} token without the {@code %}.
      *
-     * @return the lexed token
      * @throws InvalidNotationException if {@code %} is not followed by exactly two digits
      */
     private Token lexPercentRingBond()
@@ -317,14 +277,7 @@ public final class Lexer extends AbstractLexer<Token>
         return new Token(TokenType.RING_BOND, text, start);
     }
 
-    /**
-     * Builds a token of known fixed text at the current scan position and advances the
-     * scan position past it.
-     *
-     * @param type the token's lexical category
-     * @param text the token's source text
-     * @return the built token
-     */
+    /** Builds a token of the given text at the scan position and advances past it. */
     private Token emit(TokenType type, String text)
     {
         Token token = new Token(type, text, position);

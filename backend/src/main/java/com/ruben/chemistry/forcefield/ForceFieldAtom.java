@@ -7,11 +7,10 @@ import static com.ruben.chemistry.forcefield.Validation.finite;
 /**
  * An atom with force-field metadata.
  *
- * @param element the element symbol
  * @param x the x coordinate, in bohr
  * @param y the y coordinate, in bohr
  * @param z the z coordinate, in bohr
- * @param partialCharge the atom's partial charge, in the convention of the model it is used with
+ * @param partialCharge the partial charge, in the convention of the model it is used with
  */
 public record ForceFieldAtom(String element, double x, double y, double z, double partialCharge)
 {

@@ -13,9 +13,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 
-/**
- * Works out where atoms go when a bond is made longer or shorter, or when one side of it is turned about it.
- */
+/** Works out where atoms go when a bond is made longer or shorter, or when one side of it is turned about it. */
 public final class BondMotion
 {
     /** The shortest a bond may be made, in angstroms. */
@@ -32,13 +30,10 @@ public final class BondMotion
     }
 
     /**
-     * Finds the atoms on one side of a bond.
+     * Finds the atoms on one side of a bond, as a set by reference identity.
      *
-     * @param molecule the molecule
-     * @param bond a bond of {@code molecule}, by reference
      * @param start an atom of the bond, whose side is wanted
-     * @return the atoms on that side, including {@code start}, as a set by reference identity; empty if the bond is in
-     *     a ring, which has no one side
+     * @return the atoms on that side including {@code start}, or empty if the bond is in a ring
      * @throws IllegalArgumentException if {@code start} is not an atom of {@code bond}
      */
     public static Optional<Set<Atom>> sideOf(Molecule molecule, Bond bond, Atom start)
@@ -58,7 +53,7 @@ public final class BondMotion
             Atom here = pending.pop();
             for (Bond next : molecule.bondsOf(here))
             {
-                // the bond is a bridge, so leaving it out is what keeps the search on this side
+                // a bridge, so leaving it out keeps the search on this side
                 Atom reached = next.getOther(here);
                 if (next != bond && side.add(reached))
                 {
@@ -72,14 +67,11 @@ public final class BondMotion
     /**
      * Works out where atoms go to give a bond a length.
      *
-     * @param molecule the molecule
-     * @param bond a bond of {@code molecule}, by reference
-     * @param positions where each atom of {@code molecule} is
      * @param length the length to give it, in angstroms
      * @param held an atom of the bond to leave where it is, or {@code null} to hold neither
      * @return where each atom that moves goes
-     * @throws IllegalArgumentException if the length is not finite or its size is outside {@link #MIN_LENGTH} to
-     *     {@link #MAX_LENGTH}, {@code held} is not an atom of the bond, or the bond's atoms are at the same place
+     * @throws IllegalArgumentException if the length is not finite or outside {@link #MIN_LENGTH} to
+     *     {@link #MAX_LENGTH}, {@code held} is not an atom of the bond, or the bond's atoms coincide
      */
     public static Map<Atom, Vec3> withLength(Molecule molecule, Bond bond, Function<Atom, Vec3> positions, double length, Atom held)
     {
@@ -118,11 +110,10 @@ public final class BondMotion
     }
 
     /**
-     * @param molecule the molecule
-     * @param bond the bond being changed
-     * @param end the atom of the bond whose side is to move
-     * @param shift how far it moves; nothing moves if this is zero
-     * @param into the distance each atom is to move, which this adds the atoms of the side to
+     * Adds the distance each atom on one side of a bond moves to a running total.
+     *
+     * @param shift how far the side moves, with nothing moving if zero
+     * @param into the distance each atom is to move, which gains the atoms of the side
      */
     private static void addShift(Molecule molecule, Bond bond, Atom end, double shift, Map<Atom, Double> into)
     {
@@ -145,16 +136,13 @@ public final class BondMotion
     /**
      * Works out where atoms go to give a bond a torsion by turning one side of it about the bond.
      *
-     * @param molecule the molecule
-     * @param bond a bond of {@code molecule}, by reference
      * @param from an atom bonded to the bond's first atom, other than its second
      * @param to an atom bonded to the bond's second atom, other than its first
-     * @param positions where each atom of {@code molecule} is
      * @param degrees the torsion to give it, in degrees
      * @param held an atom of the bond whose side stays, or {@code null} to hold neither
      * @return where each atom that moves goes
      * @throws IllegalArgumentException if the angle is not finite, the bond is in a ring, {@code held} is not an atom of
-     *     the bond, {@code from} or {@code to} is not bonded to the right end, or the bond's atoms are at the same place
+     *     the bond, {@code from} or {@code to} is not bonded to the right end, or the bond's atoms coincide
      */
     public static Map<Atom, Vec3> withTorsion(Molecule molecule, Bond bond, Atom from, Atom to, Function<Atom, Vec3> positions, double degrees, Atom held)
     {
@@ -182,7 +170,7 @@ public final class BondMotion
         double current = Vec3.torsion(positions.apply(from), origin, positions.apply(bond.second()), positions.apply(to));
         double change = shortest(degrees - current);
 
-        // turning the far side clockwise as seen along the bond, which is the way a torsion grows, is a right-handed turn about it
+        // turning the far side clockwise along the bond grows a torsion, a right-handed turn about it
         Map<Atom, Double> turns = new IdentityHashMap<>();
         if (held != bond.second())
         {
@@ -207,20 +195,18 @@ public final class BondMotion
     }
 
     /**
-     * Works out where atoms go to give an atom's two bonds an angle by swinging one bond and everything beyond it about the atom.
+     * Works out where atoms go to give an atom's two bonds an angle by swinging one bond and all beyond it about the atom.
      *
-     * @param molecule the molecule
      * @param centre the atom the angle is at
      * @param from one atom bonded to {@code centre}
      * @param to another atom bonded to {@code centre}
-     * @param positions where each atom of {@code molecule} is
-     * @param degrees the angle to give it, in degrees, measured from the arm to {@code from} to the arm to {@code to}
-     *     about the normal of their plane as it is in {@code positions}
-     * @param held {@code from} or {@code to}, whose side stays where it is, or {@code null} to hold neither
+     * @param degrees the angle to give it, in degrees, from the arm to {@code from} to the arm to {@code to}
+     *     about the normal of their plane in {@code positions}
+     * @param held {@code from} or {@code to}, whose side stays, or {@code null} to hold neither
      * @return where each atom that moves goes
      * @throws IllegalArgumentException if the angle is not finite, {@code from} and {@code to} are not two different
-     *     atoms bonded to {@code centre}, {@code held} is neither of them, a bond that would have to turn is in a ring,
-     *     or an atom is at the same place as the centre
+     *     atoms bonded to {@code centre}, {@code held} is neither of them, a bond that would turn is in a ring,
+     *     or an atom coincides with the centre
      */
     public static Map<Atom, Vec3> withAngle(Molecule molecule, Atom centre, Atom from, Atom to, Function<Atom, Vec3> positions, double degrees, Atom held)
     {
@@ -252,7 +238,7 @@ public final class BondMotion
 
         double change = degrees - Vec3.angle(positions.apply(from), origin, positions.apply(to));
 
-        // swinging the far arm away from the near one, which is the way an angle opens, is a right-handed turn about their normal
+        // swinging the far arm away from the near one opens an angle, a right-handed turn about their normal
         Vec3 normal = armFrom.cross(armTo);
         Vec3 axis = normal.length() < 1e-9 * armFrom.length() * armTo.length() ? anyPerpendicular(armTo) : normal.normalised();
 
@@ -279,10 +265,9 @@ public final class BondMotion
     }
 
     /**
-     * @param molecule the molecule
-     * @param bond a bond from the atom an angle is at
+     * Returns the atoms beyond a bond from the angle's atom, including {@code outer}.
+     *
      * @param outer the atom of {@code bond} that is not the angle's atom
-     * @return the atoms beyond the bond, from the angle's atom, including {@code outer}
      * @throws IllegalArgumentException if the bond is in a ring, so that nothing is beyond it
      */
     private static Set<Atom> sideBeyond(Molecule molecule, Bond bond, Atom outer)
@@ -291,13 +276,10 @@ public final class BondMotion
                 .orElseThrow(() -> new IllegalArgumentException("A bond the angle would have to turn is in a ring, so turning it would tear the ring"));
     }
 
-    /**
-     * @param vector a vector that is not zero
-     * @return a unit vector perpendicular to it
-     */
+    /** Returns a unit vector perpendicular to a non-zero vector. */
     private static Vec3 anyPerpendicular(Vec3 vector)
     {
-        // crossing with the axis the vector points least along cannot give a zero vector
+        // crossing with the axis the vector points least along cannot give zero
         Vec3 least = Math.abs(vector.x()) <= Math.abs(vector.y()) && Math.abs(vector.x()) <= Math.abs(vector.z())
                 ? new Vec3(1, 0, 0)
                 : Math.abs(vector.y()) <= Math.abs(vector.z())
@@ -306,20 +288,15 @@ public final class BondMotion
         return vector.cross(least).normalised();
     }
 
-    /**
-     * @param molecule the molecule
-     * @param end an atom of {@code bond}
-     * @param candidate the atom to test
-     * @param bond the bond {@code end} is an end of
-     * @return whether {@code candidate} is bonded to {@code end} by some bond other than {@code bond}
-     */
+    /** Returns whether the candidate is bonded to {@code end} by some bond other than {@code bond}. */
     private static boolean isNeighbour(Molecule molecule, Atom end, Atom candidate, Bond bond)
     {
         return molecule.bondsOf(end).stream().anyMatch(other -> other != bond && other.getOther(end) == candidate);
     }
 
     /**
-     * @param bond the bond being edited
+     * Checks that the held atom, if any, is an atom of the bond.
+     *
      * @param held the atom to hold, or {@code null} for none
      * @throws IllegalArgumentException if {@code held} is an atom but not of the bond
      */
@@ -331,10 +308,7 @@ public final class BondMotion
         }
     }
 
-    /**
-     * @param degrees an angle of any size
-     * @return the same angle brought into above -180 and up to 180, which is the way round that is shortest
-     */
+    /** Returns the same angle brought into above -180 and up to 180, the shortest way round. */
     private static double shortest(double degrees)
     {
         double wrapped = ((degrees + 180) % 360 + 360) % 360 - 180;
@@ -342,10 +316,9 @@ public final class BondMotion
     }
 
     /**
-     * @param vector the vector to turn
-     * @param axis the unit vector to turn it about
+     * Returns the vector turned about a unit axis by Rodrigues' formula.
+     *
      * @param radians how far to turn it, right-handed
-     * @return the turned vector, by Rodrigues' formula
      */
     private static Vec3 turned(Vec3 vector, Vec3 axis, double radians)
     {

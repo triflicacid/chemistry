@@ -3,19 +3,16 @@ package com.ruben.chemistry.quantum.integrals;
 import com.ruben.chemistry.quantum.basis.ContractedGaussian;
 
 /**
- * The product of one unnormalised Cartesian primitive from each of two basis functions, written as a sum of Hermite Gaussians.
+ * The product of one unnormalised Cartesian primitive from each of two basis functions, as a sum of Hermite Gaussians.
  *
  * @param exponent the total exponent {@code p}, the sum of the two primitives' exponents
- * @param centre the x, y and z of the point the Hermite Gaussians sit on, in bohr
- * @param expansion for each axis, the coefficients {@code E_t} for {@code t} from 0 to the sum of the two powers on that axis
- * @param order the sum of the two functions' total angular momenta, the largest {@code t + u + v} that occurs
+ * @param centre x, y and z of the Hermite Gaussians, in bohr
+ * @param expansion per axis, the coefficients {@code E_t} for {@code t} from 0 to the sum of the two powers on that axis
+ * @param order the sum of the two functions' angular momenta, the largest {@code t + u + v}
  */
 record HermitePair(double exponent, double[] centre, double[][] expansion, int order)
 {
-    /**
-     * @return the product over the axes of the largest magnitude of any coefficient on that axis, which says how much
-     *     the product of primitives can matter
-     */
+    /** Returns the product over the axes of the largest coefficient magnitude, which says how much the pair can matter. */
     double magnitude()
     {
         double product = 1.0;
@@ -31,13 +28,7 @@ record HermitePair(double exponent, double[] centre, double[][] expansion, int o
         return product;
     }
 
-    /**
-     * @param a the function the first primitive belongs to
-     * @param i the index of the first primitive within {@code a}
-     * @param b the function the second primitive belongs to
-     * @param j the index of the second primitive within {@code b}
-     * @return the Hermite expansion of the product of {@code a_i} and {@code b_j}
-     */
+    /** Returns the Hermite expansion of the product of primitive {@code i} of {@code a} and primitive {@code j} of {@code b}. */
     static HermitePair of(ContractedGaussian a, int i, ContractedGaussian b, int j)
     {
         double exponentA = a.exponent(i);

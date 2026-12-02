@@ -5,13 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * The selected atomic data and the matching exchange-correlation fit.
- *
- * @param type the parameterization
- * @param atomic the atomic parameters, by element symbol
- * @param xc the exchange-correlation fit
- */
+/** The selected atomic data, by element symbol, and the matching exchange-correlation fit. */
 public record ForceField(ModelType type, Map<String, AtomicParameters> atomic, XCParameters xc)
 {
     public ForceField
@@ -22,9 +16,9 @@ public record ForceField(ModelType type, Map<String, AtomicParameters> atomic, X
     }
 
     /**
-     * @param name the molecule's name
+     * Builds a molecule's density from the selected atomic expansion.
+     *
      * @param atoms the atoms, with positions in bohr and partial charges in the convention of {@link #type()}
-     * @return the molecule, its density built from the selected atomic expansion
      * @throws IllegalArgumentException if an element has no parameters, or an atom's charge exceeds its effective nuclear charge
      */
     public ForceFieldMolecule molecule(String name, List<ForceFieldAtom> atoms)

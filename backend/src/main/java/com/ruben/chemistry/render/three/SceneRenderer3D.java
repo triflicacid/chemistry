@@ -28,9 +28,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 
-/**
- * Turns a {@link Projection} into a {@link Scene}.
- */
+/** Turns a {@link Projection} into a {@link Scene}. */
 public final class SceneRenderer3D
 {
     private static final Colour OUTLINE = Colour.of("#222222");
@@ -38,7 +36,7 @@ public final class SceneRenderer3D
     private static final double BALL_FRACTION = 0.25;
     private static final double LONE_ATOM_RADIUS = 0.2;
 
-    /** How thick a halo around a bond is at least, in angstroms. */
+    /** The least thickness of a halo around a bond, in angstroms. */
     private static final double HALO_UNIT = 0.2;
     private static final double HALO_GROWTH = 1.3;
     private static final double HALO_PADDING = 0.8;
@@ -51,22 +49,15 @@ public final class SceneRenderer3D
     {
     }
 
-    /**
-     * @param layout what to draw
-     * @param style how to draw it
-     * @return the scene
-     */
     public static Scene render(Projection layout, RenderStyle3D style)
     {
         return render(layout, style, Annotations.none(), null);
     }
 
     /**
-     * @param layout what to draw
-     * @param style how to draw it
-     * @param annotations how to restyle the atoms and bonds of {@code molecule}
+     * Turns a layout into a scene.
+     *
      * @param molecule the molecule the layout's structure was embedded from, which {@code annotations} refer to
-     * @return the scene
      * @throws IllegalArgumentException if the layout has no diagnostics but debug overlays are asked for
      */
     public static Scene render(Projection layout, RenderStyle3D style, Annotations annotations, Molecule molecule)
@@ -315,7 +306,7 @@ public final class SceneRenderer3D
         return looks;
     }
 
-    /** @return how wide the lines of a bond of this order are drawn across, in pixels */
+    /** The width the lines of a bond of this order are drawn across, in pixels. */
     private static double spanOf(BondOrder order, double lineWidth)
     {
         int lines = linesOf(order);
@@ -392,7 +383,7 @@ public final class SceneRenderer3D
         return size == 1 ? sign : size + sign;
     }
 
-    /** Floats a charge label at the upper right of its atom; it is drawn over everything, and is not part of the atom. */
+    /** Floats a charge label at the upper right of its atom, over everything and not part of the atom. */
     private static void charge(SceneBuilder scene, Projection.Node node, double radius, RenderStyle3D style, Frame frame)
     {
         double ppa = style.pixelsPerAngstrom();
@@ -560,7 +551,7 @@ public final class SceneRenderer3D
         scene.close();
     }
 
-    /** Draws half a bond; a dash is the length of both a dash and its gap, then where in that pattern the line starts. */
+    /** Draws half a bond, where the dash is a dash plus its gap and the phase is where in that pattern the line starts. */
     private static void half(SceneBuilder scene, Point from, Point to, Colour colour, double width, double[] dash)
     {
         var line = scene.line(from, to).stroke(colour).strokeWidth(width);
@@ -577,8 +568,7 @@ public final class SceneRenderer3D
     }
 
     /**
-     * @return for each aromatic bond that lies in a ring of aromatic bonds, the way from the bond's middle
-     *     towards the middle of the smallest such ring, in pixels
+     * For each aromatic bond in a ring of aromatic bonds, the way in pixels from the bond's middle towards the middle of the smallest such ring.
      */
     private static Map<Projection.Edge, Point> inward(List<Projection.Edge> edges, List<Projection.Node> nodes, Frame frame, double ppa)
     {

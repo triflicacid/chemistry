@@ -22,11 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
 
-/**
- * Parses a SMILES string into a {@link Molecule}.
- * <p>
- * A parser consumes its source as it goes, so it cannot be reused: {@link #parse()} throws if called a second time.
- */
+/** Parses a SMILES string into a {@link Molecule}, once only. */
 public final class SmilesParser
 {
     private final String source;
@@ -51,50 +47,39 @@ public final class SmilesParser
     /** The atom the next one bonds to, or {@code null} at the start of a disconnected fragment. */
     private Atom previousAtom;
 
-    /** Atom pairs joined by an unwritten bond that was taken to be aromatic, pending a check that it lies on a ring. */
+    /** Atom pairs joined by an unwritten bond taken to be aromatic, pending a ring check. */
     private final List<Atom[]> inferredAromatic = new ArrayList<>();
 
     /** A bond symbol read but not yet applied, since the atom it bonds to comes after it. */
     private String pendingBondSymbol;
     private int pendingBondPosition;
 
-    /** A disconnection dot read but not yet followed by the atom it must precede, or {@code null} if there is none. */
+    /** A disconnection dot read but not yet followed by its atom, or {@code null}. */
     private Token pendingDot;
 
     /** Where each atom was written, by atom identity. */
     private final Map<Atom, Span> atomSpans = new IdentityHashMap<>();
 
-    /** Every bond symbol written, against the atoms it joins, but not finished yet. */
+    /** Every bond symbol written, against the atoms it joins, until the molecule is finished. */
     private final List<WrittenBond> writtenBonds = new ArrayList<>();
 
     /** Where each bond's symbols were written. */
     private final Map<Bond, List<Span>> bondSpans = new IdentityHashMap<>();
 
-    /**
-     * Creates a parser for the given source string.
-     *
-     * @param source the SMILES string to parse
-     */
     public SmilesParser(String source)
     {
         this.source = source;
         this.lexer = new Lexer(source);
     }
 
-    /**
-     * @return where each atom of the parsed molecule was written in the source, by atom identity
-     */
+    /** Where each atom of the parsed molecule was written, by atom identity. */
     public Map<Atom, Span> atomSpans()
     {
         return Collections.unmodifiableMap(atomSpans);
     }
 
     /**
-     * A chain bond is written as its symbol alone, which is left out when its order is the one its
-     * atoms imply, so most have no entry. A ring-closure bond has one entry per end: its digits,
-     * together with the bond symbol before them if there was one.
-     *
-     * @return where each bond of the parsed molecule was written in the source, by bond identity
+     * Where each bond was written, by bond identity: a chain bond's symbol if written, and a ring-closure bond's two ends.
      */
     public Map<Bond, List<Span>> bondSpans()
     {
@@ -104,7 +89,6 @@ public final class SmilesParser
     /**
      * Parses the source string into a molecule.
      *
-     * @return the parsed molecule
      * @throws InvalidNotationException if the source is not valid SMILES
      * @throws IllegalStateException if called more than once
      */
@@ -146,15 +130,6 @@ public final class SmilesParser
         return molecule;
     }
 
-    /**
-     * Maps the bond symbols written in the source onto the bonds of the finished molecule, which
-     * {@link #demoteAcyclicAromaticBonds()} may have rebuilt.
-     *
-     * @param molecule the parsed molecule
-     */
-    /**
-     * @return where the bond symbol waiting to be applied was written, or {@code null} if there is none
-     */
     private Span pendingBondSpan()
     {
         return pendingBondSymbol == null
@@ -162,13 +137,7 @@ public final class SmilesParser
             : new Span(pendingBondPosition, pendingBondPosition + pendingBondSymbol.length());
     }
 
-    /**
-     * Records where a bond was written, ignoring a bond that was written without a symbol.
-     *
-     * @param first the atom the bond was written from
-     * @param second the atom it was written to
-     * @param span where its symbol was written, or {@code null} if it had none
-     */
+    /** Records where a bond was written, ignoring one written without a symbol. */
     private void recordWrittenBond(Atom first, Atom second, Span span)
     {
         if (span != null)
@@ -177,6 +146,7 @@ public final class SmilesParser
         }
     }
 
+    /** Maps the written bond symbols onto the bonds of the finished molecule, which {@link #demoteAcyclicAromaticBonds()} may have rebuilt. */
     private void resolveBondSpans(Molecule molecule)
     {
         for (WrittenBond written : writtenBonds)
@@ -187,12 +157,7 @@ public final class SmilesParser
         bondSpans.replaceAll((bond, spans) -> List.copyOf(spans));
     }
 
-    /**
-     * An unwritten bond between two aromatic atoms is only aromatic if it lies on a ring, otherwise
-     * is it a single bond. We can only know this after the fact.
-     *
-     * @return the built molecule
-     */
+    /** Turns unwritten bonds between aromatic atoms into single bonds unless they lie on a ring, which is only known after the build. */
     private Molecule demoteAcyclicAromaticBonds()
     {
         Molecule molecule = builder.build();
@@ -208,12 +173,7 @@ public final class SmilesParser
         return changed ? builder.build() : molecule;
     }
 
-    /**
-     * Parses a single grammar element at the current token position: an atom, bond,
-     * branch delimiter, ring closure, or disconnection dot.
-     *
-     * @throws InvalidNotationException if the current token cannot start a valid element here
-     */
+    /** Parses a single grammar element at the current token. */
     private void parseNext()
     {
         Token token = lexer.peek();
@@ -231,11 +191,7 @@ public final class SmilesParser
         }
     }
 
-    /**
-     * Parses an organic-subset atom token outside brackets.
-     *
-     * @return the added atom
-     */
+    /** Parses an organic-subset atom token outside brackets. */
     private Atom parseOrganicAtom()
     {
         Token token = lexer.next();
@@ -248,18 +204,15 @@ public final class SmilesParser
     }
 
     /**
-     * Parses a {@code [...]} bracket atom: isotope, element symbol, chirality, hydrogen
-     * count, charge, and atom class, in that order.
+     * Parses a {@code [...]} bracket atom.
      *
-     * @return the added atom
      * @throws InvalidNotationException if the contents are not a valid bracket atom
      */
     private Atom parseBracketAtom()
     {
         Token open = lexer.next();
 
-        // every component is optional but their order is fixed, so each parse step either
-        // consumes its component or leaves the position untouched for the next one
+        // every component is optional but the order is fixed, so each step consumes its component or leaves the position alone
         OptionalInt isotope = parseOptionalIsotope();
         Token symbol = parseElementSymbol();
 
@@ -298,14 +251,7 @@ public final class SmilesParser
         return atom;
     }
 
-    /**
-     * Converts a chirality marker, interpreted relative to the order this atom's
-     * neighbours are written in, into the fixed order {@link Molecule} stores chirality relative to.
-     *
-     * @param asWritten the chirality as denoted by the {@code @}/{@code @@} marker
-     * @param hydrogenCount this atom's parsed hydrogen count
-     * @return the chirality to store on this atom
-     */
+    /** Converts chirality relative to the written neighbour order into the fixed order {@link Molecule} stores. */
     private Chirality normaliseForStorage(Chirality asWritten, OptionalInt hydrogenCount)
     {
         boolean hasPrecedingAtom = previousAtom != null;
@@ -320,11 +266,7 @@ public final class SmilesParser
             builder.setChirality(atom, stereo.isOddlyReordered(atom) ? chirality.flip() : chirality));
     }
 
-    /**
-     * Parses an optional leading isotope number inside a bracket atom.
-     *
-     * @return the isotope mass number, or empty if none is present
-     */
+    /** Parses an optional leading isotope number inside a bracket atom. */
     private OptionalInt parseOptionalIsotope()
     {
         if (lexer.peek().type() == TokenType.NUMBER)
@@ -337,7 +279,6 @@ public final class SmilesParser
     /**
      * Parses the required element symbol of a bracket atom.
      *
-     * @return the consumed {@link TokenType#ELEMENT} token
      * @throws InvalidNotationException if the current token is not an element symbol
      */
     private Token parseElementSymbol()
@@ -351,11 +292,9 @@ public final class SmilesParser
     }
 
     /**
-     * Parses an optional hydrogen-count marker inside a bracket atom: an {@code H} element
-     * token, optionally followed by a digit run giving the count.
+     * Parses an optional {@code H} marker with an optional count.
      *
-     * @return the explicit hydrogen count: 0 if no {@code H} marker is present, 1 if one
-     *     is present with no following number, or the following number otherwise
+     * @return 0 without a marker, 1 for a bare {@code H}, otherwise the count
      */
     private OptionalInt parseOptionalHydrogenCount()
     {
@@ -372,8 +311,7 @@ public final class SmilesParser
     }
 
     /**
-     * Parses an optional charge inside a bracket atom: a single sign followed by a digit
-     * run giving its magnitude, or one or more repeated signs each worth one unit.
+     * Parses an optional charge: a sign with a magnitude, or repeated signs worth one each.
      *
      * @return the signed charge, {@code 0} if no sign is present
      */
@@ -403,9 +341,8 @@ public final class SmilesParser
     }
 
     /**
-     * Parses an optional atom class inside a bracket atom: a colon followed by a digit run.
+     * Parses an optional atom class: a colon followed by a digit run.
      *
-     * @return the atom class number, or empty if no colon is present
      * @throws InvalidNotationException if a colon is not followed by a digit run
      */
     private OptionalInt parseOptionalAtomClass()
@@ -427,7 +364,6 @@ public final class SmilesParser
     /**
      * Consumes a bond token, recording its order for the atom that follows.
      *
-     * @param token the peeked {@link TokenType#BOND} token
      * @throws InvalidNotationException if a bond symbol is already pending
      */
     private void parseBond(Token token)
@@ -442,12 +378,7 @@ public final class SmilesParser
         pendingBondPosition = token.position();
     }
 
-    /**
-     * Consumes a branch-opening token, pushing the current atom as the branch point.
-     *
-     * @param token the peeked {@link TokenType#BRANCH_OPEN} token
-     * @throws InvalidNotationException if there is no preceding atom to branch from
-     */
+    /** Consumes a branch-opening token, pushing the current atom as the branch point. */
     private void parseBranchOpen(Token token)
     {
         if (previousAtom == null)
@@ -462,9 +393,7 @@ public final class SmilesParser
     /**
      * Consumes a branch-closing token, restoring the atom the branch was opened from.
      *
-     * @param token the peeked {@link TokenType#BRANCH_CLOSE} token
-     * @throws InvalidNotationException if there is no open branch to close, the branch holds no
-     *     atom, or it ends on a dot
+     * @throws InvalidNotationException if there is no open branch, it holds no atom, or it ends on a dot
      */
     private void parseBranchClose(Token token)
     {
@@ -479,7 +408,7 @@ public final class SmilesParser
 
         lexer.next();
         OpenBranch branch = branchStack.pop();
-        // a branch stands for a chain hanging off its atom, and a chain is at least one atom
+        // a branch is a chain, so it holds at least one atom
         if (atomSpans.size() == branch.atomsBefore())
         {
             throw new InvalidNotationException("Branch holds no atom", source, branch.position());
@@ -488,10 +417,8 @@ public final class SmilesParser
     }
 
     /**
-     * Consumes a disconnection dot, clearing the preceding atom so the next atom begins a
-     * new, unbonded fragment.
+     * Consumes a disconnection dot, so the next atom begins a new fragment.
      *
-     * @param token the peeked {@link TokenType#DOT} token
      * @throws InvalidNotationException if a bond symbol is pending, or there is no preceding atom
      */
     private void parseDot(Token token)
@@ -511,12 +438,10 @@ public final class SmilesParser
     }
 
     /**
-     * Consumes a ring-closure digit (or {@code %nn} number): either opens a new ring or
-     * closes an existing one.
+     * Consumes a ring-closure digit or {@code %nn} number, opening or closing a ring.
      *
-     * @param token the peeked {@link TokenType#RING_BOND} token
-     * @throws InvalidNotationException if there is no preceding atom, the closure would bond
-     *     an atom to itself, or its bond symbol doesn't match the one it was opened with
+     * @throws InvalidNotationException if there is no preceding atom, the closure would bond an atom
+     *     to itself, or its bond symbol doesn't match the one it was opened with
      */
     private void parseRingBond(Token token)
     {
@@ -548,7 +473,7 @@ public final class SmilesParser
         BondOrder order = resolveRingBondOrder(opened.bondSymbol(), symbolHere, opened.atom(), previousAtom, token);
         builder.addBond(opened.atom(), previousAtom, order);
         stereo.recordRingBond(opened.atom(), opened.place(), previousAtom, order == BondOrder.DOUBLE);
-        // a ring bond is written at both of its ends, as the digits that pair them up
+        // a ring bond is written at both ends, as paired digits
         recordWrittenBond(opened.atom(), previousAtom, opened.writtenSpan());
         recordWrittenBond(opened.atom(), previousAtom, writtenHere);
 
@@ -556,14 +481,9 @@ public final class SmilesParser
     }
 
     /**
-     * Resolves a ring-closure bond's order from the bond symbols seen at its opening and closing.
+     * Resolves a ring-closure bond's order from the symbols at its opening and closing.
      *
-     * @param openingSymbol the bond symbol written at the opening occurrence, or {@code null}
-     * @param closingSymbol the bond symbol written at the closing occurrence, or {@code null}
      * @param first one endpoint, used to infer a default order if neither symbol is present
-     * @param second the other endpoint
-     * @param closingToken the closing digit's token, for error reporting
-     * @return the resolved bond order
      * @throws InvalidNotationException if both symbols are present and resolve to different orders
      */
     private BondOrder resolveRingBondOrder(String openingSymbol, String closingSymbol, Atom first, Atom second, Token closingToken)
@@ -585,14 +505,9 @@ public final class SmilesParser
     }
 
     /**
-     * Hands any direction written at either occurrence of a just-closed ring-closure bond to {@link #stereo}.
+     * Hands any direction written at either end of a just-closed ring-closure bond to {@link #stereo}.
      *
-     * @param openingAtom the atom the ring closure was opened on
-     * @param closingAtom the atom the ring closure was closed on
-     * @param openingSymbol the bond symbol written at the opening occurrence, or {@code null}
-     * @param closingSymbol the bond symbol written at the closing occurrence, or {@code null}
-     * @param closingToken the closing digit's token, for error reporting
-     * @throws InvalidNotationException if both occurrences are directional with the same character
+     * @throws InvalidNotationException if both ends are directional with the same character
      */
     private void registerRingClosureDirectionalEdges(Atom openingAtom, Atom closingAtom, String openingSymbol, String closingSymbol, Token closingToken)
     {
@@ -602,8 +517,7 @@ public final class SmilesParser
         {
             return;
         }
-        // the two occurrences describe one bond from opposite ends, so writing the same
-        // character at both is a contradiction
+        // both ends describe one bond, so the same character at both is a contradiction
         if (openingIsDirectional && closingIsDirectional && openingSymbol.charAt(0) == closingSymbol.charAt(0))
         {
             throw new InvalidNotationException("Ring closure direction symbol '" + closingSymbol
@@ -625,8 +539,7 @@ public final class SmilesParser
     /**
      * A branch opened but not yet closed.
      *
-     * @param atom the atom the branch was opened from, to return to when it closes
-     * @param position the opening bracket's source position, for error reporting
+     * @param atom the atom to return to when it closes
      * @param atomsBefore how many atoms had been parsed when it opened, to tell whether it holds any
      */
     private record OpenBranch(Atom atom, int position, int atomsBefore)
@@ -634,36 +547,22 @@ public final class SmilesParser
     }
 
     /**
-     * An as-yet-unmatched ring-closure digit, recorded at the atom it was opened on.
+     * An unmatched ring-closure digit, recorded at the atom it was opened on.
      *
-     * @param atom the atom the ring closure was opened on
      * @param place the ring bond's position among the atom's bonds
-     * @param bondSymbol the bond symbol written immediately before the digit when it was opened, or {@code null}
-     * @param writtenSpan where this end of the bond was written: its digits, with any symbol before them
-     * @param position the opening digit's source position, for error reporting if it's never closed
+     * @param bondSymbol the bond symbol written just before the digit, or {@code null}
+     * @param writtenSpan this end's digits, with any symbol before them
      */
     private record PendingRingClosure(Atom atom, int place, String bondSymbol, Span writtenSpan, int position)
     {
     }
 
-    /**
-     * A bond symbol written in the source, held against the atoms it joins because the bonds
-     * themselves do not survive {@link #demoteAcyclicAromaticBonds()}.
-     *
-     * @param first the atom the bond was written from
-     * @param second the atom it was written to
-     * @param span where the symbol was written
-     */
+    /** A bond symbol held against the atoms it joins, since the bonds do not survive {@link #demoteAcyclicAromaticBonds()}. */
     private record WrittenBond(Atom first, Atom second, Span span)
     {
     }
 
-    /**
-     * Bonds the given atom to the preceding atom, if any, consuming any pending bond symbol.
-     *
-     * @param atom the atom just parsed
-     * @throws InvalidNotationException if a bond symbol is pending but there is no preceding atom to bond it to
-     */
+    /** Bonds the atom to the preceding atom, if any, consuming any pending bond symbol. */
     private void attachAtom(Atom atom)
     {
         if (previousAtom == null)
@@ -686,7 +585,7 @@ public final class SmilesParser
             stereo.recordBond(previousAtom, atom, order == BondOrder.DOUBLE);
             recordWrittenBond(previousAtom, atom, pendingBondSpan());
 
-            // a direction is only ever written on a single bond flanking a double bond, never on the double bond itself
+            // a direction is only written on a single bond flanking a double bond
             if (order != BondOrder.DOUBLE && isDirectional(pendingBondSymbol))
             {
                 BondDirection direction = BondDirection.fromSymbol(pendingBondSymbol.charAt(0));
@@ -708,32 +607,20 @@ public final class SmilesParser
         return new Span(token.position(), token.position() + token.text().length());
     }
 
-    /**
-     * @param symbol where a ring closure's bond symbol was written, or {@code null} if it had none
-     * @param digits the ring closure's digit token
-     * @return where that end of the ring bond was written, the symbol and the digits together
-     */
+    /** Where one end of a ring bond was written: the symbol, if any, and the digits. */
     private static Span ringBondEnd(Span symbol, Token digits)
     {
         Span span = spanOf(digits);
         return symbol == null ? span : new Span(symbol.start(), span.end());
     }
 
-    /**
-     * @param bondSymbol a bond symbol, or {@code null}
-     * @return {@code true} if {@code bondSymbol} is a directional bond, {@code /} or {@code \}
-     */
+    /** Whether the symbol is directional, {@code /} or {@code \}. */
     private static boolean isDirectional(String bondSymbol)
     {
         return bondSymbol != null && BondDirection.isSymbol(bondSymbol.charAt(0));
     }
 
-    /**
-     * Maps a bond symbol to its {@link BondOrder}.
-     *
-     * @param symbol the bond symbol: one of {@code - = # $ : / \}
-     * @return the corresponding bond order
-     */
+    /** Maps a bond symbol, one of {@code - = # $ : / \}, to its {@link BondOrder}. */
     private BondOrder bondOrderOf(String symbol)
     {
         return isDirectional(symbol) ? BondOrder.SINGLE : BondOrder.fromSymbol(symbol.charAt(0));

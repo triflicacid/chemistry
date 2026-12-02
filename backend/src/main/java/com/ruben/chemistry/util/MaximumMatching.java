@@ -7,19 +7,12 @@ import java.util.List;
 
 /**
  * A maximum-cardinality matching of an undirected graph, by Edmonds' blossom algorithm.
- * <p>
- * A matching is a set of edges no two of which share an endpoint. Each edge in it pairs off the two
- * vertices it joins, and a vertex once paired cannot appear in another edge, so a matching is a way
- * of pairing vertices along the edges there are to pair them along. A perfect matching leaves no
- * vertex over. A maximum one pairs off as many as can be paired.
- * <p>
- * The algorithm grows alternating trees from the unmatched vertices and augments along any
- * alternating path it finds between two of them. An odd cycle would strand such a path, so each one
- * met is contracted to a single vertex, a blossom, and the search goes on through it.
+ *
+ * <p>Alternating trees grow from unmatched vertices and augment along paths between them, with odd cycles contracted into blossoms.
  */
 public final class MaximumMatching
 {
-    /** The absence of a partner, a parent, or a vertex. */
+    /** The absence of a partner, parent or vertex. */
     public static final int NONE = -1;
 
     private final List<List<Integer>> neighbours;
@@ -28,7 +21,7 @@ public final class MaximumMatching
 
     private final int[] parentOf;
 
-    /** The vertex each one has been contracted into, which is itself until a blossom takes it in. */
+    /** The vertex each one has been contracted into, itself until a blossom takes it in. */
     private final int[] baseOf;
 
     private final boolean[] reached;
@@ -48,10 +41,10 @@ public final class MaximumMatching
     }
 
     /**
-     * Matches as many vertices as can be matched.
+     * Matches as many vertices as possible.
      *
-     * @param neighbours each vertex's neighbours, by vertex index, which must be symmetric
-     * @return the vertex each one is matched to, by vertex index, or {@link #NONE} where a vertex is left unmatched
+     * @param neighbours each vertex's neighbours by index, which must be symmetric
+     * @return the vertex each one is matched to, or {@link #NONE} if unmatched
      */
     public static int[] of(List<List<Integer>> neighbours)
     {
@@ -60,18 +53,13 @@ public final class MaximumMatching
         return matching.partnerOf;
     }
 
-    /**
-     * @param partnerOf a matching, as {@link #of} returns it
-     * @return whether it leaves no vertex unmatched
-     */
+    /** Returns whether the matching leaves no vertex unmatched. */
     public static boolean isPerfect(int[] partnerOf)
     {
         return Arrays.stream(partnerOf).noneMatch(partner -> partner == NONE);
     }
 
-    /**
-     * Grows the matching until no augmenting path is left to find.
-     */
+    /** Grows the matching until no augmenting path is left. */
     private void run()
     {
         for (int root = 0; root < partnerOf.length; root++)
@@ -88,11 +76,9 @@ public final class MaximumMatching
     }
 
     /**
-     * Searches for a path of alternating unmatched and matched edges from an unmatched vertex to
-     * another one, contracting any odd cycle it meets on the way.
+     * Searches for an alternating path from an unmatched vertex to another, contracting odd cycles on the way.
      *
-     * @param root the unmatched vertex to search from
-     * @return the unmatched vertex the path ends at, or {@link #NONE} if there is no such path
+     * @return the unmatched vertex the path ends at, or {@link #NONE} if there is none
      */
     private int augmentingPathFrom(int root)
     {
@@ -108,7 +94,7 @@ public final class MaximumMatching
             int vertex = pending.poll();
             for (int next : neighbours.get(vertex))
             {
-                // an edge inside a blossom leads nowhere new, and a matched edge is not one to grow along
+                // an edge inside a blossom or a matched edge cannot grow the tree
                 if (baseOf[vertex] == baseOf[next] || partnerOf[vertex] == next)
                 {
                     continue;
@@ -135,9 +121,7 @@ public final class MaximumMatching
     /**
      * Contracts the odd cycle closed by an edge into the vertex where its two sides meet.
      *
-     * @param vertex one end of the edge that closed the cycle
-     * @param next the other end
-     * @param pending the search queue, which every vertex newly taken into the blossom joins
+     * @param pending the search queue, joined by every vertex newly taken into the blossom
      */
     private void contractBlossom(int vertex, int next, Deque<Integer> pending)
     {
@@ -159,11 +143,7 @@ public final class MaximumMatching
         }
     }
 
-    /**
-     * @param first one end of the edge that closed an odd cycle
-     * @param second the other end
-     * @return the vertex nearest the root that both ends' paths back to it pass through
-     */
+    /** Returns the vertex nearest the root that both ends' paths back to it pass through. */
     private int meetingPointOf(int first, int second)
     {
         boolean[] onPath = new boolean[partnerOf.length];
@@ -191,14 +171,7 @@ public final class MaximumMatching
         }
     }
 
-    /**
-     * Marks one side of an odd cycle, from an end of the closing edge up to where the sides meet,
-     * pointing each vertex on it back towards that edge so the path can be walked either way.
-     *
-     * @param from an end of the closing edge
-     * @param meeting the vertex the two sides meet at
-     * @param towards the vertex to point the first step back at
-     */
+    /** Points each vertex from the closing edge up to the meeting point back towards that edge. */
     private void markUpTo(int from, int meeting, int towards)
     {
         int vertex = from;
@@ -213,12 +186,7 @@ public final class MaximumMatching
         }
     }
 
-    /**
-     * Flips the matched and unmatched edges along an augmenting path, which matches one more pair
-     * of vertices than before.
-     *
-     * @param tip the unmatched vertex the path ends at
-     */
+    /** Flips matched and unmatched edges along the augmenting path ending at the tip. */
     private void augmentAlong(int tip)
     {
         int vertex = tip;

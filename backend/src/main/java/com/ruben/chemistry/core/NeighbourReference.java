@@ -1,10 +1,6 @@
 package com.ruben.chemistry.core;
 
-/**
- * A neighbour slot used to order an atom's substituents:
- * either an actual {@link Bond}, or {@link ImplicitHydrogen} standing in for an atom's implicit hydrogen, which
- * has no bond of its own.
- */
+/** A slot ordering an atom's substituents: either a {@link Bond}, or {@link ImplicitHydrogen} for a hydrogen with none. */
 public sealed interface NeighbourReference permits Bond, ImplicitHydrogen
 {
 }

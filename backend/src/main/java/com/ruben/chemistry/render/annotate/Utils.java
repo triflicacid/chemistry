@@ -2,9 +2,7 @@ package com.ruben.chemistry.render.annotate;
 
 import java.util.OptionalDouble;
 
-/**
- * Helpers shared by {@link AtomLook} and {@link BondLook}.
- */
+/** Helpers shared by {@link AtomLook} and {@link BondLook}. */
 final class Utils
 {
     private Utils()
@@ -12,9 +10,10 @@ final class Utils
     }
 
     /**
-     * @param value an optional fraction
-     * @param name what the fraction is (for the error message)
-     * @throws IllegalArgumentException if {@code value} is present and falls outside 0 to 1
+     * Checks a fraction, if present, is from 0 to 1.
+     *
+     * @param name what the fraction is, for the error message
+     * @throws IllegalArgumentException if it falls outside that range
      */
     static void requireFraction(OptionalDouble value, String name)
     {
@@ -24,11 +23,6 @@ final class Utils
         }
     }
 
-    /**
-     * @param preferred the value to use if present
-     * @param fallback the value to use otherwise
-     * @return {@code preferred} if present, else {@code fallback}
-     */
     static OptionalDouble firstPresent(OptionalDouble preferred, OptionalDouble fallback)
     {
         return preferred.isPresent() ? preferred : fallback;

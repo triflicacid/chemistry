@@ -4,12 +4,10 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * The colour each element is drawn in.
- */
+/** The colour each element is drawn in. */
 public final class ElementColours
 {
-    /** What an element with no colour of its own is drawn in. */
+    /** The colour of an element with none of its own. */
     public static final Colour DEFAULT = Colour.BLACK;
 
     private static final Map<String, Colour> BY_ELEMENT = buildColours();
@@ -18,10 +16,6 @@ public final class ElementColours
     {
     }
 
-    /**
-     * @param element a canonical element symbol, e.g. {@code "C"} or {@code "Cl"}
-     * @return the colour that element is drawn in
-     */
     public static Colour of(String element)
     {
         return BY_ELEMENT.getOrDefault(element, DEFAULT);

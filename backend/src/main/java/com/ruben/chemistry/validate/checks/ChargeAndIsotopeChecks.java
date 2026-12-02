@@ -9,13 +9,10 @@ import com.ruben.chemistry.validate.Rule;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/**
- * Reports {@link Rule#CHARGE_UNCOMPENSATED} and {@link Rule#ISOTOPE_HYDROGEN_IMPLAUSIBLE}:
- * a molecule whose charges do not cancel, and a hydrogen labelled heavier than hydrogen comes.
- */
+/** Reports {@link Rule#CHARGE_UNCOMPENSATED} and {@link Rule#ISOTOPE_HYDROGEN_IMPLAUSIBLE}. */
 public final class ChargeAndIsotopeChecks implements Check
 {
-    /** Tritium's mass number, which is the heaviest a hydrogen is found at. */
+    /** Tritium's mass number, the heaviest hydrogen found. */
     private static final int HEAVIEST_HYDROGEN = 3;
 
     @Override

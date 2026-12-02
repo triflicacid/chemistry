@@ -3,8 +3,7 @@ package com.ruben.chemistry.space;
 import java.util.List;
 
 /**
- * Optimal rigid superposition of two point sets, after Horn: the best rotation is the
- * eigenvector of a 4x4 matrix built from the sets' covariance, and the eigenvalue gives the error.
+ * Optimal rigid superposition of two point sets after Horn, where the best rotation is the eigenvector of a 4x4 covariance matrix.
  */
 final class Superposition
 {
@@ -13,9 +12,9 @@ final class Superposition
     }
 
     /**
-     * @param first a set of points
-     * @param second a set of points, as many as {@code first}, matched one to one
-     * @return the smallest root-mean-square distance between them over every rotation and translation
+     * Returns the smallest root-mean-square distance between two point sets over every rotation and translation.
+     *
+     * @param second points matched one to one with {@code first}, so as many
      */
     static double rmsd(List<Vec3> first, List<Vec3> second)
     {
@@ -71,9 +70,7 @@ final class Superposition
         return sum.times(1.0 / points.size());
     }
 
-    /**
-     * Finds the largest eigenvalue of a small symmetric matrix by cyclic Jacobi rotations.
-     */
+    /** Finds the largest eigenvalue of a small symmetric matrix by cyclic Jacobi rotations. */
     private static double largestEigenvalue(double[][] matrix)
     {
         int size = matrix.length;

@@ -27,18 +27,15 @@ public enum BondOrder
         this.symbol = symbol;
     }
 
-    /**
-     * @return the SMILES bond symbol denoting this order
-     */
     public char symbol()
     {
         return symbol;
     }
 
     /**
-     * @param symbol a SMILES bond symbol: one of {@code - = # $ :}
-     * @return the bond order denoted by {@code symbol}
-     * @throws IllegalArgumentException if {@code symbol} is not a recognised bond symbol
+     * Returns the order a SMILES bond symbol denotes.
+     *
+     * @throws IllegalArgumentException if {@code symbol} is not one of {@code - = # $ :}
      */
     public static BondOrder fromSymbol(char symbol)
     {
@@ -52,10 +49,6 @@ public enum BondOrder
         throw new IllegalArgumentException("Unrecognised bond symbol '" + symbol + "'");
     }
 
-    /**
-     * @param symbol a candidate bond symbol
-     * @return {@code true} if {@code symbol} denotes one of {@link #values()}
-     */
     public static boolean isSymbol(char symbol)
     {
         for (BondOrder order : values())
@@ -68,11 +61,7 @@ public enum BondOrder
         return false;
     }
 
-    /**
-     * @param first one endpoint atom
-     * @param second the other endpoint atom
-     * @return {@link #AROMATIC} if both atoms are aromatic, otherwise {@link #SINGLE}
-     */
+    /** Returns {@link #AROMATIC} if both atoms are aromatic, otherwise {@link #SINGLE}. */
     public static BondOrder inferredBetween(Atom first, Atom second)
     {
         return first.aromatic() && second.aromatic() ? AROMATIC : SINGLE;

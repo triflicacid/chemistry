@@ -8,9 +8,7 @@ import com.ruben.chemistry.validate.Rule;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/**
- * Reports {@link Rule#STRUCTURE_EMPTY}: a molecule with no atoms at all.
- */
+/** Reports {@link Rule#STRUCTURE_EMPTY}: a molecule with no atoms. */
 public final class EmptyStructureCheck implements Check
 {
     @Override

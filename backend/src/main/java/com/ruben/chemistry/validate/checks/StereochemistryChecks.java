@@ -23,11 +23,10 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * Reports what a molecule says, or fails to say, about the arrangement of its atoms in space:
- * {@link Rule#STEREO_CENTRE_TOO_FEW_NEIGHBOURS}, {@link Rule#STEREO_CENTRE_NOT_A_CENTRE} and
- * {@link Rule#STEREO_CENTRE_MISSING} for a centre, then
- * {@link Rule#STEREO_DOUBLE_BOND_NOT_STEREOGENIC}, {@link Rule#STEREO_DOUBLE_BOND_IN_SMALL_RING}
- * and {@link Rule#STEREO_DOUBLE_BOND_MISSING} for a double bond.
+ * Reports what a molecule says, or fails to say, about its atoms' arrangement in space:
+ * {@link Rule#STEREO_CENTRE_TOO_FEW_NEIGHBOURS}, {@link Rule#STEREO_CENTRE_NOT_A_CENTRE},
+ * {@link Rule#STEREO_CENTRE_MISSING}, {@link Rule#STEREO_DOUBLE_BOND_NOT_STEREOGENIC},
+ * {@link Rule#STEREO_DOUBLE_BOND_IN_SMALL_RING} and {@link Rule#STEREO_DOUBLE_BOND_MISSING}.
  */
 public final class StereochemistryChecks implements Check
 {
@@ -58,7 +57,7 @@ public final class StereochemistryChecks implements Check
     @Override
     public void check(Molecule molecule, Consumer<Finding> findings)
     {
-        // a ranker of its own, since one shared between calls would hold on to every molecule it ever classified
+        // a ranker of its own, since a shared one would retain every molecule it classified
         AtomClasses classes = new CanonicalRanker().classify(molecule);
         for (Atom atom : molecule.atoms())
         {
@@ -73,18 +72,12 @@ public final class StereochemistryChecks implements Check
         }
     }
 
-    /**
-     * @param molecule the molecule being checked
-     * @param classes its atoms' classes
-     * @param atom an atom of it
-     * @param findings where to report what is found
-     */
     private static void checkCentre(Molecule molecule, AtomClasses classes, Atom atom, Consumer<Finding> findings)
     {
         List<Integer> ligands = ligandClasses(molecule, classes, atom, Optional.empty());
         if (molecule.chiralityOf(atom).isEmpty())
         {
-            // an aromatic atom lies in its ring's plane, which leaves it no two arrangements to choose between
+            // an aromatic atom lies in its ring's plane, so it has no two arrangements
             if (ligands.size() == LIGANDS_OF_A_CENTRE && !atom.aromatic() && areAllDifferent(ligands))
             {
                 findings.accept(Finding.atAtom(Rule.STEREO_CENTRE_MISSING, atom,
@@ -106,12 +99,6 @@ public final class StereochemistryChecks implements Check
         }
     }
 
-    /**
-     * @param molecule the molecule being checked
-     * @param classes its atoms' classes
-     * @param bond a double bond of it
-     * @param findings where to report what is found
-     */
     private static void checkDoubleBond(Molecule molecule, AtomClasses classes, Bond bond, Consumer<Finding> findings)
     {
         Map<Atom, String> blind = new LinkedHashMap<>();
@@ -133,7 +120,7 @@ public final class StereochemistryChecks implements Check
 
         if (!blind.isEmpty())
         {
-            // reported against the end at fault rather than the bond, so that it is the end a reader is pointed at
+            // reported against the end at fault, so a reader is pointed at it
             blind.forEach((end, reason) -> findings.accept(new Finding(Rule.STEREO_DOUBLE_BOND_NOT_STEREOGENIC,
                 end.element() + " ends the double bond " + reason + ", so the geometry given to it is measured from nothing",
                 List.of(end),
@@ -148,14 +135,9 @@ public final class StereochemistryChecks implements Check
     }
 
     /**
-     * Collects the classes of one atom's ligands, hydrogens included, so that two of them being
-     * alike shows up as two of the same class.
+     * Collects the classes of an atom's ligands, hydrogens included, so alike ligands show as equal classes.
      *
-     * @param molecule the molecule being checked
-     * @param classes its atoms' classes
-     * @param atom an atom of it
-     * @param exclude a neighbour to leave out, for measuring one end of a bond against its own side only
-     * @return one class per ligand, in no particular order
+     * @param exclude a neighbour to leave out, to measure one end of a bond against its own side only
      */
     private static List<Integer> ligandClasses(Molecule molecule, AtomClasses classes, Atom atom, Optional<Atom> exclude)
     {
@@ -178,25 +160,15 @@ public final class StereochemistryChecks implements Check
         return ligands;
     }
 
-    /**
-     * @param ligands one class per ligand
-     * @return whether no two of them are alike
-     */
     private static boolean areAllDifferent(List<Integer> ligands)
     {
         return new HashSet<>(ligands).size() == ligands.size();
     }
 
-    /**
-     * @param molecule the molecule being checked
-     * @param classes its atoms' classes
-     * @param bond the double bond
-     * @param end the end of it to judge
-     * @return why the end's sides cannot be told apart, or empty if they can
-     */
+    /** Why the end's sides cannot be told apart, or empty if they can. */
     private static Optional<String> sidesAreAlike(Molecule molecule, AtomClasses classes, Bond bond, Atom end)
     {
-        // a second double bond leaves the end straight, so it has no two sides at all
+        // a second double bond leaves the end straight, with no sides
         if (molecule.bondsOf(end).stream().anyMatch(other -> other != bond && other.order() == BondOrder.DOUBLE))
         {
             return Optional.of("straight, a second double bond leaving it no sides");
@@ -205,7 +177,7 @@ public final class StereochemistryChecks implements Check
         List<Integer> sides = ligandClasses(molecule, classes, end, Optional.of(bond.getOther(end)));
         if (sides.size() == 1)
         {
-            // one substituent against a lone pair is as much a pair of sides as two substituents are, as an oxime shows
+            // one substituent against a lone pair still makes two sides, as an oxime shows
             return hasLonePair(molecule, end) ? Optional.empty() : Optional.of("with one substituent and no lone pair opposite it");
         }
         return sides.size() == 2 && areAllDifferent(sides)
@@ -213,11 +185,7 @@ public final class StereochemistryChecks implements Check
             : Optional.of("with two substituents nothing tells apart");
     }
 
-    /**
-     * @param molecule the molecule being checked
-     * @param atom an atom of it
-     * @return whether the atom has electrons left over, once bonded, to hold a lone pair
-     */
+    /** Whether the atom has electrons left over, once bonded, to hold a lone pair. */
     private static boolean hasLonePair(Molecule molecule, Atom atom)
     {
         if (!Elements.isSymbol(atom.element()))
@@ -229,12 +197,7 @@ public final class StereochemistryChecks implements Check
         return electrons - molecule.valence(atom) >= LONE_PAIR;
     }
 
-    /**
-     * @param molecule the molecule being checked
-     * @param bond a double bond carrying a declared configuration
-     * @param ring the smallest ring holding it
-     * @return whether the declared geometry puts the ring's two continuations on opposite sides
-     */
+    /** Whether the declared geometry puts the ring's two continuations on opposite sides of the bond. */
     private static boolean carriesRingToEitherSide(Molecule molecule, Bond bond, Molecule ring)
     {
         Set<Atom> members = IdentitySet.copyOf(ring.atoms());
@@ -249,13 +212,7 @@ public final class StereochemistryChecks implements Check
             .isPresent();
     }
 
-    /**
-     * @param molecule the molecule being checked
-     * @param members the ring's atoms
-     * @param bond the double bond the ring runs along
-     * @param end the end of it to leave the ring by
-     * @return the bond carrying the ring on from that end, or empty if the ring does not go on from there
-     */
+    /** The bond carrying the ring on from the end of the double bond, or empty if the ring does not go on from there. */
     private static Optional<Bond> continuation(Molecule molecule, Set<Atom> members, Bond bond, Atom end)
     {
         return molecule.bondsOf(end).stream()

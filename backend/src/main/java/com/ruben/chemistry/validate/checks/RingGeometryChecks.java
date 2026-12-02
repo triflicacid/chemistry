@@ -14,8 +14,8 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * Reports what a ring's size will not let its bonds do:
- * {@link Rule#RING_CUMULATED_DOUBLE_BONDS}, {@link Rule#RING_TRIPLE_BOND_IN_SMALL_RING}, {@link Rule#RING_TRIPLE_BOND_STRAINED} and {@link Rule#RING_STRAINED}.
+ * Reports what a ring's size will not let its bonds do: {@link Rule#RING_CUMULATED_DOUBLE_BONDS},
+ * {@link Rule#RING_TRIPLE_BOND_IN_SMALL_RING}, {@link Rule#RING_TRIPLE_BOND_STRAINED} and {@link Rule#RING_STRAINED}.
  */
 public final class RingGeometryChecks implements Check
 {
@@ -73,12 +73,7 @@ public final class RingGeometryChecks implements Check
         }
     }
 
-    /**
-     * @param molecule the molecule the ring belongs to
-     * @param ring the ring's atoms
-     * @param atom one of them
-     * @return how many double bonds the atom holds whose other end is in the ring too
-     */
+    /** How many double bonds the atom holds whose other end is in the ring too. */
     private static int doubleBondsWithin(Molecule molecule, Set<Atom> ring, Atom atom)
     {
         return (int) molecule.bondsOf(atom).stream()

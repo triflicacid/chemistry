@@ -5,9 +5,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-/**
- * Additional rendering options in addition to a {@link Depiction}.
- */
+/** Rendering options for a {@link Depiction}; lengths are in pixels. */
 public final class RenderStyle
 {
     /** The colours chosen for particular elements, overriding {@link ElementColours}. */
@@ -39,9 +37,6 @@ public final class RenderStyle
     private final CellAlignment gridAlignment;
     private final boolean debugLayout;
 
-    /**
-     * @param builder the builder holding the settings to take
-     */
     private RenderStyle(Builder builder)
     {
         this.metadata = builder.metadata;
@@ -72,25 +67,17 @@ public final class RenderStyle
         this.debugLayout = builder.debugLayout;
     }
 
-    /**
-     * @return a structural diagram on white, with element symbols written in their own colours
-     */
     public static RenderStyle defaults()
     {
         return builder().build();
     }
 
-    /**
-     * @return a builder holding the default settings
-     */
     public static Builder builder()
     {
         return new Builder();
     }
 
-    /**
-     * @return a builder holding this style's settings, for changing one or two of them
-     */
+    /** A builder holding this style's settings. */
     public Builder toBuilder()
     {
         Builder builder = new Builder()
@@ -123,233 +110,159 @@ public final class RenderStyle
         return builder;
     }
 
-    /**
-     * @param element a canonical element symbol
-     * @return the colour it is drawn in
-     */
+    /** The colour an element is drawn in. */
     public Colour colourOf(String element)
     {
         Colour chosen = colours.get(element);
         return chosen != null ? chosen : ElementColours.of(element);
     }
 
-    /**
-     * @param element a canonical element symbol
-     * @return how big a circle that element is drawn as, hydrogen being drawn smaller than the rest
-     */
+    /** The radius of the circle an element is drawn as, smaller for hydrogen. */
     public double radiusOf(String element)
     {
         return element.equals("H") ? hydrogenRadius : atomRadius;
     }
 
-    /**
-     * @return how many pixels long one bond is, which is what scales the whole drawing
-     */
+    /** The pixels in one bond, which scales the whole drawing. */
     public double bondLength()
     {
         return bondLength;
     }
 
-    /**
-     * @return how many pixels of empty space surround the drawing
-     */
     public double margin()
     {
         return margin;
     }
 
-    /**
-     * @return the colour behind the drawing, or empty to leave it transparent
-     */
+    /** The colour behind the drawing, or empty for transparent. */
     public Optional<Colour> background()
     {
         return Optional.ofNullable(background);
     }
 
-    /**
-     * @return how an atom itself is drawn
-     */
     public AtomShape atomShape()
     {
         return atomShape;
     }
 
-    /**
-     * @return whether an atom's mass number is written above and before its symbol; a
-     *     {@link AtomShape#CIRCLE} carries no writing, so never shows one
-     */
+    /** Whether a mass number is written, which a {@link AtomShape#CIRCLE} never does. */
     public boolean isotopes()
     {
         return isotopes && atomShape == AtomShape.TEXT;
     }
 
-    /**
-     * @return whether an atom's charge is written above and after its symbol; a
-     *     {@link AtomShape#CIRCLE} carries no writing, so never shows one
-     */
+    /** Whether a charge is written, which a {@link AtomShape#CIRCLE} never does. */
     public boolean charges()
     {
         return charges && atomShape == AtomShape.TEXT;
     }
 
-    /**
-     * @return the font an atom's symbol is written in
-     */
     public String fontFamily()
     {
         return fontFamily;
     }
 
-    /**
-     * @return how many pixels tall an atom's symbol is written
-     */
     public double fontSize()
     {
         return fontSize;
     }
 
-    /**
-     * @return how much of {@link #fontSize()} a superscript is written at
-     */
+    /** The fraction of {@link #fontSize()} a superscript is written at. */
     public double superscriptScale()
     {
         return superscriptScale;
     }
 
-    /**
-     * @return how many pixels of clear space a bond leaves around a written symbol
-     */
+    /** The clear space a bond leaves around a written symbol. */
     public double labelPadding()
     {
         return labelPadding;
     }
 
-    /**
-     * @return how many pixels across an atom other than hydrogen is drawn as a circle
-     */
     public double atomRadius()
     {
         return atomRadius;
     }
 
-    /**
-     * @return how many pixels across a hydrogen is drawn as a circle, which is smaller than the rest
-     */
     public double hydrogenRadius()
     {
         return hydrogenRadius;
     }
 
-    /**
-     * @return the colour outlining an atom, which is what keeps a white hydrogen visible
-     */
+    /** The atom outline colour, which keeps a white hydrogen visible. */
     public Colour atomOutline()
     {
         return atomOutline;
     }
 
-    /**
-     * @return how many pixels thick that outline is
-     */
     public double atomOutlineWidth()
     {
         return atomOutlineWidth;
     }
 
-    /**
-     * @return the colour a bond is drawn in
-     */
     public Colour bondColour()
     {
         return bondColour;
     }
 
-    /**
-     * @return whether a bond is drawn running from the colour of the atom at one end to the colour
-     *     of the atom at the other, rather than in {@link #bondColour()} throughout
-     */
+    /** Whether a bond runs between its end atoms' colours rather than {@link #bondColour()}. */
     public boolean bondGradient()
     {
         return bondGradient;
     }
 
-    /**
-     * @return how many pixels thick a bond line is
-     */
     public double bondWidth()
     {
         return bondWidth;
     }
 
-    /**
-     * @return how many pixels apart the lines of a bond of more than one order are drawn
-     */
+    /** The distance between the lines of a multiple bond. */
     public double bondGap()
     {
         return bondGap;
     }
 
-    /**
-     * @return how many pixels across the wide end of a wedge or hashed bond is
-     */
+    /** The width of the wide end of a wedge or hashed bond. */
     public double wedgeWidth()
     {
         return wedgeWidth;
     }
 
-    /**
-     * @return how many pixels apart the marks of a hashed bond are
-     */
     public double hashSpacing()
     {
         return hashSpacing;
     }
 
-    /**
-     * @return whether each atom and bond is wrapped in a group carrying {@code data-*} attributes that trace it
-     *     back to the molecule it was drawn from, and given an invisible area to click on
-     */
+    /** Whether atoms and bonds are grouped with {@code data-*} attributes tracing them to the molecule, and a click area. */
     public boolean metadata()
     {
         return metadata;
     }
 
-    /**
-     * @return how the disconnected parts of a molecule are set out on the page
-     */
     public FragmentArrangement fragmentArrangement()
     {
         return fragmentArrangement;
     }
 
-    /**
-     * @return how many pixels of empty space lie between one disconnected part and the next, beyond what its atoms need
-     */
+    /** The space between one disconnected part and the next, beyond what its atoms need. */
     public double fragmentGap()
     {
         return fragmentGap;
     }
 
-    /**
-     * @return whether the layout of disconnected parts is outlined (each part's box and the grid cell
-     *     it sits in), for debugging
-     */
+    /** Whether each part's box and grid cell are outlined. */
     public boolean debugLayout()
     {
         return debugLayout;
     }
 
-    /**
-     * @return where a part sits sideways within the cell, or span of cells, it is given
-     */
+    /** Where a part sits sideways within its cell or span of cells. */
     public CellAlignment gridAlignment()
     {
         return gridAlignment;
     }
 
-    /**
-     * Collects the settings for a {@link RenderStyle}, starting from the defaults.
-     */
+    /** Collects the settings for a {@link RenderStyle}, starting from the defaults. */
     public static final class Builder
     {
         private final Map<String, Colour> colours = new LinkedHashMap<>();
@@ -384,265 +297,159 @@ public final class RenderStyle
         {
         }
 
-        /**
-         * @param metadata whether each atom and bond is wrapped in a group carrying {@code data-*}
-         *     attributes tracing it back to its molecule, with an invisible area to click on
-         * @return this builder, for chaining
-         */
         public Builder metadata(boolean metadata)
         {
             this.metadata = metadata;
             return this;
         }
 
-        /**
-         * @param fragmentArrangement how the disconnected parts of a molecule are set out on the page
-         * @return this builder, for chaining
-         */
         public Builder fragmentArrangement(FragmentArrangement fragmentArrangement)
         {
             this.fragmentArrangement = Objects.requireNonNull(fragmentArrangement, "fragmentArrangement");
             return this;
         }
 
-        /**
-         * @param gridAlignment where a part sits sideways within the cell, or span of cells, it is given
-         * @return this builder, for chaining
-         */
         public Builder gridAlignment(CellAlignment gridAlignment)
         {
             this.gridAlignment = Objects.requireNonNull(gridAlignment, "gridAlignment");
             return this;
         }
 
-        /**
-         * @param debugLayout whether to outline each disconnected part's box and the grid cell it sits in
-         * @return this builder, for chaining
-         */
         public Builder debugLayout(boolean debugLayout)
         {
             this.debugLayout = debugLayout;
             return this;
         }
 
-        /**
-         * @param fragmentGap how many pixels of empty space lie between one disconnected part and the next
-         * @return this builder, for chaining
-         */
         public Builder fragmentGap(double fragmentGap)
         {
             this.fragmentGap = requireAtLeastZero(fragmentGap, "fragmentGap");
             return this;
         }
 
-        /**
-         * @param bondLength how many pixels long one bond is, which is what scales the whole drawing
-         * @return this builder, for chaining
-         */
         public Builder bondLength(double bondLength)
         {
             this.bondLength = requirePositive(bondLength, "bondLength");
             return this;
         }
 
-        /**
-         * @param margin how many pixels of empty space surround the drawing
-         * @return this builder, for chaining
-         */
         public Builder margin(double margin)
         {
             this.margin = requireAtLeastZero(margin, "margin");
             return this;
         }
 
-        /**
-         * @param background the colour behind the drawing, or {@code null} to leave it transparent
-         * @return this builder, for chaining
-         */
+        /** Sets the colour behind the drawing, where {@code null} leaves it transparent. */
         public Builder background(Colour background)
         {
             this.background = background;
             return this;
         }
 
-        /**
-         * @param atomShape how an atom itself is drawn
-         * @return this builder, for chaining
-         */
         public Builder atomShape(AtomShape atomShape)
         {
             this.atomShape = Objects.requireNonNull(atomShape, "atomShape");
             return this;
         }
 
-        /**
-         * @param isotopes whether an atom's mass number is written above and before its symbol
-         * @return this builder, for chaining
-         */
         public Builder isotopes(boolean isotopes)
         {
             this.isotopes = isotopes;
             return this;
         }
 
-        /**
-         * @param charges whether an atom's charge is written above and after its symbol
-         * @return this builder, for chaining
-         */
         public Builder charges(boolean charges)
         {
             this.charges = charges;
             return this;
         }
 
-        /**
-         * @param fontFamily the font an atom's symbol is written in
-         * @return this builder, for chaining
-         */
         public Builder fontFamily(String fontFamily)
         {
             this.fontFamily = Objects.requireNonNull(fontFamily, "fontFamily");
             return this;
         }
 
-        /**
-         * @param fontSize how many pixels tall an atom's symbol is written
-         * @return this builder, for chaining
-         */
         public Builder fontSize(double fontSize)
         {
             this.fontSize = requirePositive(fontSize, "fontSize");
             return this;
         }
 
-        /**
-         * @param superscriptScale how much of the font size a superscript is written at
-         * @return this builder, for chaining
-         */
         public Builder superscriptScale(double superscriptScale)
         {
             this.superscriptScale = requirePositive(superscriptScale, "superscriptScale");
             return this;
         }
 
-        /**
-         * @param labelPadding how many pixels of clear space a bond leaves around a written symbol
-         * @return this builder, for chaining
-         */
         public Builder labelPadding(double labelPadding)
         {
             this.labelPadding = requireAtLeastZero(labelPadding, "labelPadding");
             return this;
         }
 
-        /**
-         * @param atomRadius how many pixels across an atom other than hydrogen is drawn as a circle
-         * @return this builder, for chaining
-         */
         public Builder atomRadius(double atomRadius)
         {
             this.atomRadius = requirePositive(atomRadius, "atomRadius");
             return this;
         }
 
-        /**
-         * @param hydrogenRadius how many pixels across a hydrogen is drawn as a circle
-         * @return this builder, for chaining
-         */
         public Builder hydrogenRadius(double hydrogenRadius)
         {
             this.hydrogenRadius = requirePositive(hydrogenRadius, "hydrogenRadius");
             return this;
         }
 
-        /**
-         * @param atomOutline the colour outlining an atom
-         * @return this builder, for chaining
-         */
         public Builder atomOutline(Colour atomOutline)
         {
             this.atomOutline = Objects.requireNonNull(atomOutline, "atomOutline");
             return this;
         }
 
-        /**
-         * @param atomOutlineWidth how many pixels thick that outline is
-         * @return this builder, for chaining
-         */
         public Builder atomOutlineWidth(double atomOutlineWidth)
         {
             this.atomOutlineWidth = requireAtLeastZero(atomOutlineWidth, "atomOutlineWidth");
             return this;
         }
 
-        /**
-         * @param bondColour the colour a bond is drawn in
-         * @return this builder, for chaining
-         */
         public Builder bondColour(Colour bondColour)
         {
             this.bondColour = Objects.requireNonNull(bondColour, "bondColour");
             return this;
         }
 
-        /**
-         * @param bondGradient whether a bond takes the colours of the atoms at its ends, holding
-         *     each for a moment before turning quickly into a blend of the two across its middle
-         * @return this builder, for chaining
-         */
+        /** Sets whether a bond holds each end atom's colour before blending quickly across its middle. */
         public Builder bondGradient(boolean bondGradient)
         {
             this.bondGradient = bondGradient;
             return this;
         }
 
-        /**
-         * @param bondWidth how many pixels thick a bond line is
-         * @return this builder, for chaining
-         */
         public Builder bondWidth(double bondWidth)
         {
             this.bondWidth = requirePositive(bondWidth, "bondWidth");
             return this;
         }
 
-        /**
-         * @param bondGap how many pixels apart the lines of a bond of more than one order are drawn
-         * @return this builder, for chaining
-         */
         public Builder bondGap(double bondGap)
         {
             this.bondGap = requirePositive(bondGap, "bondGap");
             return this;
         }
 
-        /**
-         * @param wedgeWidth how many pixels across the wide end of a wedge or hashed bond is
-         * @return this builder, for chaining
-         */
         public Builder wedgeWidth(double wedgeWidth)
         {
             this.wedgeWidth = requirePositive(wedgeWidth, "wedgeWidth");
             return this;
         }
 
-        /**
-         * @param hashSpacing how many pixels apart the marks of a hashed bond are
-         * @return this builder, for chaining
-         */
         public Builder hashSpacing(double hashSpacing)
         {
             this.hashSpacing = requirePositive(hashSpacing, "hashSpacing");
             return this;
         }
 
-        /**
-         * Chooses the colour one element is drawn in, overriding {@link ElementColours}.
-         *
-         * @param element a canonical element symbol
-         * @param colour the colour to draw it in
-         * @return this builder, for chaining
-         */
+        /** Overrides the colour one element is drawn in. */
         public Builder colour(String element, Colour colour)
         {
             colours.put(
@@ -651,10 +458,7 @@ public final class RenderStyle
             return this;
         }
 
-        /**
-         * @param colours the colour to draw each element in, replacing any chosen already
-         * @return this builder, for chaining
-         */
+        /** Replaces all element colour overrides. */
         public Builder colours(Map<String, Colour> colours)
         {
             this.colours.clear();
@@ -662,20 +466,12 @@ public final class RenderStyle
             return this;
         }
 
-        /**
-         * @return a style with the settings chosen so far
-         */
         public RenderStyle build()
         {
             return new RenderStyle(this);
         }
 
-        /**
-         * @param value the measurement to check
-         * @param name the setting's name, for the error message
-         * @return {@code value}
-         * @throws IllegalArgumentException if {@code value} is not above zero
-         */
+        /** Checks a measurement is finite and above zero. */
         private static double requirePositive(double value, String name)
         {
             if (!(value > 0) || !Double.isFinite(value))
@@ -685,12 +481,7 @@ public final class RenderStyle
             return value;
         }
 
-        /**
-         * @param value the measurement to check
-         * @param name the setting's name, for the error message
-         * @return {@code value}
-         * @throws IllegalArgumentException if {@code value} is below zero
-         */
+        /** Checks a measurement is finite and not below zero. */
         private static double requireAtLeastZero(double value, String name)
         {
             if (!(value >= 0) || !Double.isFinite(value))

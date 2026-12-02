@@ -163,8 +163,7 @@ class SmilesParserTest
         @Test
         void parses_a_directional_bond_as_a_single_bond()
         {
-            // the stereo configuration this '/' implies is covered by DoubleBondStereoParsing;
-            // here we're just confirming it doesn't change the bond order itself
+            // the stereo configuration this '/' implies is covered by DoubleBondStereoParsing
             Molecule molecule = parse("C/C");
 
             List<Atom> atoms = molecule.atoms();
@@ -190,8 +189,7 @@ class SmilesParserTest
         @Test
         void throws_when_a_bond_symbol_is_immediately_followed_by_an_unclosed_branch()
         {
-            // the pending '=' is never attached to an atom, but the unmatched '(' is
-            // detected first since it is still open when the input is exhausted
+            // the unmatched '(' is detected first, since it is still open when the input ends
             assertThatThrownBy(() -> parse("C=("))
                 .isInstanceOf(InvalidNotationException.class)
                 .hasMessageContaining("Unmatched '('");
@@ -592,8 +590,7 @@ class SmilesParserTest
         @Test
         void stores_chirality_unchanged_for_a_root_stereocentre_with_no_implicit_hydrogen()
         {
-            // the root atom has no preceding atom, so the written order already matches
-            // the stored order and no flip should occur
+            // the root atom has no preceding atom, so the written order already matches the stored one
             Molecule molecule = parse("[C@](N)(Br)(Cl)F");
 
             Atom c = molecule.atoms().getFirst();
@@ -603,9 +600,7 @@ class SmilesParserTest
         @Test
         void flips_chirality_when_an_implicit_hydrogen_is_displaced_by_a_preceding_atom()
         {
-            // a non-root stereocentre with an implicit hydrogen: the hydrogen moves from
-            // first (as written) to its fixed storage slot after the preceding atom's
-            // bond is accounted for, an odd reordering
+            // a non-root centre's hydrogen moves from first to after the preceding atom, an odd reordering
             Molecule molecule = parse("N[C@H](Br)Cl");
 
             List<Atom> atoms = molecule.atoms();
@@ -819,8 +814,7 @@ class SmilesParserTest
         @Test
         void joins_the_rings_of_biphenyl_with_a_single_bond()
         {
-            // when parsed, the `c1)c1` bond is marked as aromatic
-            // afterwards, this is reverted to a single bond as it is not inside a ring
+            // the `c1)c1` bond is parsed as aromatic, then reverted to single as it is not in a ring
             Molecule molecule = parse("c1ccc(cc1)c1ccccc1");
 
             List<Atom> atoms = molecule.atoms();

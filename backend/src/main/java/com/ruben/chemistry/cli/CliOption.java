@@ -11,11 +11,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-/**
- * Describes how a command-line option accepts and interprets its value.
- *
- * @param <T> the type produced by this option
- */
+/** How a command-line option accepts and interprets its value. */
 public sealed interface CliOption<T>
 {
     String name();
@@ -32,36 +28,23 @@ public sealed interface CliOption<T>
 
     T parse(String input);
 
-    /**
-     * @return how the default is written in usage text, or {@code null} if there is no default to show
-     */
+    /** Returns how the default is written in usage text, or {@code null} when there is none to show. */
     String defaultText();
 
-    /**
-     * @return what must hold of all the arguments for this option to be given; checked only if it was given
-     */
+    /** Returns the conditions on all arguments, checked only when this option is given. */
     List<Requirement> requirements();
 
-    /**
-     * @param text how to write the default in usage text, in place of what is worked out from it
-     * @return this option, showing that default
-     */
+    /** Returns this option showing the given text as its default in usage. */
     CliOption<T> withDefaultText(String text);
 
     /**
-     * @param holds whether this option may be given alongside the other arguments, which are the arguments as parsed;
-     *     options that were not given answer with their defaults
-     * @param message what to say when it does not hold
-     * @return this option, also requiring that
+     * Returns this option also requiring a condition on the other arguments.
+     *
+     * @param holds whether the option may be given alongside the other arguments, with unset ones at their defaults
      */
     CliOption<T> withRequirement(Predicate<CliOptions> holds, String message);
 
-    /**
-     * A condition on the whole command line that must hold if an option is given.
-     *
-     * @param holds whether it holds for the arguments
-     * @param message what to say when it does not
-     */
+    /** A condition on the whole command line that must hold when an option is given. */
     record Requirement(Predicate<CliOptions> holds, String message)
     {
         public Requirement
@@ -71,9 +54,7 @@ public sealed interface CliOption<T>
         }
     }
 
-    /**
-     * An option whose accepted values are explicitly enumerated.
-     */
+    /** An option with an enumerated set of accepted values. */
     record Choice<T>(
             String name,
             String help,
@@ -164,9 +145,7 @@ public sealed interface CliOption<T>
         }
     }
 
-    /**
-     * An option whose value is interpreted by a supplied parser.
-     */
+    /** An option whose value is read by a supplied parser. */
     record Parsed<T>(
             String name,
             String metavar,
@@ -225,9 +204,7 @@ public sealed interface CliOption<T>
         }
     }
 
-    /**
-     * Creates an option with a fixed set of accepted values.
-     */
+    /** Creates an option with a fixed set of accepted values. */
     static <T> CliOption<T> choice(
             String name,
             String help,
@@ -237,9 +214,7 @@ public sealed interface CliOption<T>
         return new Choice<>(name, help, values, defaultValueSupplier, null, List.of());
     }
 
-    /**
-     * Creates an option accepting an arbitrary string.
-     */
+    /** Creates an option accepting an arbitrary string. */
     static CliOption<String> string(
             String name,
             String metavar,
@@ -249,9 +224,7 @@ public sealed interface CliOption<T>
         return parsed(name, metavar, help, Function.identity(), () -> defaultValue, false, false);
     }
 
-    /**
-     * Creates a numeric option.
-     */
+    /** Creates a numeric option. */
     static CliOption<Double> number(
             String name,
             String metavar,
@@ -276,9 +249,7 @@ public sealed interface CliOption<T>
                 .withDefaultText(defaultValue == Math.rint(defaultValue) ? Long.toString((long) defaultValue) : Double.toString(defaultValue));
     }
 
-    /**
-     * Creates an option interpreted by a custom parser.
-     */
+    /** Creates an option read by a custom parser. */
     static <T> CliOption<T> parsed(
             String name,
             String metavar,
@@ -289,9 +260,7 @@ public sealed interface CliOption<T>
         return parsed(name, metavar, help, parser, defaultValueSupplier, false, false);
     }
 
-    /**
-     * Creates a Boolean flag. Giving the option without a value means true.
-     */
+    /** Creates a Boolean flag, true when given without a value. */
     static CliOption<Boolean> flag(String name, String help, boolean defaultValue)
     {
         return parsed(
@@ -309,17 +278,13 @@ public sealed interface CliOption<T>
                 false);
     }
 
-    /**
-     * Creates a repeatable string option.
-     */
+    /** Creates a repeatable string option. */
     static CliOption<String> repeatedString(String name, String metavar, String help)
     {
         return parsed(name, metavar, help, Function.identity(), null, false, true);
     }
 
-    /**
-     * Creates a parsed option with explicit flag and repeatability behaviour.
-     */
+    /** Creates a parsed option with explicit flag and repeatability behaviour. */
     static <T> CliOption<T> parsed(
             String name,
             String metavar,

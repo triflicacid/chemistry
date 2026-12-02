@@ -208,8 +208,7 @@ class CanonicalRankerTest
     @Test
     void ranks_ring_atoms_consistently()
     {
-        // Cyclopropanol: the carbon bonded to oxygen is unique.
-        // The remaining two carbons are symmetry-equivalent.
+        // cyclopropanol: the carbon bonded to oxygen is unique, the other two are equivalent
         Molecule molecule = Molecule.fromSmiles("OC1CC1");
 
         assertDenseUniqueRanks(molecule);
@@ -344,8 +343,7 @@ class CanonicalRankerTest
     @Test
     void ranks_enantiomers_alike()
     {
-        // mirror images share every structural role, so no ranking separates them; what tells them
-        // apart is the parity read off a ranking, not the ranking itself
+        // mirror images share every role, so only the parity read off a ranking tells them apart
         Molecule anticlockwise =         Molecule.fromSmiles("N[C@](F)(Cl)Br");
                 Molecule clockwise = Molecule.fromSmiles("N[C@@](F)(Cl)Br");
 
@@ -424,20 +422,12 @@ class CanonicalRankerTest
                 .isEqualTo(rankFingerprint(ranker.rank(undeclared), undeclared));
     }
 
-    /**
-     * @param molecule the molecule to test
-     * @return the molecule's ranking
-     */
     private static Ranking rank(Molecule molecule)
     {
         return new CanonicalRanker().rank(molecule);
     }
 
-    /**
-     * Verifies that every atom receives a unique, dense rank.
-     *
-     * @param molecule the molecule to test
-     */
+    /** Asserts every atom receives a unique, dense rank. */
     private static void assertDenseUniqueRanks(Molecule molecule)
     {
         Ranking ranking = rank(molecule);
@@ -457,20 +447,13 @@ class CanonicalRankerTest
                 );
     }
 
-    /**
-     * @param molecule the molecule to describe
-     * @return the molecule described using its canonical atom ranks
-     */
+    /** Describes the molecule by its canonical atom ranks. */
     private static String rankFingerprint(Molecule molecule)
     {
         return rankFingerprint(rank(molecule), molecule);
     }
 
-    /**
-     * @param ranking the ranking to describe
-     * @param molecule the molecule being described
-     * @return a representation of the molecule in ascending rank order
-     */
+    /** Describes the molecule in ascending rank order. */
     private static String rankFingerprint(Ranking ranking, Molecule molecule)
     {
         StringBuilder description = new StringBuilder();
@@ -506,12 +489,7 @@ class CanonicalRankerTest
         return description.toString();
     }
 
-    /**
-     * @param molecule the molecule to rebuild
-     * @param random the source of the new ordering
-     * @return the same molecular graph with atoms and bonds inserted in shuffled order, carrying every
-     *     configuration {@code molecule} declares, so that nothing but the build order differs
-     */
+    /** Rebuilds the molecule with atoms and bonds inserted in shuffled order, keeping every declared configuration. */
     private static Molecule rebuiltInRandomOrder(
             Molecule molecule,
             Random random
@@ -538,15 +516,7 @@ class CanonicalRankerTest
         return carryStereochemistryOver(molecule, builder.build());
     }
 
-    /**
-     * Re-declares one molecule's stereochemistry on a rebuild of it. Insertion order decides what a
-     * declaration means, and the rebuild's differs, so each is read against an order fixed by the
-     * original's atom indices and re-declared against the rebuild's own.
-     *
-     * @param molecule the molecule to take the declarations from
-     * @param rebuilt the same molecule built in a different order, with nothing declared yet
-     * @return {@code rebuilt} with every configuration {@code molecule} declares
-     */
+    /** Re-declares a molecule's stereochemistry on a rebuild, as insertion order decides what a declaration means. */
     private static Molecule carryStereochemistryOver(Molecule molecule, Molecule rebuilt)
     {
         // atom references are shared, so an atom's index in the original names it in either molecule
@@ -594,11 +564,7 @@ class CanonicalRankerTest
         return builder.build();
     }
 
-    /**
-     * @param molecule the molecule to describe
-     * @return the molecule described using its canonical atom ranks, with every declared configuration
-     *     read against those ranks
-     */
+    /** Describes the molecule by its canonical ranks, with every declared configuration read against them. */
     private static String stereoFingerprint(Molecule molecule)
     {
         Ranking ranking = rank(molecule);
@@ -632,12 +598,7 @@ class CanonicalRankerTest
         return description.toString();
     }
 
-    /**
-     * @param molecule the molecule {@code atom} belongs to
-     * @param atom the atom whose neighbours to order
-     * @param keyOf the key to order {@code atom}'s neighbouring atoms by
-     * @return {@code atom}'s neighbours in ascending key order, its implicit hydrogen leading
-     */
+    /** Returns the atom's neighbours by ascending key, its implicit hydrogen leading. */
     private static List<NeighbourReference> neighbourOrder(Molecule molecule, Atom atom, ToIntFunction<Atom> keyOf)
     {
         List<NeighbourReference> order = new ArrayList<>();
@@ -654,12 +615,7 @@ class CanonicalRankerTest
         return order;
     }
 
-    /**
-     * @param molecule the molecule {@code atom} belongs to
-     * @param atom the atom whose neighbours to order
-     * @return the neighbour order {@link Molecule#chiralityOf(Atom)} is relative to: {@code atom}'s
-     *     implicit hydrogen, then its bonds in insertion order
-     */
+    /** Returns the neighbour order {@link Molecule#chiralityOf(Atom)} is relative to, implicit hydrogen first, then bonds in insertion order. */
     private static List<NeighbourReference> declaredOrder(Molecule molecule, Atom atom)
     {
         List<NeighbourReference> order = new ArrayList<>();
@@ -671,14 +627,7 @@ class CanonicalRankerTest
         return order;
     }
 
-    /**
-     * @param molecule the molecule {@code doubleBond} belongs to
-     * @param doubleBond the bond whose configuration is being read
-     * @param atom the end of {@code doubleBond} to measure from
-     * @param keyOf the key to order {@code atom}'s neighbouring atoms by
-     * @return the substituent of {@code atom} to measure against: its first neighbour in that order
-     *     other than {@code doubleBond} itself
-     */
+    /** Returns the first neighbour of the atom, in key order, other than the double bond itself. */
     private static NeighbourReference reference(Molecule molecule, Bond doubleBond, Atom atom, ToIntFunction<Atom> keyOf)
     {
         return neighbourOrder(molecule, atom, keyOf).stream()
@@ -687,12 +636,7 @@ class CanonicalRankerTest
                 .orElse(Molecule.IMPLICIT_HYDROGEN);
     }
 
-    /**
-     * @param molecule the molecule {@code doubleBond} belongs to
-     * @param doubleBond the bond whose configuration is being read
-     * @param atom the end of {@code doubleBond} to measure from
-     * @return the substituent {@link Molecule#doubleBondStereoOf(Bond)} measures that end against
-     */
+    /** Returns the substituent {@link Molecule#doubleBondStereoOf(Bond)} measures that end against. */
     private static NeighbourReference defaultReference(Molecule molecule, Bond doubleBond, Atom atom)
     {
         return molecule.bondsOf(atom).stream()
@@ -702,11 +646,7 @@ class CanonicalRankerTest
                 .orElse(Molecule.IMPLICIT_HYDROGEN);
     }
 
-    /**
-     * @param from a list of neighbour slots
-     * @param to the same slots, in a possibly different order
-     * @return {@code true} if rearranging {@code from} into {@code to} is an odd permutation
-     */
+    /** Whether rearranging {@code from} into {@code to} is an odd permutation. */
     private static boolean isOddPermutation(List<NeighbourReference> from, List<NeighbourReference> to)
     {
         Map<NeighbourReference, Integer> positionInTo = new IdentityHashMap<>();
@@ -729,11 +669,6 @@ class CanonicalRankerTest
         return inversions % 2 != 0;
     }
 
-    /**
-     * @param molecule the molecule to rebuild repeatedly
-     * @param count how many shuffled rebuilds to produce
-     * @return fingerprints of the shuffled molecules
-     */
     private static List<String> rebuiltFingerprints(
             Molecule molecule,
             int count
@@ -808,10 +743,6 @@ class CanonicalRankerTest
         assertThat(ranker.canonicalise(molecule)).isEqualTo(new CanonicalRanker().canonicalise(molecule));
     }
 
-    /**
-     * @param smiles a molecule as SMILES
-     * @return how many classes its atoms fall into
-     */
     private static int classCountOf(String smiles)
     {
         return new CanonicalRanker().classify(Molecule.fromSmiles(smiles)).classCount();

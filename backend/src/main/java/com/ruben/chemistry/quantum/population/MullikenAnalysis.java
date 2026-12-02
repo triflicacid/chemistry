@@ -7,8 +7,7 @@ import com.ruben.chemistry.quantum.scf.SpinDensities;
 import java.util.List;
 
 /**
- * Mulliken population analysis: each electron in an overlap density {@code P_mu_nu S_mu_nu} is split equally
- * between the atoms its two basis functions sit on.
+ * Mulliken population analysis, which splits each overlap density {@code P_mu_nu S_mu_nu} equally between the atoms of the two functions.
  */
 public final class MullikenAnalysis
 {
@@ -17,10 +16,9 @@ public final class MullikenAnalysis
     }
 
     /**
-     * @param result a converged calculation
+     * Returns the electrons assigned to each atom, {@code N_A = sum over mu in A, nu of P_mu_nu S_mu_nu}.
+     *
      * @param siteOfFunction the index of the atom each basis function is centred on, in basis order
-     * @param siteCount the number of atoms
-     * @return the number of electrons assigned to each atom, {@code N_A = sum over mu in A, nu of P_mu_nu S_mu_nu}
      * @throws IllegalArgumentException if the site list does not match the basis or names an atom out of range
      */
     public static double[] populations(ScfResult result, List<Integer> siteOfFunction, int siteCount)
@@ -29,11 +27,9 @@ public final class MullikenAnalysis
     }
 
     /**
-     * @param density a density matrix over the basis, which may be that of all electrons, of one spin, or the difference of the two spins
-     * @param overlap the overlap matrix of the basis
+     * Returns the electrons the density, of all electrons, one spin or their difference, assigns to each atom.
+     *
      * @param siteOfFunction the index of the atom each basis function is centred on, in basis order
-     * @param siteCount the number of atoms
-     * @return the electrons the density assigns to each atom, {@code N_A = sum over mu in A, nu of P_mu_nu S_mu_nu}
      * @throws IllegalArgumentException if the site list does not match the basis or names an atom out of range
      */
     public static double[] populations(Matrix density, Matrix overlap, List<Integer> siteOfFunction, int siteCount)
@@ -51,17 +47,17 @@ public final class MullikenAnalysis
             {
                 throw new IllegalArgumentException("function " + mu + " is on site " + site + ", outside 0 to " + (siteCount - 1));
             }
-            // the diagonal of P S is the sum over nu of P_mu_nu S_nu_mu: the electrons in mu, including half of each overlap it shares
+            // the diagonal of P S is the electrons in mu, including half of each overlap it shares
             populations[site] += ps.get(mu, mu);
         }
         return populations;
     }
 
     /**
-     * @param result a converged calculation
+     * Returns the charge on each atom, its nuclear charge minus its electron population.
+     *
      * @param siteOfFunction the index of the atom each basis function is centred on, in basis order
-     * @param nuclearCharges the charge each atom's electrons see, in electrons; the effective nuclear charge when core electrons are replaced
-     * @return the charge on each atom, its nuclear charge minus its electron population
+     * @param nuclearCharges the charge each atom's electrons see, in electrons, which is the effective charge when core electrons are replaced
      * @throws IllegalArgumentException if the site list does not match the basis or names an atom out of range
      */
     public static double[] charges(ScfResult result, List<Integer> siteOfFunction, double[] nuclearCharges)
@@ -76,10 +72,10 @@ public final class MullikenAnalysis
     }
 
     /**
-     * @param result a converged open-shell calculation, restricted or unrestricted
+     * Returns the charge on each atom, its nuclear charge minus the population of both spins.
+     *
      * @param siteOfFunction the index of the atom each basis function is centred on, in basis order
-     * @param nuclearCharges the charge each atom's electrons see, in electrons; the effective nuclear charge when core electrons are replaced
-     * @return the charge on each atom, its nuclear charge minus the population of both spins
+     * @param nuclearCharges the charge each atom's electrons see, in electrons, which is the effective charge when core electrons are replaced
      * @throws IllegalArgumentException if the site list does not match the basis or names an atom out of range
      */
     public static double[] charges(SpinDensities result, List<Integer> siteOfFunction, double[] nuclearCharges)
@@ -94,10 +90,9 @@ public final class MullikenAnalysis
     }
 
     /**
-     * @param result a converged open-shell calculation, restricted or unrestricted
+     * Returns the unpaired electrons on each atom, the spin-up population less the spin-down population.
+     *
      * @param siteOfFunction the index of the atom each basis function is centred on, in basis order
-     * @param siteCount the number of atoms
-     * @return the unpaired electrons on each atom, the spin-up population less the spin-down population; they sum to the difference of the electron counts
      * @throws IllegalArgumentException if the site list does not match the basis or names an atom out of range
      */
     public static double[] spinPopulations(SpinDensities result, List<Integer> siteOfFunction, int siteCount)
